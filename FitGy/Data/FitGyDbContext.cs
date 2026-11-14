@@ -1,15 +1,63 @@
-﻿using FitGy.Models;
+﻿
+using FitGy.Models;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace FitGy.Data;
 
-public class FitGyDbContext : DbContext
+public class FitGyDbContext : IdentityDbContext<User>
 {
-    public FitGyDbContext(
-        DbContextOptions<FitGyDbContext> options)
+    public FitGyDbContext(DbContextOptions<FitGyDbContext> options)
         : base(options)
     {
     }
 
     public DbSet<Exercise> Exercises => Set<Exercise>();
+    public DbSet<MuscleGroup> MuscleGroups => Set<MuscleGroup>();
+    public DbSet<Muscle> Muscles => Set<Muscle>();
+    public DbSet<Equipment> Equipment => Set<Equipment>();
+
+    public DbSet<WorkoutProgram> WorkoutPrograms => Set<WorkoutProgram>();
+    public DbSet<Workout> Workouts => Set<Workout>();
+    public DbSet<PlanWorkout> PlanWorkouts => Set<PlanWorkout>();
+    public DbSet<WorkoutResult> WorkoutResults => Set<WorkoutResult>();
+
+    public DbSet<MealPlan> MealPlans => Set<MealPlan>();
+    public DbSet<Meal> Meals => Set<Meal>();
+    public DbSet<MealItem> MealItems => Set<MealItem>();
+    public DbSet<ProductFood> ProductFoods => Set<ProductFood>();
+    public DbSet<Recept> Recepts => Set<Recept>();
+
+    public DbSet<User> Users => Set<User>();
+    public DbSet<ProfileUser> ProfileUsers => Set<ProfileUser>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<ProfileUser>()
+            .HasOne(p => p.User)
+            .WithOne()
+            .HasForeignKey<ProfileUser>(p => p.UserId);
+
+        modelBuilder.Entity<ProfileUser>()
+            .HasIndex(p => p.UserId)
+            .IsUnique();
+
+        modelBuilder.Entity<ProfileUser>()
+            .Property(p => p.Height)
+            .HasPrecision(6, 2);
+
+        modelBuilder.Entity<ProfileUser>()
+            .Property(p => p.Weight)
+            .HasPrecision(6, 2);
+
+        modelBuilder.Entity<PlanWorkout>()
+            .Property(p => p.Weight)
+            .HasPrecision(8, 2);
+
+        modelBuilder.Entity<WorkoutResult>()
+            .Property(r => r.Weight)
+            .HasPrecision(8, 2);
+    }
 }
