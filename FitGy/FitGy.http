@@ -368,3 +368,56 @@ DELETE {{FitGy_HostAddress}}/api/plan-workouts/2
 
 ### Проверка удаления записи PlanWorkout
 GET {{FitGy_HostAddress}}/api/plan-workouts/2
+
+
+### Получение результата тренировки по ID
+GET {{FitGy_HostAddress}}/api/workout-results/1
+
+
+### Создание результата тренировки
+POST {{FitGy_HostAddress}}/api/workout-results
+Content-Type: application/json
+
+{
+  "sets": 3,
+  "repetitions": 12,
+  "weight": 10,
+  "durationSeconds": 300,
+  "workoutId": 1,
+  "exerciseId": 1
+}
+
+### Изменение результата тренировки
+PUT {{FitGy_HostAddress}}/api/workout-results/1
+Content-Type: application/json
+
+{
+  "sets": 4,
+  "repetitions": 15,
+  "weight": 12.5,
+  "durationSeconds": 360,
+  "workoutId": 1,
+  "exerciseId": 1
+}
+
+### Проверка обновлённого результата
+GET {{FitGy_HostAddress}}/api/workout-results/1
+
+### Создание тестового результата
+POST {{FitGy_HostAddress}}/api/workout-results
+Content-Type: application/json
+
+{
+  "sets": 2,
+  "repetitions": 10,
+  "weight": 0,
+  "durationSeconds": 120,
+  "workoutId": 1,
+  "exerciseId": 1
+}
+
+### Удаление тестового результата
+DELETE {{FitGy_HostAddress}}/api/workout-results/2
+
+### Проверка удаления результата
+GET {{FitGy_HostAddress}}/api/workout-results/2
