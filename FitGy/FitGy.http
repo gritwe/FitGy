@@ -1,6 +1,15 @@
-@FitGy_HostAddress = http://localhost:5207
 
-GET {{FitGy_HostAddress}}/weatherforecast/
-Accept: application/json
+@FitGy_HostAddress = https://localhost:7011
 
-###
+### Регистрация пользователя FitGy
+POST {{FitGy_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Тестовый Пользователь",
+  "birthDate": "2006-09-06",
+  "gender": "Мужской",
+  "login": "testuser1",
+  "email": "testuser1@example.com",
+  "password": "TestPassword123!"
+}
