@@ -41,3 +41,57 @@ Cookie: .AspNetCore.Identity.Application=CfDJ8LaPkn5C8pZGtaG1HCzJXbyTfrdFAK4ny07
 ### Проверка авторизации после выхода
 GET {{FitGy_HostAddress}}/api/auth/me
 Accept: application/json
+
+
+
+### Получение своего профиля
+GET {{FitGy_HostAddress}}/api/profile/me
+Accept: application/json
+
+
+
+### Создание профиля пользователя
+POST {{FitGy_HostAddress}}/api/profile
+Content-Type: application/json
+
+{
+  "height": 180,
+  "weight": 75.5,
+  "fitnessLevel": "Начинающий",
+  "trainingFrequency": 3,
+  "availableEquipment": "Гантели",
+  "restrictions": "Нет",
+  "preferences": "Силовые тренировки"
+}
+
+
+
+### Обновление профиля пользователя
+PUT {{FitGy_HostAddress}}/api/profile
+Content-Type: application/json
+
+{
+  "height": 180,
+  "weight": 78.5,
+  "fitnessLevel": "Средний",
+  "trainingFrequency": 4,
+  "availableEquipment": "Гантели, штанга",
+  "restrictions": "Нет",
+  "preferences": "Силовые тренировки"
+}
+
+
+  
+### Проверка некорректных данных профиля
+PUT {{FitGy_HostAddress}}/api/profile
+Content-Type: application/json
+
+{
+  "height": -180,
+  "weight": 0,
+  "fitnessLevel": "Начинающий",
+  "trainingFrequency": 10,
+  "availableEquipment": "Гантели",
+  "restrictions": "Нет",
+  "preferences": "Силовые тренировки"
+}
