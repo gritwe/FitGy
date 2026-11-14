@@ -2,6 +2,8 @@
 using FitGy.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Antiforgery;
 
 namespace FitGy.Controllers;
 
@@ -9,12 +11,23 @@ namespace FitGy.Controllers;
 [Route("api/auth")]
 public class AuthController : ControllerBase
 {
-    private readonly UserManager<User> _userManager;
 
-    public AuthController(UserManager<User> userManager)
+
+    private readonly UserManager<User> _userManager;
+    private readonly SignInManager<User> _signInManager;
+    private readonly IAntiforgery _antiforgery;
+
+    public AuthController(
+        UserManager<User> userManager,
+        SignInManager<User> signInManager,
+        IAntiforgery antiforgery)
     {
         _userManager = userManager;
+        _signInManager = signInManager;
+        _antiforgery = antiforgery;
     }
+
+
 
     public record RegisterRequest(
         string FullName,
@@ -72,4 +85,84 @@ public class AuthController : ControllerBase
             userId = user.Id
         });
     }
+
+
+    public record LoginRequest(
+        string Login,
+        string Password
+    );
+
+    [HttpPost("login")]
+    public async Task<IActionResult> Login(
+        [FromBody] LoginRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Login) ||
+            string.IsNullOrWhiteSpace(request.Password))
+        {
+            return BadRequest("Введите логин и пароль.");
+        }
+
+        var result = await _signInManager.PasswordSignInAsync(
+            request.Login,
+            request.Password,
+            isPersistent: false,
+            lockoutOnFailure: false
+        );
+
+        if (!result.Succeeded)
+        {
+            return Unauthorized("Неверный логин или пароль.");
+        }
+
+        return Ok(new
+        {
+            message = "Вход выполнен успешно"
+        });
+    }
+
+
+
+
+    [HttpPost("logout")]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Logout()
+    {
+        await _signInManager.SignOutAsync();
+
+        return Ok(new
+        {
+            message = "Выход выполнен успешно"
+        });
+    }
+
+
+    [HttpGet("me")]
+    [Authorize]
+    public IActionResult Me()
+    {
+        return Ok(new
+        {
+            login = User.Identity?.Name,
+            isAuthenticated = User.Identity?.IsAuthenticated
+        });
+    }
+
+
+    [HttpGet("csrf-token")]
+    [Authorize]
+    public IActionResult GetCsrfToken()
+    {
+        var tokens = _antiforgery.GetAndStoreTokens(HttpContext);
+
+        Response.Headers.CacheControl = "no-store";
+
+        return Ok(new
+        {
+            csrfToken = tokens.RequestToken
+        });
+    }
+
+
+
 }

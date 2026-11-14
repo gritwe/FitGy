@@ -13,3 +13,31 @@ Content-Type: application/json
   "email": "testuser1@example.com",
   "password": "TestPassword123!"
 }
+
+### Вход пользователя FitGy
+POST {{FitGy_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "login": "testuser1",
+  "password": "TestPassword123!"
+}
+
+### Получение текущего пользователя
+GET {{FitGy_HostAddress}}/api/auth/me
+Accept: application/json
+
+### Получение CSRF-токена
+GET {{FitGy_HostAddress}}/api/auth/csrf-token
+Accept: application/json
+
+
+
+### Выход пользователя FitGy
+POST {{FitGy_HostAddress}}/api/auth/logout
+X-CSRF-TOKEN: CfDJ8LaPkn5C8pZGtaG1HCzJXbwFc4GfMB7Ycp6m9dYWEKc0b2c8YIybIlZ1rZ3E1nyG9mulRGtobByyyXSHhIeyfy_gxeOffLj6gcn8tD4B_uHkQB_tj889te9P4z1_fj39BxJ-bz6Fub_r7n99JMJ-anTJUujU5o_mE-l1PVFsyPa5yr0Q82ZeVt_T8WP293y-7Q
+Cookie: .AspNetCore.Identity.Application=CfDJ8LaPkn5C8pZGtaG1HCzJXbyTfrdFAK4ny07fVSj7swV1wBCVZGTyzXQpX_PlOhIj-qbhYSdzrSuhxW607SC9hyfbEUCU9st3lUAr_8gVpt3CmtA0_J1yIFrA1R60nv0zQCieKuShz9ebe-VEwkB7kW5AXPO5EVkNzec0tb3M12FbnC5wts0YGw0E2W5QxJJgUjK389mQJ0TUMWFlj7a52RT7HJYqmNWtLlK1XGpfFHS4luo2MJLGgNi4ST9PG9LKLglY10HUO6q8GT3ZlDcXXQX_9U_kFV1w61LIxxWfolkrnWDN5c2hSkuTS935ECDZbfhJgZ5GgT_SmpGSHu0EifDlM6S9KtwnxB-DPwM2e-PeU_KI51rykllosVIwX-y9bpV8DRIvPNfK03M_wGr83Lzy1-PxsYrBZzSG3YttYBAMYOCwlNf0miWhBK6mnMshdNW4grXOpK_mYYGGgqDuvKecXaYux0jIlhPPsCbW6mTS6uFjwcs16ir40-z3Xd4NvJesGlZZjzta4DqNOiZ1MeQH3lIEGUs42enfu8ek1k9XrLlSUcyOO_H42XXQzj2J-NdKYxMFaJ3Mqw7nBw-HixJ6LRk0ud326xrHKbZp_jK8U7ISjUbx3urUImCwV74JCivH-FnuVKAtoBzCMBXczGyiva4B5DcrrI_6s-90-7Xk0L2x_8bD0mCwX5EnHNjT81s0gjhi0-cn9dv9MiiQvgIWt0ohQV-Fzk15q9chovJJGNjG7DYXXctcCdCfpYPUNia5MyftkaFab6RINEI3sApJU_TXDrKMK1f7zxLp92yKtCrIaqpEUdOsKZGaE0-R7HF1MgLPcF1KQ-LkaYnbe6c; path=/; secure; samesite=lax; httponly
+
+### Проверка авторизации после выхода
+GET {{FitGy_HostAddress}}/api/auth/me
+Accept: application/json
