@@ -171,6 +171,22 @@ public class WorkoutProgramsController : ControllerBase
         return NoContent();
     }
 
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> GetWorkoutById(int id)
+    {
+        var workout = await _context.Workouts
+            .AsNoTracking()
+            .FirstOrDefaultAsync(w => w.Id == id);
+
+        if (workout == null)
+        {
+            return NotFound("Тренировка не найдена.");
+        }
+
+        return Ok(workout);
+    }
+
+
 
 
 

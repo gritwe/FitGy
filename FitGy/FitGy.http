@@ -250,3 +250,64 @@ DELETE {{FitGy_HostAddress}}/api/workout-programs/2
 
 ### Проверка удаления тренировочной программы
 GET {{FitGy_HostAddress}}/api/workout-programs/2
+
+
+
+### Получение списка тренировок
+GET {{FitGy_HostAddress}}/api/workouts
+
+
+### Получение тренировки по ID
+GET {{FitGy_HostAddress}}/api/workouts/1
+
+  
+### Создание тренировки
+POST {{FitGy_HostAddress}}/api/workouts
+Content-Type: application/json
+
+{
+  "date": "2026-11-18",
+  "durationMinutes": 60,
+  "sequenceNumber": 1,
+  "status": "Запланирована",
+  "workoutProgramId": 1
+}
+
+
+### Получение созданной тренировки
+GET {{FitGy_HostAddress}}/api/workouts/1
+
+### Изменение тренировки
+PUT {{FitGy_HostAddress}}/api/workouts/1
+Content-Type: application/json
+
+{
+  "date": "2026-11-20",
+  "durationMinutes": 75,
+  "sequenceNumber": 2,
+  "status": "Запланирована",
+  "workoutProgramId": 1
+}
+
+
+### Проверка тренировки после обновления
+GET {{FitGy_HostAddress}}/api/workouts/1
+
+  
+### Создание временной тренировки для проверки удаления
+POST {{FitGy_HostAddress}}/api/workouts
+Content-Type: application/json
+
+{
+  "date": "2026-11-22",
+  "durationMinutes": 30,
+  "sequenceNumber": 3,
+  "status": "Тестовая",
+  "workoutProgramId": 1
+}
+
+### Удаление тестовой тренировки
+DELETE {{FitGy_HostAddress}}/api/workouts/2
+
+### Проверка удаления тестовой тренировки
+GET {{FitGy_HostAddress}}/api/workouts/2
