@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using FitGy.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace FitGy.Data;
 
@@ -9,4 +10,6 @@ public class FitGyDbContext : DbContext
         : base(options)
     {
     }
+
+    public DbSet<Exercise> Exercises => Set<Exercise>();
 }
