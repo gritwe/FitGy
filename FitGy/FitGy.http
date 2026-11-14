@@ -18,10 +18,12 @@ Content-Type: application/json
 POST {{FitGy_HostAddress}}/api/auth/login
 Content-Type: application/json
 
+
 {
-  "login": "testuser1",
-  "password": "TestPassword123!"
+  "login": "fitgy_admin",
+  "password": "TestAdmin123!"
 }
+
 
 ### Получение текущего пользователя
 GET {{FitGy_HostAddress}}/api/auth/me
@@ -95,3 +97,89 @@ Content-Type: application/json
   "restrictions": "Нет",
   "preferences": "Силовые тренировки"
 }
+
+
+  
+### Получение списка упражнений
+GET {{FitGy_HostAddress}}/api/exercises
+Accept: application/json
+
+
+  
+### Получение упражнения по ID
+GET {{FitGy_HostAddress}}/api/exercises/1
+Accept: application/json
+
+
+
+### Попытка создания упражнения обычным пользователем
+POST {{FitGy_HostAddress}}/api/exercises
+Content-Type: application/json
+
+{
+  "name": "Приседания",
+  "description": "Упражнение для мышц ног",
+  "executionTechnique": "Держать спину ровно, сгибать ноги в коленях",
+  "difficultyLevel": "Начинающий",
+  "status": "Активно"
+}
+
+
+### Регистрация тестового администратора
+POST {{FitGy_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Администратор FitGy",
+  "birthDate": "2000-01-01",
+  "gender": "Мужской",
+  "login": "fitgy_admin",
+  "email": "fitgy_admin@example.com",
+  "password": "TestAdmin123!"
+}
+
+  
+### Получение упражнения по ID
+GET {{FitGy_HostAddress}}/api/exercises/1
+
+
+
+### Редактирование упражнения администратором
+PUT {{FitGy_HostAddress}}/api/exercises/1
+Content-Type: application/json
+
+{
+  "name": "Приседания со своим весом",
+  "description": "Базовое упражнение для мышц ног и ягодиц",
+  "executionTechnique": "Поставить ноги на ширине плеч, держать спину ровно, опуститься до комфортной глубины и вернуться в исходное положение",
+  "difficultyLevel": "Начинающий",
+  "status": "Активно"
+}
+
+
+### Проверка обновлённого упражнения
+GET {{FitGy_HostAddress}}/api/exercises/1
+
+
+
+
+### Создание упражнения для проверки удаления
+POST {{FitGy_HostAddress}}/api/exercises
+Content-Type: application/json
+
+{
+  "name": "Тестовое упражнение для удаления",
+  "description": "Временная запись для проверки метода DELETE",
+  "executionTechnique": "Не используется, упражнение создано для тестирования API",
+  "difficultyLevel": "Начинающий",
+  "status": "Тестовое"
+}
+
+
+
+### Удаление тестового упражнения
+DELETE {{FitGy_HostAddress}}/api/exercises/2
+
+### Проверка удаления упражнения
+GET {{FitGy_HostAddress}}/api/exercises/2
+
