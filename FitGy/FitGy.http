@@ -583,3 +583,67 @@ GET {{FitGy_HostAddress}}/api/meal-items/1
 
 ### Проверка удаления несуществующей записи
 DELETE {{FitGy_HostAddress}}/api/meal-items/999999
+
+
+
+### Получение всех продуктов питания
+GET {{FitGy_HostAddress}}/api/product-foods
+
+
+### Получение продукта питания по ID
+GET {{FitGy_HostAddress}}/api/product-foods/1
+
+### Создание продукта питания
+POST {{FitGy_HostAddress}}/api/product-foods
+Content-Type: application/json
+
+{
+  "name": "Куриная грудка",
+  "category": "Мясо",
+  "calories": 165,
+  "proteins": 31,
+  "fats": 3.6,
+  "carbohydrates": 0
+}
+
+
+### Проверка списка продуктов
+GET {{FitGy_HostAddress}}/api/product-foods
+
+### Изменение продукта питания
+PUT {{FitGy_HostAddress}}/api/product-foods/1
+Content-Type: application/json
+
+{
+  "name": "Куриная грудка без кожи",
+  "category": "Мясо и птица",
+  "calories": 165,
+  "proteins": 31,
+  "fats": 3.6,
+  "carbohydrates": 0
+}
+
+
+### Проверка изменения продукта
+GET {{FitGy_HostAddress}}/api/product-foods/1
+
+### Создание тестового продукта
+POST {{FitGy_HostAddress}}/api/product-foods
+Content-Type: application/json
+
+{
+  "name": "Тестовый продукт",
+  "category": "Тестовая категория",
+  "calories": 100,
+  "proteins": 5,
+  "fats": 2,
+  "carbohydrates": 15
+}
+
+
+### Удаление тестового продукта
+DELETE {{FitGy_HostAddress}}/api/product-foods/2
+
+
+### Проверка удаления продукта
+GET {{FitGy_HostAddress}}/api/product-foods/2

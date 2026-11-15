@@ -1,0 +1,167 @@
+﻿
+using FitGy.Data;
+using FitGy.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace FitGy.Controllers;
+
+[ApiController]
+[Route("api/product-foods")]
+public class ProductFoodsController : ControllerBase
+{
+    private readonly FitGyDbContext _context;
+
+    public ProductFoodsController(FitGyDbContext context)
+    {
+        _context = context;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetProductFoods()
+    {
+        var products = await _context.ProductFoods
+            .AsNoTracking()
+            .OrderBy(p => p.Name)
+            .ToListAsync();
+
+        return Ok(products);
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> GetProductFoodById(int id)
+    {
+        var product = await _context.ProductFoods
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == id);
+
+        if (product == null)
+        {
+            return NotFound("Продукт питания не найден");
+        }
+
+        return Ok(product);
+    }
+
+
+    public record CreateProductFoodRequest(
+        string Name,
+        string Category,
+        decimal Calories,
+        decimal Proteins,
+        decimal Fats,
+        decimal Carbohydrates
+    );
+
+    [HttpPost]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> CreateProductFood(
+        [FromBody] CreateProductFoodRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Name))
+        {
+            return BadRequest("Укажите название продукта");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Category))
+        {
+            return BadRequest("Укажите категорию продукта");
+        }
+
+        if (request.Calories < 0 ||
+            request.Proteins < 0 ||
+            request.Fats < 0 ||
+            request.Carbohydrates < 0)
+        {
+            return BadRequest("Пищевая ценность не может быть отрицательной");
+        }
+
+        var product = new ProductFood
+        {
+            Name = request.Name,
+            Category = request.Category,
+            Calories = request.Calories,
+            Proteins = request.Proteins,
+            Fats = request.Fats,
+            Carbohydrates = request.Carbohydrates
+        };
+
+        _context.ProductFoods.Add(product);
+
+        await _context.SaveChangesAsync();
+
+        return CreatedAtAction(
+            nameof(GetProductFoodById),
+            new { id = product.Id },
+            product);
+    }
+
+
+    [HttpPut("{id:int}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> UpdateProductFood(
+        int id,
+        [FromBody] CreateProductFoodRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Name))
+        {
+            return BadRequest("Укажите название продукта");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Category))
+        {
+            return BadRequest("Укажите категорию продукта");
+        }
+
+        if (request.Calories < 0 ||
+            request.Proteins < 0 ||
+            request.Fats < 0 ||
+            request.Carbohydrates < 0)
+        {
+            return BadRequest("Пищевая ценность не может быть отрицательной");
+        }
+
+        var product = await _context.ProductFoods
+            .FirstOrDefaultAsync(p => p.Id == id);
+
+        if (product == null)
+        {
+            return NotFound("Продукт питания не найден");
+        }
+
+        product.Name = request.Name;
+        product.Category = request.Category;
+        product.Calories = request.Calories;
+        product.Proteins = request.Proteins;
+        product.Fats = request.Fats;
+        product.Carbohydrates = request.Carbohydrates;
+
+        await _context.SaveChangesAsync();
+
+        return Ok(product);
+    }
+
+
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> DeleteProductFood(int id)
+    {
+        var product = await _context.ProductFoods
+            .FirstOrDefaultAsync(p => p.Id == id);
+
+        if (product == null)
+        {
+            return NotFound("Продукт питания не найден");
+        }
+
+        _context.ProductFoods.Remove(product);
+
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+
+
+}
