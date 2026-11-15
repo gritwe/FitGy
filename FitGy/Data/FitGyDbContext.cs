@@ -15,7 +15,7 @@ public class FitGyDbContext : IdentityDbContext<User>
     public DbSet<Exercise> Exercises => Set<Exercise>();
     public DbSet<MuscleGroup> MuscleGroups => Set<MuscleGroup>();
     public DbSet<Muscle> Muscles => Set<Muscle>();
-    public DbSet<Equipment> Equipment => Set<Equipment>();
+    public DbSet<Equipment> Equipments => Set<Equipment>();
 
     public DbSet<WorkoutProgram> WorkoutPrograms => Set<WorkoutProgram>();
     public DbSet<Workout> Workouts => Set<Workout>();
@@ -34,6 +34,9 @@ public class FitGyDbContext : IdentityDbContext<User>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<Equipment>()
+            .ToTable("Equipment");
 
         modelBuilder.Entity<ProfileUser>()
             .HasOne(p => p.User)

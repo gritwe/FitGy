@@ -841,3 +841,61 @@ DELETE {{FitGy_HostAddress}}/api/muscles/2
 
 ### Проверка удаления мышцы
 GET {{FitGy_HostAddress}}/api/muscles/2
+
+
+
+
+
+### Получение всего оборудования
+GET {{FitGy_HostAddress}}/api/equipments
+
+
+### Получение оборудования по ID
+GET {{FitGy_HostAddress}}/api/equipments/1
+
+### Создание оборудования
+POST {{FitGy_HostAddress}}/api/equipments
+Content-Type: application/json
+
+{
+  "name": "Гантели",
+  "description": "Свободные веса для силовых тренировок",
+  "type": "Свободные веса"
+}
+
+
+### Проверка созданного оборудования
+GET {{FitGy_HostAddress}}/api/equipments
+
+
+### Изменение оборудования
+PUT {{FitGy_HostAddress}}/api/equipments/1
+Content-Type: application/json
+
+{
+  "name": "Разборные гантели",
+  "description": "Гантели с регулируемым весом для силовых тренировок",
+  "type": "Свободные веса"
+}
+
+
+### Проверка изменения оборудования
+GET {{FitGy_HostAddress}}/api/equipments/1
+
+### Создание тестового оборудования
+POST {{FitGy_HostAddress}}/api/equipments
+Content-Type: application/json
+
+{
+  "name": "Тестовое оборудование",
+  "description": "Оборудование для проверки удаления",
+  "type": "Тестовый тип"
+}
+
+
+### Удаление тестового оборудования
+DELETE {{FitGy_HostAddress}}/api/equipments/2
+
+
+### Проверка удаления оборудования
+GET {{FitGy_HostAddress}}/api/equipments/2
