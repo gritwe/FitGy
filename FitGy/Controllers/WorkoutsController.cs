@@ -197,8 +197,18 @@ public class WorkoutsController : ControllerBase
             return NotFound("Тренировка не найдена");
         }
 
-        _context.Workouts.Remove(workout);
+        var hasPlannedExercises = await _context.PlanWorkouts
+            .AnyAsync(p => p.WorkoutId == id);
 
+        var hasResults = await _context.WorkoutResults
+            .AnyAsync(r => r.WorkoutId == id);
+
+        if (hasPlannedExercises || hasResults)
+        {
+            return Conflict("Нельзя удалить тренировку, содержащую упражнения или результаты");
+        }
+
+        _context.Workouts.Remove(workout);
         await _context.SaveChangesAsync();
 
         return NoContent();

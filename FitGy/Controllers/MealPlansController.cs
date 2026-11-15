@@ -194,8 +194,15 @@ public class MealPlansController : ControllerBase
             return NotFound("План питания не найден");
         }
 
-        _context.MealPlans.Remove(mealPlan);
+        var hasMeals = await _context.Meals
+            .AnyAsync(m => m.MealPlanId == id);
 
+        if (hasMeals)
+        {
+            return Conflict("Нельзя удалить план питания, содержащий приёмы пищи");
+        }
+
+        _context.MealPlans.Remove(mealPlan);
         await _context.SaveChangesAsync();
 
         return NoContent();

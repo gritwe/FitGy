@@ -161,34 +161,21 @@ public class WorkoutProgramsController : ControllerBase
 
         if (program == null)
         {
-            return NotFound("Тренировочная программа не найдена.");
+            return NotFound("Тренировочная программа не найдена");
+        }
+
+        var hasWorkouts = await _context.Workouts
+            .AnyAsync(w => w.WorkoutProgramId == id);
+
+        if (hasWorkouts)
+        {
+            return Conflict("Нельзя удалить программу, содержащую тренировки");
         }
 
         _context.WorkoutPrograms.Remove(program);
-
         await _context.SaveChangesAsync();
 
         return NoContent();
     }
-
-    [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetWorkoutById(int id)
-    {
-        var workout = await _context.Workouts
-            .AsNoTracking()
-            .FirstOrDefaultAsync(w => w.Id == id);
-
-        if (workout == null)
-        {
-            return NotFound("Тренировка не найдена.");
-        }
-
-        return Ok(workout);
-    }
-
-
-
-
-
 
 }

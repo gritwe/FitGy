@@ -34,6 +34,53 @@ public class FitGyDbContext : IdentityDbContext<User>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<MealItem>()
+            .HasOne(i => i.ProductFood)
+            .WithMany()
+            .HasForeignKey(i => i.ProductFoodId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<MealItem>()
+            .HasOne(i => i.Meal)
+            .WithMany()
+            .HasForeignKey(i => i.MealId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Meal>()
+            .HasOne(m => m.MealPlan)
+            .WithMany()
+            .HasForeignKey(m => m.MealPlanId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Workout>()
+            .HasOne(w => w.WorkoutProgram)
+            .WithMany()
+            .HasForeignKey(w => w.WorkoutProgramId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<PlanWorkout>()
+            .HasOne(p => p.Workout)
+            .WithMany()
+            .HasForeignKey(p => p.WorkoutId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<PlanWorkout>()
+            .HasOne(p => p.Exercise)
+            .WithMany()
+            .HasForeignKey(p => p.ExerciseId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<WorkoutResult>()
+            .HasOne(r => r.Workout)
+            .WithMany()
+            .HasForeignKey(r => r.WorkoutId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<WorkoutResult>()
+            .HasOne(r => r.Exercise)
+            .WithMany()
+            .HasForeignKey(r => r.ExerciseId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<Equipment>()
             .ToTable("Equipment");

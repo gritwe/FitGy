@@ -44,7 +44,7 @@ namespace FitGy.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Equipment");
+                    b.ToTable("Equipment", (string)null);
                 });
 
             modelBuilder.Entity("FitGy.Models.Exercise", b =>
@@ -125,6 +125,8 @@ namespace FitGy.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("MealId");
+
+                    b.HasIndex("ProductFoodId");
 
                     b.ToTable("MealItems");
                 });
@@ -689,7 +691,7 @@ namespace FitGy.Migrations
                     b.HasOne("FitGy.Models.MealPlan", "MealPlan")
                         .WithMany()
                         .HasForeignKey("MealPlanId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("MealPlan");
@@ -700,10 +702,18 @@ namespace FitGy.Migrations
                     b.HasOne("FitGy.Models.Meal", "Meal")
                         .WithMany()
                         .HasForeignKey("MealId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FitGy.Models.ProductFood", "ProductFood")
+                        .WithMany()
+                        .HasForeignKey("ProductFoodId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Meal");
+
+                    b.Navigation("ProductFood");
                 });
 
             modelBuilder.Entity("FitGy.Models.Muscle", b =>
@@ -722,13 +732,13 @@ namespace FitGy.Migrations
                     b.HasOne("FitGy.Models.Exercise", "Exercise")
                         .WithMany()
                         .HasForeignKey("ExerciseId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("FitGy.Models.Workout", "Workout")
                         .WithMany()
                         .HasForeignKey("WorkoutId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Exercise");
@@ -752,7 +762,7 @@ namespace FitGy.Migrations
                     b.HasOne("FitGy.Models.WorkoutProgram", "WorkoutProgram")
                         .WithMany()
                         .HasForeignKey("WorkoutProgramId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("WorkoutProgram");
@@ -763,13 +773,13 @@ namespace FitGy.Migrations
                     b.HasOne("FitGy.Models.Exercise", "Exercise")
                         .WithMany()
                         .HasForeignKey("ExerciseId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("FitGy.Models.Workout", "Workout")
                         .WithMany()
                         .HasForeignKey("WorkoutId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Exercise");

@@ -899,3 +899,128 @@ DELETE {{FitGy_HostAddress}}/api/equipments/2
 
 ### Проверка удаления оборудования
 GET {{FitGy_HostAddress}}/api/equipments/2
+
+
+### Удаление используемого упражнения
+DELETE {{FitGy_HostAddress}}/api/exercises/1
+
+### Получение упражнения
+GET {{FitGy_HostAddress}}/api/exercises/1
+
+### Создание тестового упражнения
+POST {{FitGy_HostAddress}}/api/exercises
+Content-Type: application/json
+
+{
+  "name": "Тестовое упражнение для удаления",
+  "description": "Проверка удаления без связанных записей",
+  "executionTechnique": "Тестовая техника",
+  "difficultyLevel": "Начальный",
+  "status": "Тест"
+}
+### Удаление тестового упражнения
+DELETE {{FitGy_HostAddress}}/api/exercises/3
+
+### Проверка удаления
+GET {{FitGy_HostAddress}}/api/exercises/3
+
+### Удаление тренировки со связанными записями
+DELETE {{FitGy_HostAddress}}/api/workouts/1
+
+### Проверка сохранности тренировки
+GET {{FitGy_HostAddress}}/api/workouts/1
+
+### Создание тестовой тренировки для проверки удаления
+POST {{FitGy_HostAddress}}/api/workouts
+Content-Type: application/json
+
+{
+  "date": "2026-11-17",
+  "durationMinutes": 30,
+  "sequenceNumber": 99,
+  "status": "Тест",
+  "workoutProgramId": 1
+}
+### Удаление тестовой тренировки
+DELETE {{FitGy_HostAddress}}/api/workouts/3
+
+### Проверка удаления тренировки
+GET {{FitGy_HostAddress}}/api/workouts/3
+
+
+
+
+### Попытка удалить программу со связанными тренировками
+DELETE {{FitGy_HostAddress}}/api/workout-programs/1
+
+### Проверка сохранности программы
+GET {{FitGy_HostAddress}}/api/workout-programs/1
+### Создание тестовой тренировочной программы
+POST {{FitGy_HostAddress}}/api/workout-programs
+Content-Type: application/json
+
+{
+  "name": "Тестовая программа для удаления",
+  "goal": "Проверка удаления программы без тренировок",
+  "startDate": "2026-12-01",
+  "endDate": "2026-12-31",
+  "workoutsPerWeek": 3,
+  "status": "Тест"
+}
+
+### Удаление тестовой тренировочной программы
+DELETE {{FitGy_HostAddress}}/api/workout-programs/3
+
+### Проверка удаления программы
+GET {{FitGy_HostAddress}}/api/workout-programs/3
+
+
+
+
+### Попытка удалить план питания с приёмами пищи
+DELETE {{FitGy_HostAddress}}/api/meal-plans/4
+
+### Проверка сохранности плана питания
+GET {{FitGy_HostAddress}}/api/meal-plans/4
+
+### Создание тестового плана питания для удаления
+POST {{FitGy_HostAddress}}/api/meal-plans
+Content-Type: application/json
+
+{
+  "goal": "Тест удаления пустого плана",
+  "dailyCalories": 2000,
+  "proteins": 120,
+  "fats": 70,
+  "carbohydrates": 220,
+  "startDate": "2026-12-01",
+  "endDate": "2026-12-31",
+  "status": "Тест"
+}
+### Удаление тестового плана питания
+DELETE {{FitGy_HostAddress}}/api/meal-plans/7
+
+### Проверка удаления плана питания
+GET {{FitGy_HostAddress}}/api/meal-plans/7
+
+### Попытка удалить приём пищи с продуктами
+DELETE {{FitGy_HostAddress}}/api/meals/1
+
+### Проверка сохранности приёма пищи
+GET {{FitGy_HostAddress}}/api/meals/1
+
+### Создание тестового приёма пищи
+POST {{FitGy_HostAddress}}/api/meals
+Content-Type: application/json
+
+{
+  "mealType": "Тест удаления пустого приёма пищи",
+  "time": "15:30:00",
+  "mealPlanId": 4
+}
+
+### Удаление тестового приёма пищи
+DELETE {{FitGy_HostAddress}}/api/meals/6
+
+### Проверка удаления приёма пищи
+GET {{FitGy_HostAddress}}/api/meals/6

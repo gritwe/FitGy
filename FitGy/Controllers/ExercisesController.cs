@@ -133,11 +133,21 @@ public class ExercisesController : ControllerBase
 
         if (exercise == null)
         {
-            return NotFound("Упражнение не найдено.");
+            return NotFound("Упражнение не найдено");
+        }
+
+        var usedInPlans = await _context.PlanWorkouts
+            .AnyAsync(p => p.ExerciseId == id);
+
+        var usedInResults = await _context.WorkoutResults
+            .AnyAsync(r => r.ExerciseId == id);
+
+        if (usedInPlans || usedInResults)
+        {
+            return Conflict("Нельзя удалить упражнение, которое используется в тренировках");
         }
 
         _context.Exercises.Remove(exercise);
-
         await _context.SaveChangesAsync();
 
         return NoContent();

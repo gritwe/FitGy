@@ -134,6 +134,14 @@ public class MealsController : ControllerBase
             return NotFound("Приём пищи не найден");
         }
 
+        var hasMealItems = await _context.MealItems
+            .AnyAsync(i => i.MealId == id);
+
+        if (hasMealItems)
+        {
+            return Conflict("Нельзя удалить приём пищи, содержащий продукты");
+        }
+
         _context.Meals.Remove(meal);
 
         await _context.SaveChangesAsync();
