@@ -421,3 +421,67 @@ DELETE {{FitGy_HostAddress}}/api/workout-results/2
 
 ### Проверка удаления результата
 GET {{FitGy_HostAddress}}/api/workout-results/2
+
+
+### Получение всех планов питания
+GET {{FitGy_HostAddress}}/api/meal-plans
+
+
+### Получение плана питания по ID
+GET {{FitGy_HostAddress}}/api/meal-plans/1
+
+
+
+### Создание плана питания
+POST {{FitGy_HostAddress}}/api/meal-plans
+Content-Type: application/json
+
+{
+  "goal": "Набор мышечной массы",
+  "dailyCalories": 2800,
+  "proteins": 160,
+  "fats": 85,
+  "carbohydrates": 350,
+  "startDate": "2026-11-16",
+  "endDate": "2027-01-16",
+  "status": "Активен"
+}
+
+### Изменение плана питания
+PUT {{FitGy_HostAddress}}/api/meal-plans/1
+Content-Type: application/json
+
+{
+  "goal": "Поддержание мышечной массы",
+  "dailyCalories": 2600,
+  "proteins": 150,
+  "fats": 80,
+  "carbohydrates": 320,
+  "startDate": "2026-11-16",
+  "endDate": "2027-02-16",
+  "status": "Активен"
+}
+
+### Проверка изменения плана питания
+GET {{FitGy_HostAddress}}/api/meal-plans/1
+
+### Создание тестового плана питания
+POST {{FitGy_HostAddress}}/api/meal-plans
+Content-Type: application/json
+
+{
+  "goal": "Тестовый план питания",
+  "dailyCalories": 2000,
+  "proteins": 120,
+  "fats": 70,
+  "carbohydrates": 220,
+  "startDate": "2026-11-16",
+  "endDate": "2026-12-16",
+  "status": "Тестовый"
+}
+
+### Удаление тестового плана питания
+DELETE {{FitGy_HostAddress}}/api/meal-plans/2
+
+### Проверка удаления тестового плана
+GET {{FitGy_HostAddress}}/api/meal-plans/2
