@@ -777,3 +777,67 @@ DELETE {{FitGy_HostAddress}}/api/muscle-groups/2
 
 ### Проверка удаления группы мышц
 GET {{FitGy_HostAddress}}/api/muscle-groups/2
+
+
+
+
+
+### Получение всех мышц
+GET {{FitGy_HostAddress}}/api/muscles
+
+
+### Получение мышцы по ID
+GET {{FitGy_HostAddress}}/api/muscles/1
+
+### Получение групп мышц
+GET {{FitGy_HostAddress}}/api/muscle-groups
+
+
+### Создание мышцы
+POST {{FitGy_HostAddress}}/api/muscles
+Content-Type: application/json
+
+{
+  "name": "Большая грудная мышца",
+  "description": "Участвует в приведении и вращении плеча",
+  "location": "Передняя поверхность грудной клетки",
+  "muscleGroupId": 1
+}
+
+
+### Проверка созданной мышцы
+GET {{FitGy_HostAddress}}/api/muscles
+
+### Изменение мышцы
+PUT {{FitGy_HostAddress}}/api/muscles/1
+Content-Type: application/json
+
+{
+  "name": "Большая грудная мышца",
+  "description": "Отвечает за приведение, сгибание и внутреннее вращение плеча",
+  "location": "Передняя часть грудной клетки",
+  "muscleGroupId": 1
+}
+
+
+### Проверка изменения мышцы
+GET {{FitGy_HostAddress}}/api/muscles/1
+
+### Создание тестовой мышцы
+POST {{FitGy_HostAddress}}/api/muscles
+Content-Type: application/json
+
+{
+  "name": "Тестовая мышца",
+  "description": "Мышца для проверки удаления",
+  "location": "Тестовое расположение",
+  "muscleGroupId": 1
+}
+
+
+### Удаление тестовой мышцы
+DELETE {{FitGy_HostAddress}}/api/muscles/2
+
+
+### Проверка удаления мышцы
+GET {{FitGy_HostAddress}}/api/muscles/2
