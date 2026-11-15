@@ -647,3 +647,75 @@ DELETE {{FitGy_HostAddress}}/api/product-foods/2
 
 ### Проверка удаления продукта
 GET {{FitGy_HostAddress}}/api/product-foods/2
+
+
+
+
+
+### Получение всех рецептов
+GET {{FitGy_HostAddress}}/api/recepts
+
+
+### Получение рецепта по ID
+GET {{FitGy_HostAddress}}/api/recepts/1
+
+### Создание рецепта
+POST {{FitGy_HostAddress}}/api/recepts
+Content-Type: application/json
+
+{
+  "name": "Омлет с овощами",
+  "description": "Белковый завтрак с овощами",
+  "cookingMethod": "Взбить яйца, добавить нарезанные овощи и готовить на сковороде под крышкой",
+  "cookingTimeMinutes": 15,
+  "calories": 250,
+  "proteins": 18,
+  "fats": 17,
+  "carbohydrates": 7
+}
+
+
+### Проверка созданного рецепта
+GET {{FitGy_HostAddress}}/api/recepts
+
+### Изменение рецепта
+PUT {{FitGy_HostAddress}}/api/recepts/1
+Content-Type: application/json
+
+{
+  "name": "Омлет с овощами и сыром",
+  "description": "Белковый завтрак с овощами и сыром",
+  "cookingMethod": "Взбить яйца, добавить овощи и сыр, готовить на сковороде под крышкой",
+  "cookingTimeMinutes": 20,
+  "calories": 320,
+  "proteins": 23,
+  "fats": 24,
+  "carbohydrates": 8
+}
+
+
+### Проверка изменения рецепта
+GET {{FitGy_HostAddress}}/api/recepts/1
+
+### Создание тестового рецепта
+POST {{FitGy_HostAddress}}/api/recepts
+Content-Type: application/json
+
+{
+  "name": "Тестовый рецепт",
+  "description": "Рецепт для проверки удаления",
+  "cookingMethod": "Смешать ингредиенты",
+  "cookingTimeMinutes": 5,
+  "calories": 100,
+  "proteins": 5,
+  "fats": 3,
+  "carbohydrates": 12
+}
+
+
+### Удаление тестового рецепта
+DELETE {{FitGy_HostAddress}}/api/recepts/2
+
+
+### Проверка удаления рецепта
+GET {{FitGy_HostAddress}}/api/recepts/2
