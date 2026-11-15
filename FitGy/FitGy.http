@@ -1182,3 +1182,1224 @@ POST {{FitGy_HostAddress}}/api/auth/logout
 X-CSRF-TOKEN: ТВОЙ_НОВЫЙ_CSRF_ТОКЕН
 Cookie: .AspNetCore.Identity.Application=COOKIE_АДМИНИСТРАТОРА; FitGy.Csrf=CSRF_COOKIE
 
+
+
+### Расчёт суточной потребности в калориях и БЖУ
+GET {{FitGy_HostAddress}}/api/calories/calculate
+Accept: application/json
+
+
+@FitGy_HostAddress = https://localhost:7011
+
+### Регистрация пользователя FitGy
+POST {{FitGy_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Тестовый Пользователь",
+  "birthDate": "2006-09-06",
+  "gender": "Мужской",
+  "login": "testuser1",
+  "email": "testuser1@example.com",
+  "password": "TestPassword123!"
+}
+
+### Вход пользователя FitGy
+POST {{FitGy_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+
+{
+  "login": "fitgy_admin",
+  "password": "TestAdmin123!"
+}
+
+### Вход пользователя FitGy
+POST {{FitGy_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "login": "testuser1",
+  "password": "TestPassword123!"
+}
+### Получение CSRF-токена администратора
+GET {{FitGy_HostAddress}}/api/auth/csrf-token
+Accept: application/json
+Cookie: .AspNetCore.Identity.Application=CfDJ8LaPkn5C8pZGtaG1HCzJXby0o2ZMkiBRx8RcN09DSd60T211cuFp8wv_UJnG1nHRvY2XyxALClOy-JPuwc6bEcH9VO6IQQ8grNEsIheaE--bCsCM0iOFoIhEK5UUTo8tlFtpJmQ5dbsh_phd7Ew514YYgKoozryK9KFMa97QiEAsft8LIBTjY0z93PgDyawTQFXS2cXpd6xchUuDNZrFcxqGmkLP4ULTOfNj3iWLC9JuL5qjI_RK1fpHM05c-rJJ8F8d9UpXvI1sC1HMXTcG1OWCmXf_MWXIAM5mg-MqOlKImci_TZewFiRJG8QkaVM6KEZgP-12RDflIckCUQJ5SwGKVpwu7xqGiw-KQg6cDk1c-edTGyisY0R_ITxuk-20QgKvID2LuFugVa9PBt4s0Gk1A0G2zUHmBwe4PZAY0ASXwzKJ2Xl96K9hxHvj-t5s7ZJRPuS2BJS65DE3il8IlvCww0AGVe_xkf3sIw426uBeUcji7lUh8Z8BPvwZw_SUSlzKXzSHWhwwuw2HgoRLxp496XRgmmr3XUEca4By1PBKXSXXO02DHpcOQSzRcBJqb5oEZSsmFmrJtWlySCtw1Z3c2S_GgPLUuU0ns5oNIJq0U5P5cSKB2HpYWG-FahHwU-7W6D66kSIbHFD87QsUOatwM6oLHdtD7RARrUei0GHp0W3nEMEQNmiqay9mzTncEZaBofrbJIzcaM77kYP_0WXQcwTzM86Zgn9SMiWy8RuAJYlNvlLefO3M49LruTAiGdW5K84EaKiozdktjzUok0zhV58d3PwyVTra56SefRmw0ZSLu1HH7jLN21S-jLsVjMbNHRG26wjZQ2a4JUdRBO0; path=/; secure; samesite=lax; httponly
+
+### Получение CSRF-токена
+GET {{FitGy_HostAddress}}/api/auth/csrf-token
+Accept: application/json
+
+
+### Получение текущего пользователя
+GET {{FitGy_HostAddress}}/api/auth/me
+Accept: application/json
+
+### Получение CSRF-токена
+GET {{FitGy_HostAddress}}/api/auth/csrf-token
+Accept: application/json
+Cookie: .AspNetCore.Identity.Application=CfDJ8LaPkn5C8pZGtaG1HCzJXbxM49vmIkUQQcxTldZsQWyEFzSaZaAlKgseEUeq93-FESXFOxjgtmePhAjKNd-vp511k1GrnkoGsekwWx7FwCdNn3NLH8N8oBVdiVCaSYZ8Lz6nH33R2GjwsOtI5O7j4NvbHFlpAkl6Yp1UEnPq4WvIxH-vRhmnDKPa5xRtslDbEdpydta7ZojOCtR6q_ZjxynaVV4dAHKuQaMRGofQ59Ggs_0diLKAzO9J2CdPsh7aE2-bsTPLR4BbFxaMGoPlvxY1YWZv1IYQkLJAq5G3YPS7khZxSV0aF7A3Os5G6_pJJB1YTqLqleTWKKoEIF2pnFfArOaImjoAOQScyrFKu25lEmgyHvvA-hTEBFKKWlJpdXyksMn8ZAIkGzfP9vA0lZzmAVH8Lg3whLY_3zfublVOnEKU4RgJoY1_mWafd9q6bAXdRRvPh15XrbsNDCKkIyAIPvKA-dTbSuOREV0_IJoX3xK6bzCr6_zDaO8HqGKFFQgnl2EG05FGNE_Zb2fTa4KH_2oW4bs6HJdobvygVZl39I8wDq7AY1IfESJeuqCct7ttdLB4jY7WyRynwqscQRKI-UPwfrbtkSjdZfLkPeSD6CWHXTet9eHIKq7i45FjPaU4wxQ4tWRYpRkeqpAv5vFcrr7C37iyO5pD_FW1aK9fl_I8aJ-bDUSIw3nPVSscjr6jmJKdgm1hnEhGIe24jukBSR72KzaeLZ5uhdDIHd_iVzy03j_pBk6DlCbtFWp2e3V2H8zaChiqdGMYpSQ1Zrwt5TLIrAwTEnbmCtwyi22hbEJhUXKtoNVYF1E8RGYiAtdErBJbh2UbbBVYpimo5l0; path=/; secure; samesite=lax; httponly
+
+
+
+### Выход пользователя FitGy
+POST {{FitGy_HostAddress}}/api/auth/logout
+X-CSRF-TOKEN: CfDJ8LaPkn5C8pZGtaG1HCzJXbxZLuNA3z6GYqkDkaQ1e9MOgRWfwRexwKGxYli8UdUOQMEtNPJUTusAw6E_TW077CYFsXBSPVltr7LEIFqUP8PRufNbqFsTI-GsmrrMkWsPObt7XaYo2DzQQmwbM6DjsS8nHnVH837VOHOowxWgdBtT-bumt-jWXeR6UXuUqvWrgA
+Cookie: .AspNetCore.Identity.Application=CfDJ8LaPkn5C8pZGtaG1HCzJXbxM49vmIkUQQcxTldZsQWyEFzSaZaAlKgseEUeq93-FESXFOxjgtmePhAjKNd-vp511k1GrnkoGsekwWx7FwCdNn3NLH8N8oBVdiVCaSYZ8Lz6nH33R2GjwsOtI5O7j4NvbHFlpAkl6Yp1UEnPq4WvIxH-vRhmnDKPa5xRtslDbEdpydta7ZojOCtR6q_ZjxynaVV4dAHKuQaMRGofQ59Ggs_0diLKAzO9J2CdPsh7aE2-bsTPLR4BbFxaMGoPlvxY1YWZv1IYQkLJAq5G3YPS7khZxSV0aF7A3Os5G6_pJJB1YTqLqleTWKKoEIF2pnFfArOaImjoAOQScyrFKu25lEmgyHvvA-hTEBFKKWlJpdXyksMn8ZAIkGzfP9vA0lZzmAVH8Lg3whLY_3zfublVOnEKU4RgJoY1_mWafd9q6bAXdRRvPh15XrbsNDCKkIyAIPvKA-dTbSuOREV0_IJoX3xK6bzCr6_zDaO8HqGKFFQgnl2EG05FGNE_Zb2fTa4KH_2oW4bs6HJdobvygVZl39I8wDq7AY1IfESJeuqCct7ttdLB4jY7WyRynwqscQRKI-UPwfrbtkSjdZfLkPeSD6CWHXTet9eHIKq7i45FjPaU4wxQ4tWRYpRkeqpAv5vFcrr7C37iyO5pD_FW1aK9fl_I8aJ-bDUSIw3nPVSscjr6jmJKdgm1hnEhGIe24jukBSR72KzaeLZ5uhdDIHd_iVzy03j_pBk6DlCbtFWp2e3V2H8zaChiqdGMYpSQ1Zrwt5TLIrAwTEnbmCtwyi22hbEJhUXKtoNVYF1E8RGYiAtdErBJbh2UbbBVYpimo5l0; path=/; secure; samesite=lax; httponly
+ 
+
+### Проверка авторизации после выхода
+GET {{FitGy_HostAddress}}/api/auth/me
+Accept: application/json
+
+
+
+### Получение своего профиля
+GET {{FitGy_HostAddress}}/api/profile/me
+Accept: application/json
+
+
+
+### Создание профиля пользователя
+POST {{FitGy_HostAddress}}/api/profile
+Content-Type: application/json
+
+{
+  "height": 180,
+  "weight": 75.5,
+  "fitnessLevel": "Начинающий",
+  "trainingFrequency": 3,
+  "availableEquipment": "Гантели",
+  "restrictions": "Нет",
+  "preferences": "Силовые тренировки"
+}
+
+
+
+### Обновление профиля пользователя
+PUT {{FitGy_HostAddress}}/api/profile
+Content-Type: application/json
+
+{
+  "height": 180,
+  "weight": 78.5,
+  "fitnessLevel": "Средний",
+  "trainingFrequency": 4,
+  "availableEquipment": "Гантели, штанга",
+  "restrictions": "Нет",
+  "preferences": "Силовые тренировки"
+}
+
+
+  
+### Проверка некорректных данных профиля
+PUT {{FitGy_HostAddress}}/api/profile
+Content-Type: application/json
+
+{
+  "height": -180,
+  "weight": 0,
+  "fitnessLevel": "Начинающий",
+  "trainingFrequency": 10,
+  "availableEquipment": "Гантели",
+  "restrictions": "Нет",
+  "preferences": "Силовые тренировки"
+}
+
+
+  
+### Получение списка упражнений
+GET {{FitGy_HostAddress}}/api/exercises
+Accept: application/json
+
+
+  
+### Получение упражнения по ID
+GET {{FitGy_HostAddress}}/api/exercises/1
+Accept: application/json
+
+
+
+### Попытка создания упражнения обычным пользователем
+POST {{FitGy_HostAddress}}/api/exercises
+Content-Type: application/json
+
+{
+  "name": "Приседания",
+  "description": "Упражнение для мышц ног",
+  "executionTechnique": "Держать спину ровно, сгибать ноги в коленях",
+  "difficultyLevel": "Начинающий",
+  "status": "Активно"
+}
+
+
+### Регистрация тестового администратора
+POST {{FitGy_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Администратор FitGy",
+  "birthDate": "2000-01-01",
+  "gender": "Мужской",
+  "login": "fitgy_admin",
+  "email": "fitgy_admin@example.com",
+  "password": "TestAdmin123!"
+}
+
+  
+### Получение упражнения по ID
+GET {{FitGy_HostAddress}}/api/exercises/1
+
+
+
+### Редактирование упражнения администратором
+PUT {{FitGy_HostAddress}}/api/exercises/1
+Content-Type: application/json
+
+{
+  "name": "Приседания со своим весом",
+  "description": "Базовое упражнение для мышц ног и ягодиц",
+  "executionTechnique": "Поставить ноги на ширине плеч, держать спину ровно, опуститься до комфортной глубины и вернуться в исходное положение",
+  "difficultyLevel": "Начинающий",
+  "status": "Активно"
+}
+
+
+### Проверка обновлённого упражнения
+GET {{FitGy_HostAddress}}/api/exercises/1
+
+
+
+
+### Создание упражнения для проверки удаления
+POST {{FitGy_HostAddress}}/api/exercises
+Content-Type: application/json
+
+{
+  "name": "Тестовое упражнение для удаления",
+  "description": "Временная запись для проверки метода DELETE",
+  "executionTechnique": "Не используется, упражнение создано для тестирования API",
+  "difficultyLevel": "Начинающий",
+  "status": "Тестовое"
+}
+
+
+
+### Удаление тестового упражнения
+DELETE {{FitGy_HostAddress}}/api/exercises/2
+
+### Проверка удаления упражнения
+GET {{FitGy_HostAddress}}/api/exercises/2
+
+
+### Получение списка тренировочных программ
+GET {{FitGy_HostAddress}}/api/workout-programs
+
+### Получение тренировочной программы по ID
+GET {{FitGy_HostAddress}}/api/workout-programs/1
+
+
+  
+### Создание тренировочной программы
+POST {{FitGy_HostAddress}}/api/workout-programs
+Content-Type: application/json
+
+{
+  "name": "Программа для начинающих",
+  "goal": "Улучшение физической формы и развитие силы",
+  "startDate": "2026-11-16",
+  "endDate": "2026-12-28",
+  "workoutsPerWeek": 3,
+  "status": "Активна"
+}
+
+
+### Получение созданной тренировочной программы
+GET {{FitGy_HostAddress}}/api/workout-programs/1
+
+
+### Редактирование тренировочной программы
+PUT {{FitGy_HostAddress}}/api/workout-programs/1
+Content-Type: application/json
+
+{
+  "name": "Программа для начинающих — 4 тренировки",
+  "goal": "Развитие силы и выносливости",
+  "startDate": "2026-11-16",
+  "endDate": "2027-01-11",
+  "workoutsPerWeek": 4,
+  "status": "Активна"
+}
+
+
+### Проверка обновлённой тренировочной программы
+GET {{FitGy_HostAddress}}/api/workout-programs/1
+
+
+
+### Создание тестовой тренировочной программы
+POST {{FitGy_HostAddress}}/api/workout-programs
+Content-Type: application/json
+
+{
+  "name": "Тестовая программа для удаления",
+  "goal": "Проверка работы метода DELETE",
+  "startDate": "2026-11-16",
+  "endDate": "2026-11-30",
+  "workoutsPerWeek": 2,
+  "status": "Тестовая"
+}
+
+
+  
+### Удаление тестовой тренировочной программы
+DELETE {{FitGy_HostAddress}}/api/workout-programs/2
+
+
+### Проверка удаления тренировочной программы
+GET {{FitGy_HostAddress}}/api/workout-programs/2
+
+
+
+### Получение списка тренировок
+GET {{FitGy_HostAddress}}/api/workouts
+
+
+### Получение тренировки по ID
+GET {{FitGy_HostAddress}}/api/workouts/1
+
+  
+### Создание тренировки
+POST {{FitGy_HostAddress}}/api/workouts
+Content-Type: application/json
+
+{
+  "date": "2026-11-18",
+  "durationMinutes": 60,
+  "sequenceNumber": 1,
+  "status": "Запланирована",
+  "workoutProgramId": 1
+}
+
+
+### Получение созданной тренировки
+GET {{FitGy_HostAddress}}/api/workouts/1
+
+### Изменение тренировки
+PUT {{FitGy_HostAddress}}/api/workouts/1
+Content-Type: application/json
+
+{
+  "date": "2026-11-20",
+  "durationMinutes": 75,
+  "sequenceNumber": 2,
+  "status": "Запланирована",
+  "workoutProgramId": 1
+}
+
+
+### Проверка тренировки после обновления
+GET {{FitGy_HostAddress}}/api/workouts/1
+
+  
+### Создание временной тренировки для проверки удаления
+POST {{FitGy_HostAddress}}/api/workouts
+Content-Type: application/json
+
+{
+  "date": "2026-11-22",
+  "durationMinutes": 30,
+  "sequenceNumber": 3,
+  "status": "Тестовая",
+  "workoutProgramId": 1
+}
+
+### Удаление тестовой тренировки
+DELETE {{FitGy_HostAddress}}/api/workouts/2
+
+### Проверка удаления тестовой тренировки
+GET {{FitGy_HostAddress}}/api/workouts/2
+
+
+### Получение списка упражнений в планах тренировок
+GET {{FitGy_HostAddress}}/api/plan-workouts
+
+### Получение упражнения из плана тренировки по ID
+GET {{FitGy_HostAddress}}/api/plan-workouts/1
+
+### Добавление упражнения в план тренировки
+POST {{FitGy_HostAddress}}/api/plan-workouts
+Content-Type: application/json
+
+{
+  "sets": 3,
+  "repetitions": 12,
+  "weight": 0,
+  "workoutId": 1,
+  "exerciseId": 1
+}
+
+### Получение упражнения из плана тренировки
+GET {{FitGy_HostAddress}}/api/plan-workouts/1
+
+
+### Изменение упражнения в плане тренировки
+PUT {{FitGy_HostAddress}}/api/plan-workouts/1
+Content-Type: application/json
+
+{
+  "sets": 4,
+  "repetitions": 15,
+  "weight": 10,
+  "workoutId": 1,
+  "exerciseId": 1
+}
+
+### Проверка упражнения после обновления
+GET {{FitGy_HostAddress}}/api/plan-workouts/1
+
+### Создание тестовой записи PlanWorkout
+POST {{FitGy_HostAddress}}/api/plan-workouts
+Content-Type: application/json
+
+{
+  "sets": 2,
+  "repetitions": 10,
+  "weight": 0,
+  "workoutId": 1,
+  "exerciseId": 1
+}
+
+### Удаление тестовой записи PlanWorkout
+DELETE {{FitGy_HostAddress}}/api/plan-workouts/2
+
+
+### Проверка удаления записи PlanWorkout
+GET {{FitGy_HostAddress}}/api/plan-workouts/2
+
+
+### Получение результата тренировки по ID
+GET {{FitGy_HostAddress}}/api/workout-results/1
+
+
+### Создание результата тренировки
+POST {{FitGy_HostAddress}}/api/workout-results
+Content-Type: application/json
+
+{
+  "sets": 3,
+  "repetitions": 12,
+  "weight": 10,
+  "durationSeconds": 300,
+  "workoutId": 1,
+  "exerciseId": 1
+}
+
+### Изменение результата тренировки
+PUT {{FitGy_HostAddress}}/api/workout-results/1
+Content-Type: application/json
+
+{
+  "sets": 4,
+  "repetitions": 15,
+  "weight": 12.5,
+  "durationSeconds": 360,
+  "workoutId": 1,
+  "exerciseId": 1
+}
+
+### Проверка обновлённого результата
+GET {{FitGy_HostAddress}}/api/workout-results/1
+
+### Создание тестового результата
+POST {{FitGy_HostAddress}}/api/workout-results
+Content-Type: application/json
+
+{
+  "sets": 2,
+  "repetitions": 10,
+  "weight": 0,
+  "durationSeconds": 120,
+  "workoutId": 1,
+  "exerciseId": 1
+}
+
+### Удаление тестового результата
+DELETE {{FitGy_HostAddress}}/api/workout-results/2
+
+### Проверка удаления результата
+GET {{FitGy_HostAddress}}/api/workout-results/2
+
+
+### Получение всех планов питания
+GET {{FitGy_HostAddress}}/api/meal-plans
+
+
+### Получение плана питания по ID
+GET {{FitGy_HostAddress}}/api/meal-plans/1
+
+
+
+### Создание плана питания
+POST {{FitGy_HostAddress}}/api/meal-plans
+Content-Type: application/json
+
+{
+  "goal": "Набор мышечной массы",
+  "dailyCalories": 2800,
+  "proteins": 160,
+  "fats": 85,
+  "carbohydrates": 350,
+  "startDate": "2026-11-16",
+  "endDate": "2027-01-16",
+  "status": "Активен"
+}
+
+### Изменение плана питания
+PUT {{FitGy_HostAddress}}/api/meal-plans/1
+Content-Type: application/json
+
+{
+  "goal": "Поддержание мышечной массы",
+  "dailyCalories": 2600,
+  "proteins": 150,
+  "fats": 80,
+  "carbohydrates": 320,
+  "startDate": "2026-11-16",
+  "endDate": "2027-02-16",
+  "status": "Активен"
+}
+
+### Проверка изменения плана питания
+GET {{FitGy_HostAddress}}/api/meal-plans/1
+
+### Создание тестового плана питания
+POST {{FitGy_HostAddress}}/api/meal-plans
+Content-Type: application/json
+
+{
+  "goal": "Тестовый план питания",
+  "dailyCalories": 2000,
+  "proteins": 120,
+  "fats": 70,
+  "carbohydrates": 220,
+  "startDate": "2026-11-16",
+  "endDate": "2026-12-16",
+  "status": "Тестовый"
+}
+
+### Удаление тестового плана питания
+DELETE {{FitGy_HostAddress}}/api/meal-plans/2
+
+### Проверка удаления тестового плана
+GET {{FitGy_HostAddress}}/api/meal-plans/2
+
+
+
+### Получение всех приёмов пищи
+GET {{FitGy_HostAddress}}/api/meals
+
+### Получение приёма пищи по ID
+GET {{FitGy_HostAddress}}/api/meals/1
+
+
+### Создание приёма пищи
+POST {{FitGy_HostAddress}}/api/meals
+Content-Type: application/json
+
+{
+  "mealType": "Завтрак",
+  "time": "08:00:00",
+  "mealPlanId": 4
+}
+
+### Изменение приёма пищи
+PUT {{FitGy_HostAddress}}/api/meals/1
+Content-Type: application/json
+
+{
+  "mealType": "Поздний завтрак",
+  "time": "09:30:00",
+  "mealPlanId": 4
+}
+
+### Проверка изменения приёма пищи
+GET {{FitGy_HostAddress}}/api/meals/1
+
+
+
+### Создание тестового приёма пищи
+POST {{FitGy_HostAddress}}/api/meals
+Content-Type: application/json
+
+{
+  "mealType": "Тестовый перекус",
+  "time": "16:00:00",
+  "mealPlanId": 4
+}
+
+### Удаление тестового приёма пищи
+DELETE {{FitGy_HostAddress}}/api/meals/2
+
+### Проверка удаления приёма пищи
+GET {{FitGy_HostAddress}}/api/meals/2
+
+
+
+
+### Получение всех продуктов приёмов пищи
+GET {{FitGy_HostAddress}}/api/meal-items
+
+
+### Получение продукта приёма пищи по ID
+GET {{FitGy_HostAddress}}/api/meal-items/1
+
+
+### Создание продукта приёма пищи
+POST {{FitGy_HostAddress}}/api/meal-items
+Content-Type: application/json
+
+{
+  "quantity": 150,
+  "mealId": 1,
+  "productFoodId": 1
+}
+
+
+### Изменение продукта приёма пищи
+PUT {{FitGy_HostAddress}}/api/meal-items/1
+Content-Type: application/json
+
+{
+  "quantity": 200,
+  "mealId": 1,
+  "productFoodId": 1
+}
+
+
+### Проверка изменения продукта приёма пищи
+GET {{FitGy_HostAddress}}/api/meal-items/1
+
+
+### Удаление продукта приёма пищи
+DELETE {{FitGy_HostAddress}}/api/meal-items/1
+
+
+### Проверка удаления продукта приёма пищи
+GET {{FitGy_HostAddress}}/api/meal-items/1
+
+
+### Проверка удаления несуществующей записи
+DELETE {{FitGy_HostAddress}}/api/meal-items/999999
+
+
+
+### Получение всех продуктов питания
+GET {{FitGy_HostAddress}}/api/product-foods
+
+
+### Получение продукта питания по ID
+GET {{FitGy_HostAddress}}/api/product-foods/1
+
+### Создание продукта питания
+POST {{FitGy_HostAddress}}/api/product-foods
+Content-Type: application/json
+
+{
+  "name": "Куриная грудка",
+  "category": "Мясо",
+  "calories": 165,
+  "proteins": 31,
+  "fats": 3.6,
+  "carbohydrates": 0
+}
+
+
+### Проверка списка продуктов
+GET {{FitGy_HostAddress}}/api/product-foods
+
+### Изменение продукта питания
+PUT {{FitGy_HostAddress}}/api/product-foods/1
+Content-Type: application/json
+
+{
+  "name": "Куриная грудка без кожи",
+  "category": "Мясо и птица",
+  "calories": 165,
+  "proteins": 31,
+  "fats": 3.6,
+  "carbohydrates": 0
+}
+
+
+### Проверка изменения продукта
+GET {{FitGy_HostAddress}}/api/product-foods/1
+
+### Создание тестового продукта
+POST {{FitGy_HostAddress}}/api/product-foods
+Content-Type: application/json
+
+{
+  "name": "Тестовый продукт",
+  "category": "Тестовая категория",
+  "calories": 100,
+  "proteins": 5,
+  "fats": 2,
+  "carbohydrates": 15
+}
+
+
+### Удаление тестового продукта
+DELETE {{FitGy_HostAddress}}/api/product-foods/2
+
+
+### Проверка удаления продукта
+GET {{FitGy_HostAddress}}/api/product-foods/2
+
+
+
+
+
+### Получение всех рецептов
+GET {{FitGy_HostAddress}}/api/recepts
+
+
+### Получение рецепта по ID
+GET {{FitGy_HostAddress}}/api/recepts/1
+
+### Создание рецепта
+POST {{FitGy_HostAddress}}/api/recepts
+Content-Type: application/json
+
+{
+  "name": "Омлет с овощами",
+  "description": "Белковый завтрак с овощами",
+  "cookingMethod": "Взбить яйца, добавить нарезанные овощи и готовить на сковороде под крышкой",
+  "cookingTimeMinutes": 15,
+  "calories": 250,
+  "proteins": 18,
+  "fats": 17,
+  "carbohydrates": 7
+}
+
+
+### Проверка созданного рецепта
+GET {{FitGy_HostAddress}}/api/recepts
+
+### Изменение рецепта
+PUT {{FitGy_HostAddress}}/api/recepts/1
+Content-Type: application/json
+
+{
+  "name": "Омлет с овощами и сыром",
+  "description": "Белковый завтрак с овощами и сыром",
+  "cookingMethod": "Взбить яйца, добавить овощи и сыр, готовить на сковороде под крышкой",
+  "cookingTimeMinutes": 20,
+  "calories": 320,
+  "proteins": 23,
+  "fats": 24,
+  "carbohydrates": 8
+}
+
+
+### Проверка изменения рецепта
+GET {{FitGy_HostAddress}}/api/recepts/1
+
+### Создание тестового рецепта
+POST {{FitGy_HostAddress}}/api/recepts
+Content-Type: application/json
+
+{
+  "name": "Тестовый рецепт",
+  "description": "Рецепт для проверки удаления",
+  "cookingMethod": "Смешать ингредиенты",
+  "cookingTimeMinutes": 5,
+  "calories": 100,
+  "proteins": 5,
+  "fats": 3,
+  "carbohydrates": 12
+}
+
+
+### Удаление тестового рецепта
+DELETE {{FitGy_HostAddress}}/api/recepts/2
+
+
+### Проверка удаления рецепта
+GET {{FitGy_HostAddress}}/api/recepts/2
+
+
+
+
+
+### Получение всех групп мышц
+GET {{FitGy_HostAddress}}/api/muscle-groups
+
+
+### Получение группы мышц по ID
+GET {{FitGy_HostAddress}}/api/muscle-groups/1
+
+### Создание группы мышц
+POST {{FitGy_HostAddress}}/api/muscle-groups
+Content-Type: application/json
+
+{
+  "name": "Грудные мышцы",
+  "description": "Группа мышц, участвующих в жимовых движениях и приведении рук",
+  "location": "Передняя часть грудной клетки"
+}
+
+
+### Проверка созданной группы мышц
+GET {{FitGy_HostAddress}}/api/muscle-groups
+
+### Изменение группы мышц
+PUT {{FitGy_HostAddress}}/api/muscle-groups/1
+Content-Type: application/json
+
+{
+  "name": "Большие и малые грудные мышцы",
+  "description": "Группа мышц, отвечающих за приведение и вращение плеча",
+  "location": "Передняя поверхность грудной клетки"
+}
+
+
+### Проверка изменения группы мышц
+GET {{FitGy_HostAddress}}/api/muscle-groups/1
+
+  
+### Создание тестовой группы мышц
+POST {{FitGy_HostAddress}}/api/muscle-groups
+Content-Type: application/json
+
+{
+  "name": "Тестовая группа мышц",
+  "description": "Группа для проверки удаления",
+  "location": "Тестовое расположение"
+}
+
+
+### Удаление тестовой группы мышц
+DELETE {{FitGy_HostAddress}}/api/muscle-groups/2
+
+
+### Проверка удаления группы мышц
+GET {{FitGy_HostAddress}}/api/muscle-groups/2
+
+
+
+
+
+### Получение всех мышц
+GET {{FitGy_HostAddress}}/api/muscles
+
+
+### Получение мышцы по ID
+GET {{FitGy_HostAddress}}/api/muscles/1
+
+### Получение групп мышц
+GET {{FitGy_HostAddress}}/api/muscle-groups
+
+
+### Создание мышцы
+POST {{FitGy_HostAddress}}/api/muscles
+Content-Type: application/json
+
+{
+  "name": "Большая грудная мышца",
+  "description": "Участвует в приведении и вращении плеча",
+  "location": "Передняя поверхность грудной клетки",
+  "muscleGroupId": 1
+}
+
+
+### Проверка созданной мышцы
+GET {{FitGy_HostAddress}}/api/muscles
+
+### Изменение мышцы
+PUT {{FitGy_HostAddress}}/api/muscles/1
+Content-Type: application/json
+
+{
+  "name": "Большая грудная мышца",
+  "description": "Отвечает за приведение, сгибание и внутреннее вращение плеча",
+  "location": "Передняя часть грудной клетки",
+  "muscleGroupId": 1
+}
+
+
+### Проверка изменения мышцы
+GET {{FitGy_HostAddress}}/api/muscles/1
+
+### Создание тестовой мышцы
+POST {{FitGy_HostAddress}}/api/muscles
+Content-Type: application/json
+
+{
+  "name": "Тестовая мышца",
+  "description": "Мышца для проверки удаления",
+  "location": "Тестовое расположение",
+  "muscleGroupId": 1
+}
+
+
+### Удаление тестовой мышцы
+DELETE {{FitGy_HostAddress}}/api/muscles/2
+
+
+### Проверка удаления мышцы
+GET {{FitGy_HostAddress}}/api/muscles/2
+
+
+
+
+
+### Получение всего оборудования
+GET {{FitGy_HostAddress}}/api/equipments
+
+
+### Получение оборудования по ID
+GET {{FitGy_HostAddress}}/api/equipments/1
+
+### Создание оборудования
+POST {{FitGy_HostAddress}}/api/equipments
+Content-Type: application/json
+
+{
+  "name": "Гантели",
+  "description": "Свободные веса для силовых тренировок",
+  "type": "Свободные веса"
+}
+
+
+### Проверка созданного оборудования
+GET {{FitGy_HostAddress}}/api/equipments
+
+
+### Изменение оборудования
+PUT {{FitGy_HostAddress}}/api/equipments/1
+Content-Type: application/json
+
+{
+  "name": "Разборные гантели",
+  "description": "Гантели с регулируемым весом для силовых тренировок",
+  "type": "Свободные веса"
+}
+
+
+### Проверка изменения оборудования
+GET {{FitGy_HostAddress}}/api/equipments/1
+
+### Создание тестового оборудования
+POST {{FitGy_HostAddress}}/api/equipments
+Content-Type: application/json
+
+{
+  "name": "Тестовое оборудование",
+  "description": "Оборудование для проверки удаления",
+  "type": "Тестовый тип"
+}
+
+
+### Удаление тестового оборудования
+DELETE {{FitGy_HostAddress}}/api/equipments/2
+
+
+### Проверка удаления оборудования
+GET {{FitGy_HostAddress}}/api/equipments/2
+
+
+### Удаление используемого упражнения
+DELETE {{FitGy_HostAddress}}/api/exercises/1
+
+### Получение упражнения
+GET {{FitGy_HostAddress}}/api/exercises/1
+
+### Создание тестового упражнения
+POST {{FitGy_HostAddress}}/api/exercises
+Content-Type: application/json
+
+{
+  "name": "Тестовое упражнение для удаления",
+  "description": "Проверка удаления без связанных записей",
+  "executionTechnique": "Тестовая техника",
+  "difficultyLevel": "Начальный",
+  "status": "Тест"
+}
+### Удаление тестового упражнения
+DELETE {{FitGy_HostAddress}}/api/exercises/3
+
+### Проверка удаления
+GET {{FitGy_HostAddress}}/api/exercises/3
+
+### Удаление тренировки со связанными записями
+DELETE {{FitGy_HostAddress}}/api/workouts/1
+
+### Проверка сохранности тренировки
+GET {{FitGy_HostAddress}}/api/workouts/1
+
+### Создание тестовой тренировки для проверки удаления
+POST {{FitGy_HostAddress}}/api/workouts
+Content-Type: application/json
+
+{
+  "date": "2026-11-17",
+  "durationMinutes": 30,
+  "sequenceNumber": 99,
+  "status": "Тест",
+  "workoutProgramId": 1
+}
+### Удаление тестовой тренировки
+DELETE {{FitGy_HostAddress}}/api/workouts/3
+
+### Проверка удаления тренировки
+GET {{FitGy_HostAddress}}/api/workouts/3
+
+
+
+
+### Попытка удалить программу со связанными тренировками
+DELETE {{FitGy_HostAddress}}/api/workout-programs/1
+
+### Проверка сохранности программы
+GET {{FitGy_HostAddress}}/api/workout-programs/1
+### Создание тестовой тренировочной программы
+POST {{FitGy_HostAddress}}/api/workout-programs
+Content-Type: application/json
+
+{
+  "name": "Тестовая программа для удаления",
+  "goal": "Проверка удаления программы без тренировок",
+  "startDate": "2026-12-01",
+  "endDate": "2026-12-31",
+  "workoutsPerWeek": 3,
+  "status": "Тест"
+}
+
+### Удаление тестовой тренировочной программы
+DELETE {{FitGy_HostAddress}}/api/workout-programs/3
+
+### Проверка удаления программы
+GET {{FitGy_HostAddress}}/api/workout-programs/3
+
+
+
+
+### Попытка удалить план питания с приёмами пищи
+DELETE {{FitGy_HostAddress}}/api/meal-plans/4
+
+### Проверка сохранности плана питания
+GET {{FitGy_HostAddress}}/api/meal-plans/4
+
+### Создание тестового плана питания для удаления
+POST {{FitGy_HostAddress}}/api/meal-plans
+Content-Type: application/json
+
+{
+  "goal": "Тест удаления пустого плана",
+  "dailyCalories": 2000,
+  "proteins": 120,
+  "fats": 70,
+  "carbohydrates": 220,
+  "startDate": "2026-12-01",
+  "endDate": "2026-12-31",
+  "status": "Тест"
+}
+### Удаление тестового плана питания
+DELETE {{FitGy_HostAddress}}/api/meal-plans/7
+
+### Проверка удаления плана питания
+GET {{FitGy_HostAddress}}/api/meal-plans/7
+
+### Попытка удалить приём пищи с продуктами
+DELETE {{FitGy_HostAddress}}/api/meals/1
+
+### Проверка сохранности приёма пищи
+GET {{FitGy_HostAddress}}/api/meals/1
+
+### Создание тестового приёма пищи
+POST {{FitGy_HostAddress}}/api/meals
+Content-Type: application/json
+
+{
+  "mealType": "Тест удаления пустого приёма пищи",
+  "time": "15:30:00",
+  "mealPlanId": 4
+}
+
+### Удаление тестового приёма пищи
+DELETE {{FitGy_HostAddress}}/api/meals/6
+
+### Проверка удаления приёма пищи
+GET {{FitGy_HostAddress}}/api/meals/6
+
+
+
+### Удаление продукта, используемого в приёме пищи
+DELETE {{FitGy_HostAddress}}/api/product-foods/1
+
+### Проверка существования продукта
+GET {{FitGy_HostAddress}}/api/product-foods/1
+
+### Создание тестового продукта
+POST {{FitGy_HostAddress}}/api/product-foods
+Content-Type: application/json
+
+{
+  "name": "Тестовый продукт для удаления",
+  "category": "Тест",
+  "calories": 100,
+  "proteins": 10,
+  "fats": 5,
+  "carbohydrates": 15
+}
+
+### Удаление тестового продукта
+DELETE {{FitGy_HostAddress}}/api/product-foods/5
+
+### Проверка удаления тестового продукта
+GET {{FitGy_HostAddress}}/api/product-foods/5
+
+
+
+### Создание тестового рецепта
+POST {{FitGy_HostAddress}}/api/recepts
+Content-Type: application/json
+
+{
+  "name": "Тестовый рецепт для удаления",
+  "description": "Проверка удаления рецепта",
+  "cookingMethod": "Смешать ингредиенты",
+  "cookingTimeMinutes": 10,
+  "calories": 250,
+  "proteins": 15,
+  "fats": 10,
+  "carbohydrates": 25
+}
+
+### Удаление тестового рецепта
+DELETE {{FitGy_HostAddress}}/api/recepts/4
+
+### Проверка удаления рецепта
+GET {{FitGy_HostAddress}}/api/recepts/4
+
+
+
+### Попытка удалить группу мышц со связанными мышцами
+DELETE {{FitGy_HostAddress}}/api/muscle-groups/1
+
+### Проверка сохранности группы мышц
+GET {{FitGy_HostAddress}}/api/muscle-groups/1
+
+
+  ### Создание тестовой группы мышц
+POST {{FitGy_HostAddress}}/api/muscle-groups
+Content-Type: application/json
+
+{
+  "name": "Тестовая группа для удаления",
+  "description": "Проверка удаления пустой группы мышц",
+  "location": "Тест"
+}
+
+### Удаление пустой группы мышц
+DELETE {{FitGy_HostAddress}}/api/muscle-groups/3
+
+### Проверка удаления группы мышц
+GET {{FitGy_HostAddress}}/api/muscle-groups/3
+
+
+### Создание тестовой мышцы
+POST {{FitGy_HostAddress}}/api/muscles
+Content-Type: application/json
+
+{
+  "name": "Тестовая мышца для удаления",
+  "description": "Проверка удаления мышцы",
+  "location": "Грудная клетка",
+  "muscleGroupId": 1
+}
+
+### Удаление тестовой мышцы
+DELETE {{FitGy_HostAddress}}/api/muscles/3
+
+### Проверка удаления тестовой мышцы
+GET {{FitGy_HostAddress}}/api/muscles/3
+
+
+
+### Создание тестового оборудования
+POST {{FitGy_HostAddress}}/api/equipments
+Content-Type: application/json
+
+{
+  "name": "Тестовое оборудование для удаления",
+  "description": "Проверка удаления оборудования",
+  "type": "Тест"
+}
+### Удаление тестового оборудования
+DELETE {{FitGy_HostAddress}}/api/equipments/3
+
+### Проверка удаления оборудования
+GET {{FitGy_HostAddress}}/api/equipments/3
+
+### Вход обычного пользователя
+POST {{FitGy_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+### Получение оборудования обычным пользователем
+GET {{FitGy_HostAddress}}/api/equipments
+Accept: application/json
+
+
+### Вход администратора
+POST {{FitGy_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "login": "fitgy_admin",
+  "password": "TestAdmin123!"
+}
+
+### Получение CSRF-токена
+GET {{FitGy_HostAddress}}/api/auth/csrf-token
+Accept: application/json
+Cookie: .AspNetCore.Identity.Application=ТВОЯ_COOKIE
+
+### Выход администратора
+POST {{FitGy_HostAddress}}/api/auth/logout
+X-CSRF-TOKEN: ТВОЙ_НОВЫЙ_CSRF_ТОКЕН
+Cookie: .AspNetCore.Identity.Application=COOKIE_АДМИНИСТРАТОРА; FitGy.Csrf=CSRF_COOKIE
+
+
+
+### Расчёт суточной потребности в калориях и БЖУ
+GET {{FitGy_HostAddress}}/api/calories/calculate
+Accept: application/json
+
+
+### Получение профиля пользователя
+GET {{FitGy_HostAddress}}/api/profile/me
+Accept: application/json
+
+
+### Поддержание веса
+GET {{FitGy_HostAddress}}/api/calories/calculate?goal=maintenance
+Accept: application/json
+
+### Похудение
+GET {{FitGy_HostAddress}}/api/calories/calculate?goal=loss
+Accept: application/json
+
+### Набор мышечной массы
+GET {{FitGy_HostAddress}}/api/calories/calculate?goal=gain
+Accept: application/json
+
+### Проверка неправильной цели
+GET {{FitGy_HostAddress}}/api/calories/calculate?goal=invalid
+Accept: application/json
+
+### Проверка текущего пользователя
+GET {{FitGy_HostAddress}}/api/auth/me
+Accept: application/json
