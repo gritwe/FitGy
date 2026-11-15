@@ -88,6 +88,9 @@ namespace FitGy.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
                     b.Property<int>("MealPlanId")
                         .HasColumnType("integer");
 
@@ -165,7 +168,12 @@ namespace FitGy.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("MealPlans");
                 });
@@ -714,6 +722,16 @@ namespace FitGy.Migrations
                     b.Navigation("Meal");
 
                     b.Navigation("ProductFood");
+                });
+
+            modelBuilder.Entity("FitGy.Models.MealPlan", b =>
+                {
+                    b.HasOne("FitGy.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("FitGy.Models.Muscle", b =>

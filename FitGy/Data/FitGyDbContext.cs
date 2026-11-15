@@ -35,6 +35,12 @@ public class FitGyDbContext : IdentityDbContext<User>
     {
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.Entity<MealPlan>()
+            .HasOne(p => p.User)
+            .WithMany()
+            .HasForeignKey(p => p.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         modelBuilder.Entity<Muscle>()
             .HasOne(m => m.MuscleGroup)
             .WithMany()
