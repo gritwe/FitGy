@@ -486,62 +486,100 @@ DELETE {{FitGy_HostAddress}}/api/meal-plans/2
 ### Проверка удаления тестового плана
 GET {{FitGy_HostAddress}}/api/meal-plans/2
 
+
+
 ### Получение всех приёмов пищи
 GET {{FitGy_HostAddress}}/api/meals
 
 ### Получение приёма пищи по ID
 GET {{FitGy_HostAddress}}/api/meals/1
 
-### Создание плана питания
-POST {{FitGy_HostAddress}}/api/meal-plans
+
+### Создание приёма пищи
+POST {{FitGy_HostAddress}}/api/meals
 Content-Type: application/json
 
 {
-  "goal": "Набор мышечной массы",
-  "dailyCalories": 2800,
-  "proteins": 160,
-  "fats": 85,
-  "carbohydrates": 350,
-  "startDate": "2026-11-16",
-  "endDate": "2027-01-16",
-  "status": "Активен"
+  "mealType": "Завтрак",
+  "time": "08:00:00",
+  "mealPlanId": 4
 }
 
-### Изменение плана питания
-PUT {{FitGy_HostAddress}}/api/meal-plans/1
+### Изменение приёма пищи
+PUT {{FitGy_HostAddress}}/api/meals/1
 Content-Type: application/json
 
 {
-  "goal": "Поддержание мышечной массы",
-  "dailyCalories": 2600,
-  "proteins": 150,
-  "fats": 80,
-  "carbohydrates": 320,
-  "startDate": "2026-11-16",
-  "endDate": "2027-02-16",
-  "status": "Активен"
+  "mealType": "Поздний завтрак",
+  "time": "09:30:00",
+  "mealPlanId": 4
 }
 
-### Проверка изменения плана питания
-GET {{FitGy_HostAddress}}/api/meal-plans/1
+### Проверка изменения приёма пищи
+GET {{FitGy_HostAddress}}/api/meals/1
 
-### Создание тестового плана питания
-POST {{FitGy_HostAddress}}/api/meal-plans
+
+
+### Создание тестового приёма пищи
+POST {{FitGy_HostAddress}}/api/meals
 Content-Type: application/json
 
 {
-  "goal": "Тестовый план питания",
-  "dailyCalories": 2000,
-  "proteins": 120,
-  "fats": 70,
-  "carbohydrates": 220,
-  "startDate": "2026-11-16",
-  "endDate": "2026-12-16",
-  "status": "Тестовый"
+  "mealType": "Тестовый перекус",
+  "time": "16:00:00",
+  "mealPlanId": 4
 }
 
-### Удаление тестового плана питания
-DELETE {{FitGy_HostAddress}}/api/meal-plans/5
+### Удаление тестового приёма пищи
+DELETE {{FitGy_HostAddress}}/api/meals/2
 
-### Проверка удаления тестового плана
-GET {{FitGy_HostAddress}}/api/meal-plans/5
+### Проверка удаления приёма пищи
+GET {{FitGy_HostAddress}}/api/meals/2
+
+
+
+
+### Получение всех продуктов приёмов пищи
+GET {{FitGy_HostAddress}}/api/meal-items
+
+
+### Получение продукта приёма пищи по ID
+GET {{FitGy_HostAddress}}/api/meal-items/1
+
+
+### Создание продукта приёма пищи
+POST {{FitGy_HostAddress}}/api/meal-items
+Content-Type: application/json
+
+{
+  "quantity": 150,
+  "mealId": 1,
+  "productFoodId": 1
+}
+
+
+### Изменение продукта приёма пищи
+PUT {{FitGy_HostAddress}}/api/meal-items/1
+Content-Type: application/json
+
+{
+  "quantity": 200,
+  "mealId": 1,
+  "productFoodId": 1
+}
+
+
+### Проверка изменения продукта приёма пищи
+GET {{FitGy_HostAddress}}/api/meal-items/1
+
+
+### Удаление продукта приёма пищи
+DELETE {{FitGy_HostAddress}}/api/meal-items/1
+
+
+### Проверка удаления продукта приёма пищи
+GET {{FitGy_HostAddress}}/api/meal-items/1
+
+
+### Проверка удаления несуществующей записи
+DELETE {{FitGy_HostAddress}}/api/meal-items/999999
