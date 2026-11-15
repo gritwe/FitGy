@@ -163,6 +163,11 @@ public class ProductFoodsController : ControllerBase
             return Conflict("Нельзя удалить продукт, который используется в приёмах пищи");
         }
 
+        if (await _context.RecipeIngredients.AnyAsync(i => i.ProductFoodId == id))
+        {
+            return Conflict("Продукт используется в составе рецепта");
+        }
+
         _context.ProductFoods.Remove(product);
 
         await _context.SaveChangesAsync();

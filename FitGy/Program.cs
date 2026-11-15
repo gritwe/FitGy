@@ -2,9 +2,11 @@ using FitGy.Data;
 using Microsoft.EntityFrameworkCore;
 using FitGy.Models;
 using Microsoft.AspNetCore.Identity;
+using FitGy.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddScoped<CalorieCalculationService>();
 
 builder.Services.AddDbContext<FitGyDbContext>(options =>
     options.UseNpgsql(

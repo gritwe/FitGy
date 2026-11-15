@@ -119,11 +119,14 @@ namespace FitGy.Migrations
                     b.Property<int>("MealId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("ProductFoodId")
+                    b.Property<int?>("ProductFoodId")
                         .HasColumnType("integer");
 
                     b.Property<decimal>("Quantity")
                         .HasColumnType("numeric");
+
+                    b.Property<int?>("ReceptId")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
@@ -131,7 +134,12 @@ namespace FitGy.Migrations
 
                     b.HasIndex("ProductFoodId");
 
-                    b.ToTable("MealItems");
+                    b.HasIndex("ReceptId");
+
+                    b.ToTable("MealItems", t =>
+                        {
+                            t.HasCheckConstraint("CK_MealItems_ExactlyOneSource", "(\"ProductFoodId\" IS NOT NULL AND \"ReceptId\" IS NULL)\r\nOR\r\n(\"ProductFoodId\" IS NULL AND \"ReceptId\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("FitGy.Models.MealPlan", b =>
@@ -381,9 +389,57 @@ namespace FitGy.Migrations
                     b.Property<decimal>("Proteins")
                         .HasColumnType("numeric");
 
+                    b.Property<string>("SourceCategory")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SourceLink")
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
 
+                    b.HasIndex("SourceLink")
+                        .IsUnique();
+
                     b.ToTable("Recepts");
+                });
+
+            modelBuilder.Entity("FitGy.Models.RecipeIngredient", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .HasColumnType("text");
+
+                    b.Property<string>("OriginalName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("ProductFoodId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("Quantity")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("ReceptId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Unit")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductFoodId");
+
+                    b.HasIndex("ReceptId");
+
+                    b.ToTable("RecipeIngredients");
                 });
 
             modelBuilder.Entity("FitGy.Models.User", b =>
@@ -716,12 +772,18 @@ namespace FitGy.Migrations
                     b.HasOne("FitGy.Models.ProductFood", "ProductFood")
                         .WithMany()
                         .HasForeignKey("ProductFoodId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FitGy.Models.Recept", "Recept")
+                        .WithMany()
+                        .HasForeignKey("ReceptId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Meal");
 
                     b.Navigation("ProductFood");
+
+                    b.Navigation("Recept");
                 });
 
             modelBuilder.Entity("FitGy.Models.MealPlan", b =>
@@ -773,6 +835,24 @@ namespace FitGy.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FitGy.Models.RecipeIngredient", b =>
+                {
+                    b.HasOne("FitGy.Models.ProductFood", "ProductFood")
+                        .WithMany()
+                        .HasForeignKey("ProductFoodId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FitGy.Models.Recept", "Recept")
+                        .WithMany("Ingredients")
+                        .HasForeignKey("ReceptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ProductFood");
+
+                    b.Navigation("Recept");
                 });
 
             modelBuilder.Entity("FitGy.Models.Workout", b =>
@@ -854,6 +934,11 @@ namespace FitGy.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("FitGy.Models.Recept", b =>
+                {
+                    b.Navigation("Ingredients");
                 });
 #pragma warning restore 612, 618
         }

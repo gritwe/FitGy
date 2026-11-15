@@ -50,7 +50,8 @@ public class MealItemsController : ControllerBase
     public record CreateMealItemRequest(
         decimal Quantity,
         int MealId,
-        int ProductFoodId
+        int? ProductFoodId,
+        int? ReceptId = null
     );
 
     [HttpPost]
@@ -71,19 +72,29 @@ public class MealItemsController : ControllerBase
             return BadRequest("Указанный приём пищи не существует");
         }
 
-        var productExists = await _context.ProductFoods
-            .AnyAsync(p => p.Id == request.ProductFoodId);
-
-        if (!productExists)
+        if (request.ProductFoodId.HasValue == request.ReceptId.HasValue)
         {
-            return BadRequest("Указанный продукт питания не существует");
+            return BadRequest("Укажите либо продукт, либо рецепт");
+        }
+
+        if (request.ProductFoodId is int productId &&
+            !await _context.ProductFoods.AnyAsync(p => p.Id == productId))
+        {
+            return BadRequest("Продукт питания не найден");
+        }
+
+        if (request.ReceptId is int receptId &&
+            !await _context.Recepts.AnyAsync(r => r.Id == receptId))
+        {
+            return BadRequest("Рецепт не найден");
         }
 
         var mealItem = new MealItem
         {
             Quantity = request.Quantity,
             MealId = request.MealId,
-            ProductFoodId = request.ProductFoodId
+            ProductFoodId = request.ProductFoodId,
+            ReceptId = request.ReceptId
         };
 
         _context.MealItems.Add(mealItem);
@@ -124,17 +135,27 @@ public class MealItemsController : ControllerBase
             return BadRequest("Указанный приём пищи не существует");
         }
 
-        var productExists = await _context.ProductFoods
-            .AnyAsync(p => p.Id == request.ProductFoodId);
-
-        if (!productExists)
+        if (request.ProductFoodId.HasValue == request.ReceptId.HasValue)
         {
-            return BadRequest("Указанный продукт питания не существует");
+            return BadRequest("Укажите либо продукт, либо рецепт");
+        }
+
+        if (request.ProductFoodId is int productId &&
+            !await _context.ProductFoods.AnyAsync(p => p.Id == productId))
+        {
+            return BadRequest("Продукт питания не найден");
+        }
+
+        if (request.ReceptId is int receptId &&
+            !await _context.Recepts.AnyAsync(r => r.Id == receptId))
+        {
+            return BadRequest("Рецепт не найден");
         }
 
         mealItem.Quantity = request.Quantity;
         mealItem.MealId = request.MealId;
         mealItem.ProductFoodId = request.ProductFoodId;
+        mealItem.ReceptId = request.ReceptId;
 
         await _context.SaveChangesAsync();
 

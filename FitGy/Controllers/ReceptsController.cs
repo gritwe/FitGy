@@ -24,6 +24,31 @@ public class ReceptsController : ControllerBase
         var recepts = await _context.Recepts
             .AsNoTracking()
             .OrderBy(r => r.Name)
+            .Select(r => new ReceptResponse(
+                r.Id,
+                r.Name,
+                r.Description,
+                r.CookingMethod,
+                r.CookingTimeMinutes,
+                r.Calories,
+                r.Proteins,
+                r.Fats,
+                r.Carbohydrates,
+                r.Ingredients
+                    .OrderBy(i => i.SortOrder)
+                    .Select(i => new RecipeIngredientResponse(
+                        i.Id,
+                        i.OriginalName,
+                        i.Quantity,
+                        i.Unit,
+                        i.SortOrder,
+                        i.ProductFoodId,
+                        i.ProductFood != null
+                            ? i.ProductFood.Name
+                            : null
+                    ))
+                    .ToList()
+            ))
             .ToListAsync();
 
         return Ok(recepts);
@@ -34,16 +59,48 @@ public class ReceptsController : ControllerBase
     {
         var recept = await _context.Recepts
             .AsNoTracking()
-            .FirstOrDefaultAsync(r => r.Id == id);
+            .Where(r => r.Id == id)
+            .Select(r => new ReceptResponse(
+                r.Id,
+                r.Name,
+                r.Description,
+                r.CookingMethod,
+                r.CookingTimeMinutes,
+                r.Calories,
+                r.Proteins,
+                r.Fats,
+                r.Carbohydrates,
+                r.Ingredients
+                    .OrderBy(i => i.SortOrder)
+                    .Select(i => new RecipeIngredientResponse(
+                        i.Id,
+                        i.OriginalName,
+                        i.Quantity,
+                        i.Unit,
+                        i.SortOrder,
+                        i.ProductFoodId,
+                        i.ProductFood != null
+                            ? i.ProductFood.Name
+                            : null
+                    ))
+                    .ToList()
+            ))
+            .FirstOrDefaultAsync();
 
         if (recept == null)
-        {
             return NotFound("Рецепт не найден");
-        }
 
         return Ok(recept);
     }
 
+
+
+    public record CreateRecipeIngredientRequest(
+        string OriginalName,
+        decimal? Quantity,
+        string? Unit,
+        int? ProductFoodId
+    );
 
     public record CreateReceptRequest(
         string Name,
@@ -53,8 +110,11 @@ public class ReceptsController : ControllerBase
         decimal Calories,
         decimal Proteins,
         decimal Fats,
-        decimal Carbohydrates
+        decimal Carbohydrates,
+        List<CreateRecipeIngredientRequest>? Ingredients
     );
+
+
 
     [HttpPost]
     [Authorize(Roles = "Admin")]
@@ -62,24 +122,16 @@ public class ReceptsController : ControllerBase
         [FromBody] CreateReceptRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Name))
-        {
             return BadRequest("Укажите название рецепта");
-        }
 
         if (string.IsNullOrWhiteSpace(request.Description))
-        {
             return BadRequest("Укажите описание рецепта");
-        }
 
         if (string.IsNullOrWhiteSpace(request.CookingMethod))
-        {
             return BadRequest("Укажите способ приготовления");
-        }
 
         if (request.CookingTimeMinutes <= 0)
-        {
             return BadRequest("Время приготовления должно быть больше нуля");
-        }
 
         if (request.Calories < 0 ||
             request.Proteins < 0 ||
@@ -89,27 +141,63 @@ public class ReceptsController : ControllerBase
             return BadRequest("Пищевая ценность не может быть отрицательной");
         }
 
+        var ingredients = request.Ingredients ?? new();
+
+        if (ingredients.Any(i =>
+            string.IsNullOrWhiteSpace(i.OriginalName) ||
+            i.Quantity <= 0))
+        {
+            return BadRequest("Проверьте названия и количество ингредиентов");
+        }
+
+        var productIds = ingredients
+            .Where(i => i.ProductFoodId.HasValue)
+            .Select(i => i.ProductFoodId!.Value)
+            .Distinct()
+            .ToList();
+
+        var productNames = await _context.ProductFoods
+            .Where(p => productIds.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id, p => p.Name);
+
+        if (productIds.Count != productNames.Count)
+            return BadRequest("Один или несколько продуктов не найдены");
+
         var recept = new Recept
         {
-            Name = request.Name,
+            Name = request.Name.Trim(),
             Description = request.Description,
             CookingMethod = request.CookingMethod,
             CookingTimeMinutes = request.CookingTimeMinutes,
             Calories = request.Calories,
             Proteins = request.Proteins,
             Fats = request.Fats,
-            Carbohydrates = request.Carbohydrates
+            Carbohydrates = request.Carbohydrates,
+
+            Ingredients = ingredients.Select((i, index) =>
+                new RecipeIngredient
+                {
+                    OriginalName = i.OriginalName.Trim(),
+                    Quantity = i.Quantity,
+                    Unit = i.Unit,
+                    ProductFoodId = i.ProductFoodId,
+                    SortOrder = index + 1
+                }).ToList()
         };
 
         _context.Recepts.Add(recept);
 
         await _context.SaveChangesAsync();
 
-        return CreatedAtAction(
-            nameof(GetReceptById),
-            new { id = recept.Id },
-            recept);
+        return CreatedAtAction(nameof(GetReceptById), new { id = recept.Id }, new ReceptResponse(
+            recept.Id, recept.Name, recept.Description, recept.CookingMethod,
+            recept.CookingTimeMinutes, recept.Calories, recept.Proteins, recept.Fats, recept.Carbohydrates,
+            recept.Ingredients.Select(i => new RecipeIngredientResponse(
+                i.Id, i.OriginalName, i.Quantity, i.Unit, i.SortOrder, i.ProductFoodId,
+                i.ProductFoodId is int productId ? productNames.GetValueOrDefault(productId) : null)).ToList()));
     }
+
+
 
     [HttpPut("{id:int}")]
     [Authorize(Roles = "Admin")]
@@ -118,24 +206,16 @@ public class ReceptsController : ControllerBase
         [FromBody] CreateReceptRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Name))
-        {
             return BadRequest("Укажите название рецепта");
-        }
 
         if (string.IsNullOrWhiteSpace(request.Description))
-        {
             return BadRequest("Укажите описание рецепта");
-        }
 
         if (string.IsNullOrWhiteSpace(request.CookingMethod))
-        {
             return BadRequest("Укажите способ приготовления");
-        }
 
         if (request.CookingTimeMinutes <= 0)
-        {
             return BadRequest("Время приготовления должно быть больше нуля");
-        }
 
         if (request.Calories < 0 ||
             request.Proteins < 0 ||
@@ -146,26 +226,71 @@ public class ReceptsController : ControllerBase
         }
 
         var recept = await _context.Recepts
+            .Include(r => r.Ingredients)
             .FirstOrDefaultAsync(r => r.Id == id);
 
         if (recept == null)
-        {
             return NotFound("Рецепт не найден");
+
+        var ingredients = request.Ingredients ?? new();
+
+        if (ingredients.Any(i =>
+            string.IsNullOrWhiteSpace(i.OriginalName) ||
+            (i.Quantity.HasValue && i.Quantity.Value <= 0)))
+        {
+            return BadRequest("Проверьте названия и количество ингредиентов");
         }
 
-        recept.Name = request.Name;
+        var productIds = ingredients
+            .Where(i => i.ProductFoodId.HasValue)
+            .Select(i => i.ProductFoodId!.Value)
+            .Distinct()
+            .ToList();
+
+        var existingProductIds = await _context.ProductFoods
+            .Where(p => productIds.Contains(p.Id))
+            .Select(p => p.Id)
+            .ToListAsync();
+
+        if (productIds.Except(existingProductIds).Any())
+            return BadRequest("Один или несколько продуктов не найдены");
+
+        recept.Name = request.Name.Trim();
         recept.Description = request.Description;
         recept.CookingMethod = request.CookingMethod;
         recept.CookingTimeMinutes = request.CookingTimeMinutes;
+
         recept.Calories = request.Calories;
         recept.Proteins = request.Proteins;
         recept.Fats = request.Fats;
         recept.Carbohydrates = request.Carbohydrates;
 
+        if (request.Ingredients is not null)
+        {
+            _context.RecipeIngredients.RemoveRange(recept.Ingredients);
+
+            recept.Ingredients = ingredients.Select((i, index) =>
+                new RecipeIngredient
+                {
+                    OriginalName = i.OriginalName.Trim(),
+                    Quantity = i.Quantity,
+                    Unit = i.Unit,
+                    ProductFoodId = i.ProductFoodId,
+                    SortOrder = index + 1
+                }).ToList();
+        }
+
         await _context.SaveChangesAsync();
 
-        return Ok(recept);
+        return Ok(new
+        {
+            message = "Рецепт успешно обновлён",
+            recept.Id,
+            recept.Name,
+            IngredientsCount = recept.Ingredients.Count
+        });
     }
+
 
 
     [HttpDelete("{id:int}")]
@@ -180,6 +305,11 @@ public class ReceptsController : ControllerBase
             return NotFound("Рецепт не найден");
         }
 
+        if (await _context.MealItems.AnyAsync(i => i.ReceptId == id))
+        {
+            return Conflict("Рецепт используется в приёме пищи");
+        }
+
         _context.Recepts.Remove(recept);
 
         await _context.SaveChangesAsync();
@@ -187,5 +317,26 @@ public class ReceptsController : ControllerBase
         return NoContent();
     }
 
+    public record RecipeIngredientResponse(
+    int Id,
+    string OriginalName,
+    decimal? Quantity,
+    string? Unit,
+    int SortOrder,
+    int? ProductFoodId,
+    string? ProductName
+);
 
+    public record ReceptResponse(
+        int Id,
+        string Name,
+        string Description,
+        string CookingMethod,
+        int CookingTimeMinutes,
+        decimal Calories,
+        decimal Proteins,
+        decimal Fats,
+        decimal Carbohydrates,
+        List<RecipeIngredientResponse> Ingredients
+    );
 }

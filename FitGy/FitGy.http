@@ -2403,3 +2403,98 @@ Accept: application/json
 ### Проверка текущего пользователя
 GET {{FitGy_HostAddress}}/api/auth/me
 Accept: application/json
+
+
+
+
+
+
+### Генерация плана питания — корректные параметры
+POST {{FitGy_HostAddress}}/api/meal-plans/generate
+Content-Type: application/json
+
+{
+  "goal": "loss",
+  "mealsPerDay": 4,
+  "durationDays": 7,
+  "startDate": "2026-11-16",
+  "dietaryRestrictions": "Без лактозы",
+  "foodPreferences": "Курица, рис, овощи"
+}
+
+
+### Генерация плана питания — неправильная цель
+POST {{FitGy_HostAddress}}/api/meal-plans/generate
+Content-Type: application/json
+
+{
+  "goal": "invalid",
+  "mealsPerDay": 4,
+  "durationDays": 7,
+  "startDate": "2026-11-16"
+}
+
+
+### Генерация плана питания — неправильная продолжительность
+POST {{FitGy_HostAddress}}/api/meal-plans/generate
+Content-Type: application/json
+
+{
+  "goal": "loss",
+  "mealsPerDay": 4,
+  "durationDays": 10,
+  "startDate": "2026-11-16"
+}
+### Генерация плана питания — пользователь с заполненным профилем
+POST {{FitGy_HostAddress}}/api/meal-plans/generate
+Content-Type: application/json
+
+{
+  "goal": "loss",
+  "mealsPerDay": 4,
+  "durationDays": 7,
+  "startDate": "2026-11-16"
+}
+
+### Поддержание веса
+GET {{FitGy_HostAddress}}/api/calories/calculate?goal=maintenance
+
+
+### Похудение
+GET {{FitGy_HostAddress}}/api/calories/calculate?goal=loss
+
+
+### Набор массы
+GET {{FitGy_HostAddress}}/api/calories/calculate?goal=gain
+
+
+### Некорректная цель
+GET {{FitGy_HostAddress}}/api/calories/calculate?goal=invalid
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### Расчёт калорий для похудения
+GET {{FitGy_HostAddress}}/api/calories/calculate?goal=loss
+
+
+### Предварительная генерация плана питания
+POST {{FitGy_HostAddress}}/api/meal-plans/generate
+Content-Type: application/json
+
+{
+  "goal": "loss",
+  "mealsPerDay": 4,
+  "durationDays": 7,
+  "startDate": "2026-11-16"
+}

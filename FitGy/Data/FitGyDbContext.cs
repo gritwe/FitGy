@@ -12,6 +12,7 @@ public class FitGyDbContext : IdentityDbContext<User>
     {
     }
 
+    public DbSet<RecipeIngredient> RecipeIngredients => Set<RecipeIngredient>();
     public DbSet<Exercise> Exercises => Set<Exercise>();
     public DbSet<MuscleGroup> MuscleGroups => Set<MuscleGroup>();
     public DbSet<Muscle> Muscles => Set<Muscle>();
@@ -28,12 +29,37 @@ public class FitGyDbContext : IdentityDbContext<User>
     public DbSet<ProductFood> ProductFoods => Set<ProductFood>();
     public DbSet<Recept> Recepts => Set<Recept>();
 
-    public DbSet<User> Users => Set<User>();
     public DbSet<ProfileUser> ProfileUsers => Set<ProfileUser>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<Recept>()
+            .HasIndex(r => r.SourceLink)
+            .IsUnique();
+
+        modelBuilder.Entity<MealItem>()
+            .ToTable(t => t.HasCheckConstraint(
+                "CK_MealItems_ExactlyOneSource",
+                """
+        ("ProductFoodId" IS NOT NULL AND "ReceptId" IS NULL)
+        OR
+        ("ProductFoodId" IS NULL AND "ReceptId" IS NOT NULL)
+        """));
+
+
+        modelBuilder.Entity<RecipeIngredient>()
+            .HasOne(i => i.Recept)
+            .WithMany(r => r.Ingredients)
+            .HasForeignKey(i => i.ReceptId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<RecipeIngredient>()
+            .HasOne(i => i.ProductFood)
+            .WithMany()
+            .HasForeignKey(i => i.ProductFoodId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<MealPlan>()
             .HasOne(p => p.User)
@@ -51,6 +77,12 @@ public class FitGyDbContext : IdentityDbContext<User>
             .HasOne(i => i.ProductFood)
             .WithMany()
             .HasForeignKey(i => i.ProductFoodId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<MealItem>()
+            .HasOne(i => i.Recept)
+            .WithMany()
+            .HasForeignKey(i => i.ReceptId)
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<MealItem>()

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using FitGy.Services;
 
 namespace FitGy.Controllers;
 
@@ -13,10 +14,14 @@ namespace FitGy.Controllers;
 public class CaloriesController : ControllerBase
 {
     private readonly FitGyDbContext _context;
+    private readonly CalorieCalculationService _calorieService;
 
-    public CaloriesController(FitGyDbContext context)
+    public CaloriesController(
+        FitGyDbContext context,
+        CalorieCalculationService calorieService)
     {
         _context = context;
+        _calorieService = calorieService;
     }
 
 
@@ -71,41 +76,19 @@ public class CaloriesController : ControllerBase
         if (profile.TrainingFrequency < 0 || profile.TrainingFrequency > 7)
             return BadRequest("Количество тренировок должно быть от 0 до 7");
 
-        double activityFactor = profile.TrainingFrequency switch
-        {
-            0 => 1.2,
-            <= 2 => 1.375,
-            <= 4 => 1.55,
-            <= 6 => 1.725,
-            _ => 1.9
-        };
-
-        double maintenanceCalories = Math.Round(bmr * activityFactor);
-
-        double goalFactor = goal switch
-        {
-            "loss" => 0.85,
-            "gain" => 1.10,
-            _ => 1.0
-        };
-
-        double dailyCalories = Math.Round(maintenanceCalories * goalFactor);
-
-        double proteins = Math.Round(dailyCalories * 0.25 / 4);
-        double fats = Math.Round(dailyCalories * 0.30 / 9);
-        double carbohydrates = Math.Round(dailyCalories * 0.45 / 4);
+        var result = _calorieService.Calculate(profile, goal);
 
         return Ok(new
         {
             goal,
-            age,
-            basalMetabolicRate = Math.Round(bmr),
-            activityFactor,
-            maintenanceCalories,
-            dailyCalories,
-            proteins,
-            fats,
-            carbohydrates
+            age = result.Age,
+            basalMetabolicRate = result.Bmr,
+            activityFactor = result.ActivityFactor,
+            maintenanceCalories = result.MaintenanceCalories,
+            dailyCalories = result.DailyCalories,
+            proteins = result.Proteins,
+            fats = result.Fats,
+            carbohydrates = result.Carbohydrates
         });
     }
 
