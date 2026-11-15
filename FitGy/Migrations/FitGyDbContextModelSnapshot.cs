@@ -721,7 +721,7 @@ namespace FitGy.Migrations
                     b.HasOne("FitGy.Models.MuscleGroup", "MuscleGroup")
                         .WithMany()
                         .HasForeignKey("MuscleGroupId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("MuscleGroup");

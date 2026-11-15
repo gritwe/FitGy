@@ -155,6 +155,14 @@ public class ProductFoodsController : ControllerBase
             return NotFound("Продукт питания не найден");
         }
 
+        bool isUsed = await _context.MealItems
+            .AnyAsync(i => i.ProductFoodId == id);
+
+        if (isUsed)
+        {
+            return Conflict("Нельзя удалить продукт, который используется в приёмах пищи");
+        }
+
         _context.ProductFoods.Remove(product);
 
         await _context.SaveChangesAsync();

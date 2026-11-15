@@ -138,6 +138,14 @@ public class MuscleGroupsController : ControllerBase
             return NotFound("Группа мышц не найдена");
         }
 
+        bool hasMuscles = await _context.Muscles
+            .AnyAsync(m => m.MuscleGroupId == id);
+
+        if (hasMuscles)
+        {
+            return Conflict("Нельзя удалить группу мышц, содержащую мышцы");
+        }
+
         _context.MuscleGroups.Remove(muscleGroup);
 
         await _context.SaveChangesAsync();

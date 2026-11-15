@@ -34,6 +34,13 @@ public class FitGyDbContext : IdentityDbContext<User>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<Muscle>()
+            .HasOne(m => m.MuscleGroup)
+            .WithMany()
+            .HasForeignKey(m => m.MuscleGroupId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         modelBuilder.Entity<MealItem>()
             .HasOne(i => i.ProductFood)
             .WithMany()
