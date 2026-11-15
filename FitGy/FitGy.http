@@ -719,3 +719,61 @@ DELETE {{FitGy_HostAddress}}/api/recepts/2
 
 ### Проверка удаления рецепта
 GET {{FitGy_HostAddress}}/api/recepts/2
+
+
+
+
+
+### Получение всех групп мышц
+GET {{FitGy_HostAddress}}/api/muscle-groups
+
+
+### Получение группы мышц по ID
+GET {{FitGy_HostAddress}}/api/muscle-groups/1
+
+### Создание группы мышц
+POST {{FitGy_HostAddress}}/api/muscle-groups
+Content-Type: application/json
+
+{
+  "name": "Грудные мышцы",
+  "description": "Группа мышц, участвующих в жимовых движениях и приведении рук",
+  "location": "Передняя часть грудной клетки"
+}
+
+
+### Проверка созданной группы мышц
+GET {{FitGy_HostAddress}}/api/muscle-groups
+
+### Изменение группы мышц
+PUT {{FitGy_HostAddress}}/api/muscle-groups/1
+Content-Type: application/json
+
+{
+  "name": "Большие и малые грудные мышцы",
+  "description": "Группа мышц, отвечающих за приведение и вращение плеча",
+  "location": "Передняя поверхность грудной клетки"
+}
+
+
+### Проверка изменения группы мышц
+GET {{FitGy_HostAddress}}/api/muscle-groups/1
+
+  
+### Создание тестовой группы мышц
+POST {{FitGy_HostAddress}}/api/muscle-groups
+Content-Type: application/json
+
+{
+  "name": "Тестовая группа мышц",
+  "description": "Группа для проверки удаления",
+  "location": "Тестовое расположение"
+}
+
+
+### Удаление тестовой группы мышц
+DELETE {{FitGy_HostAddress}}/api/muscle-groups/2
+
+
+### Проверка удаления группы мышц
+GET {{FitGy_HostAddress}}/api/muscle-groups/2
