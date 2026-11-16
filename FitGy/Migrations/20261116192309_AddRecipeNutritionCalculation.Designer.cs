@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace FitGy.Migrations
 {
     [DbContext(typeof(FitGyDbContext))]
-    [Migration("20261115192422_RemoveIngredientProductMappings")]
-    partial class RemoveIngredientProductMappings
+    [Migration("20261116192309_AddRecipeNutritionCalculation")]
+    partial class AddRecipeNutritionCalculation
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -310,6 +310,37 @@ namespace FitGy.Migrations
                     b.ToTable("ProductFoods");
                 });
 
+            modelBuilder.Entity("FitGy.Models.ProductUnitConversion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("GramsPerUnit")
+                        .HasPrecision(12, 4)
+                        .HasColumnType("numeric(12,4)");
+
+                    b.Property<int>("ProductFoodId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductFoodId", "Unit")
+                        .IsUnique();
+
+                    b.ToTable("ProductUnitConversions", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductUnitConversions_GramsPerUnit_Positive", "\"GramsPerUnit\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("FitGy.Models.ProfileUser", b =>
                 {
                     b.Property<int>("Id")
@@ -392,6 +423,9 @@ namespace FitGy.Migrations
                     b.Property<decimal>("Proteins")
                         .HasColumnType("numeric");
 
+                    b.Property<int?>("Servings")
+                        .HasColumnType("integer");
+
                     b.Property<string>("SourceCategory")
                         .HasColumnType("text");
 
@@ -403,7 +437,10 @@ namespace FitGy.Migrations
                     b.HasIndex("SourceLink")
                         .IsUnique();
 
-                    b.ToTable("Recepts");
+                    b.ToTable("Recepts", t =>
+                        {
+                            t.HasCheckConstraint("CK_Recepts_Servings_Positive", "\"Servings\" IS NULL OR \"Servings\" > 0");
+                        });
                 });
 
             modelBuilder.Entity("FitGy.Models.RecipeIngredient", b =>
@@ -443,6 +480,66 @@ namespace FitGy.Migrations
                     b.HasIndex("ReceptId");
 
                     b.ToTable("RecipeIngredients");
+                });
+
+            modelBuilder.Entity("FitGy.Models.RecipeNutritionCalculation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CalculatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("CalculatedIngredients")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Calories")
+                        .HasPrecision(12, 4)
+                        .HasColumnType("numeric(12,4)");
+
+                    b.Property<decimal>("Carbohydrates")
+                        .HasPrecision(12, 4)
+                        .HasColumnType("numeric(12,4)");
+
+                    b.Property<decimal>("Fats")
+                        .HasPrecision(12, 4)
+                        .HasColumnType("numeric(12,4)");
+
+                    b.Property<bool>("IsStale")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("MissingIngredientsJson")
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("Proteins")
+                        .HasPrecision(12, 4)
+                        .HasColumnType("numeric(12,4)");
+
+                    b.Property<int>("ReceptId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("TotalIngredients")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReceptId")
+                        .IsUnique();
+
+                    b.ToTable("RecipeNutritionCalculations", t =>
+                        {
+                            t.HasCheckConstraint("CK_RecipeNutritionCalculations_IngredientCounts", "\"TotalIngredients\" >= 0 AND \"CalculatedIngredients\" >= 0 AND \"CalculatedIngredients\" <= \"TotalIngredients\"");
+
+                            t.HasCheckConstraint("CK_RecipeNutritionCalculations_Status", "\"Status\" IN ('Complete', 'Partial', 'Unavailable')");
+                        });
                 });
 
             modelBuilder.Entity("FitGy.Models.User", b =>
@@ -829,6 +926,17 @@ namespace FitGy.Migrations
                     b.Navigation("Workout");
                 });
 
+            modelBuilder.Entity("FitGy.Models.ProductUnitConversion", b =>
+                {
+                    b.HasOne("FitGy.Models.ProductFood", "ProductFood")
+                        .WithMany()
+                        .HasForeignKey("ProductFoodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ProductFood");
+                });
+
             modelBuilder.Entity("FitGy.Models.ProfileUser", b =>
                 {
                     b.HasOne("FitGy.Models.User", "User")
@@ -854,6 +962,17 @@ namespace FitGy.Migrations
                         .IsRequired();
 
                     b.Navigation("ProductFood");
+
+                    b.Navigation("Recept");
+                });
+
+            modelBuilder.Entity("FitGy.Models.RecipeNutritionCalculation", b =>
+                {
+                    b.HasOne("FitGy.Models.Recept", "Recept")
+                        .WithOne()
+                        .HasForeignKey("FitGy.Models.RecipeNutritionCalculation", "ReceptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Recept");
                 });

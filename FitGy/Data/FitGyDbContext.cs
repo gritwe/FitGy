@@ -27,6 +27,12 @@ public class FitGyDbContext : IdentityDbContext<User>
     public DbSet<Meal> Meals => Set<Meal>();
     public DbSet<MealItem> MealItems => Set<MealItem>();
     public DbSet<ProductFood> ProductFoods => Set<ProductFood>();
+
+    public DbSet<ProductUnitConversion> ProductUnitConversions
+    => Set<ProductUnitConversion>();
+
+    public DbSet<RecipeNutritionCalculation> RecipeNutritionCalculations
+        => Set<RecipeNutritionCalculation>();
     public DbSet<Recept> Recepts => Set<Recept>();
 
     public DbSet<ProfileUser> ProfileUsers => Set<ProfileUser>();
@@ -34,6 +40,71 @@ public class FitGyDbContext : IdentityDbContext<User>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<ProductUnitConversion>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+
+            entity.Property(x => x.Unit)
+                .IsRequired()
+                .HasMaxLength(50);
+
+            entity.Property(x => x.GramsPerUnit)
+                .HasPrecision(12, 4);
+
+            entity.HasOne(x => x.ProductFood)
+                .WithMany()
+                .HasForeignKey(x => x.ProductFoodId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(x => new { x.ProductFoodId, x.Unit })
+                .IsUnique();
+
+            entity.ToTable(t => t.HasCheckConstraint(
+                "CK_ProductUnitConversions_GramsPerUnit_Positive",
+                "\"GramsPerUnit\" > 0"));
+        });
+
+        modelBuilder.Entity<RecipeNutritionCalculation>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+
+            entity.HasOne(x => x.Recept)
+                .WithOne()
+                .HasForeignKey<RecipeNutritionCalculation>(x => x.ReceptId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(x => x.ReceptId)
+                .IsUnique();
+
+            entity.Property(x => x.Calories).HasPrecision(12, 4);
+            entity.Property(x => x.Proteins).HasPrecision(12, 4);
+            entity.Property(x => x.Fats).HasPrecision(12, 4);
+            entity.Property(x => x.Carbohydrates).HasPrecision(12, 4);
+
+            entity.Property(x => x.Status)
+                .IsRequired()
+                .HasMaxLength(20);
+
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint(
+                    "CK_RecipeNutritionCalculations_Status",
+                    "\"Status\" IN ('Complete', 'Partial', 'Unavailable')");
+
+                t.HasCheckConstraint(
+                    "CK_RecipeNutritionCalculations_IngredientCounts",
+                    "\"TotalIngredients\" >= 0 AND " +
+                    "\"CalculatedIngredients\" >= 0 AND " +
+                    "\"CalculatedIngredients\" <= \"TotalIngredients\"");
+            });
+        });
+
+
+        modelBuilder.Entity<Recept>()
+        .ToTable(t => t.HasCheckConstraint(
+            "CK_Recepts_Servings_Positive",
+            "\"Servings\" IS NULL OR \"Servings\" > 0"));
 
         modelBuilder.Entity<Recept>()
             .HasIndex(r => r.SourceLink)

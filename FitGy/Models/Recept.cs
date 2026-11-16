@@ -12,6 +12,9 @@ public class Recept
     public string CookingMethod { get; set; } = string.Empty;
 
     public int CookingTimeMinutes { get; set; }
+    // Количество порций.
+    // null означает, что количество порций неизвестно.
+    public int? Servings { get; set; }
 
     public decimal Calories { get; set; }
     public decimal Proteins { get; set; }

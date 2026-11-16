@@ -2488,6 +2488,8 @@ GET {{FitGy_HostAddress}}/api/calories/calculate?goal=invalid
 GET {{FitGy_HostAddress}}/api/calories/calculate?goal=loss
 
 
+
+
 ### Предварительная генерация плана питания
 POST {{FitGy_HostAddress}}/api/meal-plans/generate
 Content-Type: application/json
@@ -2498,3 +2500,18 @@ Content-Type: application/json
   "durationDays": 7,
   "startDate": "2026-11-16"
 }
+
+
+
+
+### Проверка списка импортированных рецептов
+GET https://localhost:7011/api/recepts
+Accept: application/json
+
+### Проверка карточки рецепта
+GET https://localhost:7011/api/recepts/1
+Accept: application/json
+
+### Проверка импортированных продуктов
+GET https://localhost:7011/api/product-foods
+Accept: application/json
