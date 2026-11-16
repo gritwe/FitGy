@@ -4,6 +4,7 @@ using FitGy.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using FitGy.Services;
 
 namespace FitGy.Controllers;
 
@@ -12,10 +13,14 @@ namespace FitGy.Controllers;
 public class ReceptsController : ControllerBase
 {
     private readonly FitGyDbContext _context;
+    private readonly RecipeNutritionService _nutritionService;
 
-    public ReceptsController(FitGyDbContext context)
+    public ReceptsController(
+        FitGyDbContext context,
+        RecipeNutritionService nutritionService)
     {
         _context = context;
+        _nutritionService = nutritionService;
     }
 
     [HttpGet]
@@ -339,4 +344,20 @@ public class ReceptsController : ControllerBase
         decimal Carbohydrates,
         List<RecipeIngredientResponse> Ingredients
     );
+
+
+    [HttpGet("{id:int}/nutrition")]
+    public async Task<IActionResult> GetRecipeNutrition(
+    int id,
+    CancellationToken cancellationToken)
+    {
+        var result = await _nutritionService.CalculateAsync(
+            id,
+            cancellationToken);
+
+        if (result == null)
+            return NotFound("Рецепт не найден");
+
+        return Ok(result);
+    }
 }
