@@ -1,10 +1,11 @@
-﻿
+
 using FitGy.Data;
 using FitGy.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using FitGy.Services;
+using System.ComponentModel.DataAnnotations;
 
 namespace FitGy.Controllers;
 
@@ -24,11 +25,21 @@ public class ReceptsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetRecepts()
+    public async Task<IActionResult> GetRecepts(
+        [FromQuery] string? search = null,
+        [FromQuery, Range(1, 100_000)] int page = 1,
+        [FromQuery, Range(1, 100)] int pageSize = 30)
     {
-        var recepts = await _context.Recepts
-            .AsNoTracking()
-            .OrderBy(r => r.Name)
+        var query = _context.Recepts.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var name = search.Trim().ToLowerInvariant();
+            query = query.Where(r => r.Name.ToLower().Contains(name));
+        }
+
+        var recepts = await query.OrderBy(r => r.Name).ThenBy(r => r.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(r => new ReceptResponse(
                 r.Id,
                 r.Name,
@@ -50,9 +61,11 @@ public class ReceptsController : ControllerBase
                         i.ProductFoodId,
                         i.ProductFood != null
                             ? i.ProductFood.Name
-                            : null
+                            : null,
+                        i.QuantityMax
                     ))
-                    .ToList()
+                    .ToList(),
+                r.SourceCategory, r.Servings
             ))
             .ToListAsync();
 
@@ -86,9 +99,11 @@ public class ReceptsController : ControllerBase
                         i.ProductFoodId,
                         i.ProductFood != null
                             ? i.ProductFood.Name
-                            : null
+                            : null,
+                        i.QuantityMax
                     ))
-                    .ToList()
+                    .ToList(),
+                r.SourceCategory, r.Servings
             ))
             .FirstOrDefaultAsync();
 
@@ -104,7 +119,8 @@ public class ReceptsController : ControllerBase
         string OriginalName,
         decimal? Quantity,
         string? Unit,
-        int? ProductFoodId
+        int? ProductFoodId,
+        decimal? QuantityMax = null
     );
 
     public record CreateReceptRequest(
@@ -116,7 +132,9 @@ public class ReceptsController : ControllerBase
         decimal Proteins,
         decimal Fats,
         decimal Carbohydrates,
-        List<CreateRecipeIngredientRequest>? Ingredients
+        List<CreateRecipeIngredientRequest>? Ingredients,
+        string? SourceCategory = null,
+        [Range(1, 1000)] int? Servings = null
     );
 
 
@@ -150,7 +168,7 @@ public class ReceptsController : ControllerBase
 
         if (ingredients.Any(i =>
             string.IsNullOrWhiteSpace(i.OriginalName) ||
-            i.Quantity <= 0))
+            i.Quantity is <= 0 || (i.QuantityMax.HasValue && (i.Quantity == null || i.QuantityMax < i.Quantity))))
         {
             return BadRequest("Проверьте названия и количество ингредиентов");
         }
@@ -178,12 +196,15 @@ public class ReceptsController : ControllerBase
             Proteins = request.Proteins,
             Fats = request.Fats,
             Carbohydrates = request.Carbohydrates,
+            SourceCategory = request.SourceCategory,
+            Servings = request.Servings,
 
             Ingredients = ingredients.Select((i, index) =>
                 new RecipeIngredient
                 {
                     OriginalName = i.OriginalName.Trim(),
                     Quantity = i.Quantity,
+                    QuantityMax = i.QuantityMax,
                     Unit = i.Unit,
                     ProductFoodId = i.ProductFoodId,
                     SortOrder = index + 1
@@ -199,7 +220,8 @@ public class ReceptsController : ControllerBase
             recept.CookingTimeMinutes, recept.Calories, recept.Proteins, recept.Fats, recept.Carbohydrates,
             recept.Ingredients.Select(i => new RecipeIngredientResponse(
                 i.Id, i.OriginalName, i.Quantity, i.Unit, i.SortOrder, i.ProductFoodId,
-                i.ProductFoodId is int productId ? productNames.GetValueOrDefault(productId) : null)).ToList()));
+                i.ProductFoodId is int productId ? productNames.GetValueOrDefault(productId) : null,
+                i.QuantityMax)).ToList(), recept.SourceCategory, recept.Servings));
     }
 
 
@@ -241,7 +263,7 @@ public class ReceptsController : ControllerBase
 
         if (ingredients.Any(i =>
             string.IsNullOrWhiteSpace(i.OriginalName) ||
-            (i.Quantity.HasValue && i.Quantity.Value <= 0)))
+            i.Quantity is <= 0 || (i.QuantityMax.HasValue && (i.Quantity == null || i.QuantityMax < i.Quantity))))
         {
             return BadRequest("Проверьте названия и количество ингредиентов");
         }
@@ -269,6 +291,8 @@ public class ReceptsController : ControllerBase
         recept.Proteins = request.Proteins;
         recept.Fats = request.Fats;
         recept.Carbohydrates = request.Carbohydrates;
+        recept.SourceCategory = request.SourceCategory ?? recept.SourceCategory;
+        recept.Servings = request.Servings ?? recept.Servings;
 
         if (request.Ingredients is not null)
         {
@@ -279,6 +303,7 @@ public class ReceptsController : ControllerBase
                 {
                     OriginalName = i.OriginalName.Trim(),
                     Quantity = i.Quantity,
+                    QuantityMax = i.QuantityMax,
                     Unit = i.Unit,
                     ProductFoodId = i.ProductFoodId,
                     SortOrder = index + 1
@@ -329,7 +354,8 @@ public class ReceptsController : ControllerBase
     string? Unit,
     int SortOrder,
     int? ProductFoodId,
-    string? ProductName
+    string? ProductName,
+    decimal? QuantityMax
 );
 
     public record ReceptResponse(
@@ -342,7 +368,9 @@ public class ReceptsController : ControllerBase
         decimal Proteins,
         decimal Fats,
         decimal Carbohydrates,
-        List<RecipeIngredientResponse> Ingredients
+        List<RecipeIngredientResponse> Ingredients,
+        string? SourceCategory,
+        int? Servings
     );
 
 
