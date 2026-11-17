@@ -103,7 +103,12 @@ public class NutritionController(FitGyDbContext context, RecipePlanningService p
                 var daily = new NutritionValues(settings.DailyCalories, settings.Proteins,
                     settings.Fats, settings.Carbohydrates);
                 var target = MealSnapshotService.Nutrition(item) ?? MealPlanBuilder.Scale(daily, 0.25m);
-                var best = candidates.Where(recipe => recipe.RecipeId != item.ReceptId)
+                var currentRole = candidates.FirstOrDefault(recipe =>
+                    recipe.RecipeId == item.ReceptId || (item.ProductFoodId != null && recipe.ProductId == item.ProductFoodId))
+                    ?.MealRole ?? "main";
+                var best = candidates.Where(recipe => recipe.MealRole == currentRole &&
+                    recipe.RecipeId != item.ReceptId &&
+                    (item.ProductFoodId == null || recipe.ProductId != item.ProductFoodId))
                     .SelectMany(recipe => Enumerable.Range(2, 7).Select(step => new
                     {
                         Recipe = recipe,
