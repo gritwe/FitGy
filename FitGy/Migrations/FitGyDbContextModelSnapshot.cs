@@ -335,13 +335,28 @@ namespace FitGy.Migrations
                     b.Property<int>("ExerciseId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsWarmup")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Repetitions")
                         .HasColumnType("integer");
+
+                    b.Property<int>("RestSeconds")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(90);
 
                     b.Property<int>("Sets")
                         .HasColumnType("integer");
 
-                    b.Property<decimal>("Weight")
+                    b.Property<decimal?>("Weight")
                         .HasPrecision(8, 2)
                         .HasColumnType("numeric(8,2)");
 
@@ -352,7 +367,7 @@ namespace FitGy.Migrations
 
                     b.HasIndex("ExerciseId");
 
-                    b.HasIndex("WorkoutId");
+                    b.HasIndex("WorkoutId", "Order");
 
                     b.ToTable("PlanWorkouts");
                 });
@@ -860,13 +875,97 @@ namespace FitGy.Migrations
                     b.Property<int>("WorkoutId")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("WorkoutSessionId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ExerciseId");
 
                     b.HasIndex("WorkoutId");
 
+                    b.HasIndex("WorkoutSessionId", "ExerciseId")
+                        .IsUnique()
+                        .HasFilter("\"WorkoutSessionId\" IS NOT NULL");
+
                     b.ToTable("WorkoutResults");
+                });
+
+            modelBuilder.Entity("FitGy.Models.WorkoutSession", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("StartedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("WorkoutId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkoutId")
+                        .IsUnique();
+
+                    b.ToTable("WorkoutSessions", t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkoutSessions_Status", "(\"Status\" = 'InProgress' AND \"CompletedAtUtc\" IS NULL)\r\nOR\r\n(\"Status\" = 'Completed' AND \"CompletedAtUtc\" IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("FitGy.Models.WorkoutSet", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("DurationSeconds")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Repetitions")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SetNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("Weight")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)");
+
+                    b.Property<int>("WorkoutResultId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkoutResultId", "SetNumber")
+                        .IsUnique();
+
+                    b.ToTable("WorkoutSets", t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkoutSets_Duration", "\"DurationSeconds\" IS NULL OR \"DurationSeconds\" >= 0");
+
+                            t.HasCheckConstraint("CK_WorkoutSets_Repetitions", "\"Repetitions\" >= 0");
+
+                            t.HasCheckConstraint("CK_WorkoutSets_SetNumber", "\"SetNumber\" > 0");
+
+                            t.HasCheckConstraint("CK_WorkoutSets_Weight", "\"Weight\" IS NULL OR \"Weight\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -1186,9 +1285,38 @@ namespace FitGy.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("FitGy.Models.WorkoutSession", "WorkoutSession")
+                        .WithMany()
+                        .HasForeignKey("WorkoutSessionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Exercise");
 
                     b.Navigation("Workout");
+
+                    b.Navigation("WorkoutSession");
+                });
+
+            modelBuilder.Entity("FitGy.Models.WorkoutSession", b =>
+                {
+                    b.HasOne("FitGy.Models.Workout", "Workout")
+                        .WithOne()
+                        .HasForeignKey("FitGy.Models.WorkoutSession", "WorkoutId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Workout");
+                });
+
+            modelBuilder.Entity("FitGy.Models.WorkoutSet", b =>
+                {
+                    b.HasOne("FitGy.Models.WorkoutResult", "WorkoutResult")
+                        .WithMany()
+                        .HasForeignKey("WorkoutResultId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("WorkoutResult");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
