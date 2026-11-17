@@ -156,6 +156,18 @@ public class MealItemsController : ControllerBase
             return BadRequest("Рецепт не найден");
         }
 
+        if (mealItem.ReceptId != request.ReceptId)
+        {
+            mealItem.PlannedRecipeName = null;
+            mealItem.PlannedCookingMethod = null;
+            mealItem.PlannedIngredientsJson = null;
+            mealItem.GramsPerPortion = null;
+            mealItem.CaloriesPerPortion = null;
+            mealItem.ProteinsPerPortion = null;
+            mealItem.FatsPerPortion = null;
+            mealItem.CarbohydratesPerPortion = null;
+        }
+
         mealItem.Quantity = request.Quantity;
         mealItem.MealId = request.MealId;
         mealItem.ProductFoodId = request.ProductFoodId;

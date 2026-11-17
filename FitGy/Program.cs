@@ -27,6 +27,7 @@ builder.Services.AddScoped<CalorieCalculationService>();
 builder.Services.AddScoped<IngredientWeightService>();
 builder.Services.AddScoped<RecipeNutritionService>();
 builder.Services.AddScoped<RecipePlanningService>();
+builder.Services.AddSingleton<MealPlanBuilder>();
 builder.Services.AddScoped<StarterPlanningRecipes>();
 
 builder.Services.AddDbContext<FitGyDbContext>(options =>

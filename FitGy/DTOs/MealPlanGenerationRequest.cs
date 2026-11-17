@@ -1,23 +1,17 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
-namespace FitGy.DTOs
+namespace FitGy.DTOs;
+
+public class MealPlanGenerationRequest
 {
-    public class MealPlanGenerationRequest
-    {
-        [Required]
-        public string Goal { get; set; } = string.Empty;
+    [Range(3, 4)]
+    public int MealsPerDay { get; set; } = 4;
 
-        [Range(1, 6)]
-        public int MealsPerDay { get; set; } = 3;
+    public int DurationDays { get; set; } = 7;
+    public DateOnly StartDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
 
-        [Range(1, 30)]
-        public int DurationDays { get; set; } = 7;
-
-        public DateOnly StartDate { get; set; } =
-            DateOnly.FromDateTime(DateTime.Today);
-
-        public string? DietaryRestrictions { get; set; }
-
-        public string? FoodPreferences { get; set; }
-    }
+    // Старые клиенты могут прислать цель, совпадающую с сохранённой.
+    public string? Goal { get; set; }
+    public string? DietaryRestrictions { get; set; }
+    public string? FoodPreferences { get; set; }
 }
