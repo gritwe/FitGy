@@ -1,4 +1,4 @@
-﻿
+
 using FitGy.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -106,7 +106,7 @@ public class AuthController : ControllerBase
             request.Login,
             request.Password,
             isPersistent: false,
-            lockoutOnFailure: false
+            lockoutOnFailure: true
         );
 
         if (!result.Succeeded)
@@ -125,7 +125,6 @@ public class AuthController : ControllerBase
 
     [HttpPost("logout")]
     [Authorize]
-    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
         await _signInManager.SignOutAsync();
@@ -150,7 +149,6 @@ public class AuthController : ControllerBase
 
 
     [HttpGet("csrf-token")]
-    [Authorize]
     public IActionResult GetCsrfToken()
     {
         var tokens = _antiforgery.GetAndStoreTokens(HttpContext);

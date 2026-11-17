@@ -1,4 +1,4 @@
-﻿
+
 using FitGy.Data;
 using FitGy.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace FitGy.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/meal-items")]
 public class MealItemsController : ControllerBase
 {
@@ -22,6 +23,7 @@ public class MealItemsController : ControllerBase
     public async Task<IActionResult> GetMealItems()
     {
         var mealItems = await _context.MealItems
+            .VisibleTo(User)
             .AsNoTracking()
             .OrderBy(i => i.MealId)
             .ThenBy(i => i.Id)
@@ -35,6 +37,7 @@ public class MealItemsController : ControllerBase
     public async Task<IActionResult> GetMealItemById(int id)
     {
         var mealItem = await _context.MealItems
+            .VisibleTo(User)
             .AsNoTracking()
             .FirstOrDefaultAsync(i => i.Id == id);
 
@@ -64,7 +67,7 @@ public class MealItemsController : ControllerBase
             return BadRequest("Количество продукта должно быть больше нуля");
         }
 
-        var mealExists = await _context.Meals
+        var mealExists = await _context.Meals.VisibleTo(User)
             .AnyAsync(m => m.Id == request.MealId);
 
         if (!mealExists)
@@ -120,6 +123,7 @@ public class MealItemsController : ControllerBase
         }
 
         var mealItem = await _context.MealItems
+            .VisibleTo(User)
             .FirstOrDefaultAsync(i => i.Id == id);
 
         if (mealItem == null)
@@ -127,7 +131,7 @@ public class MealItemsController : ControllerBase
             return NotFound("Продукт приёма пищи не найден");
         }
 
-        var mealExists = await _context.Meals
+        var mealExists = await _context.Meals.VisibleTo(User)
             .AnyAsync(m => m.Id == request.MealId);
 
         if (!mealExists)
@@ -168,6 +172,7 @@ public class MealItemsController : ControllerBase
     public async Task<IActionResult> DeleteMealItem(int id)
     {
         var mealItem = await _context.MealItems
+            .VisibleTo(User)
             .FirstOrDefaultAsync(i => i.Id == id);
 
         if (mealItem == null)
