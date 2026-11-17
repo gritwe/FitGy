@@ -7,7 +7,8 @@ using System.Threading.RateLimiting;
 
 const string seedOption = "--seed-planning-recipes";
 var seedPlanning = args.Contains(seedOption, StringComparer.Ordinal);
-var builder = WebApplication.CreateBuilder(args.Where(arg => arg != seedOption).ToArray());
+var prepareCatalog = args.Contains("--prepare-catalog", StringComparer.Ordinal);
+var builder = WebApplication.CreateBuilder(args.Where(arg => arg != seedOption && arg != "--prepare-catalog").ToArray());
 
 builder.Services.Configure<AccountEmailOptions>(builder.Configuration.GetSection("AccountEmail"));
 builder.Services.AddScoped<AccountEmail>();
@@ -27,6 +28,7 @@ builder.Services.AddScoped<CalorieCalculationService>();
 builder.Services.AddScoped<IngredientWeightService>();
 builder.Services.AddScoped<RecipeNutritionService>();
 builder.Services.AddScoped<RecipePlanningService>();
+builder.Services.AddScoped<CatalogAudit>();
 builder.Services.AddScoped<MealSnapshotHydrator>();
 builder.Services.AddSingleton<MealPlanBuilder>();
 builder.Services.AddScoped<StarterPlanningRecipes>();
@@ -70,6 +72,14 @@ builder.Services.AddAntiforgery(options =>
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+if (prepareCatalog)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var report = await scope.ServiceProvider.GetRequiredService<CatalogAudit>().PrepareAsync();
+    Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(report));
+    return;
+}
 
 if (seedPlanning)
 {
