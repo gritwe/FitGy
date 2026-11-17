@@ -14,7 +14,7 @@ namespace FitGy.Controllers;
 [Route("api/meal-plans")]
 [Authorize]
 public class MealPlanGenerationController(
-    FitGyDbContext context, RecipePlanningService recipePlanning, MealPlanBuilder builder) : ControllerBase
+    FitGyDbContext context, RecipePlanningService recipePlanning, MealPlanBuilder builder, MealSnapshotHydrator hydrator) : ControllerBase
 {
     [HttpPost("generate")]
     public async Task<IActionResult> Generate(MealPlanGenerationRequest request, CancellationToken cancellationToken)
@@ -78,22 +78,10 @@ public class MealPlanGenerationController(
                 MealType = selection.Type
             };
             var recipe = selection.Recipe;
-            var value = recipe.NutritionPerPortion;
             meals.Add(meal);
-            items.Add(new MealItem
-            {
-                Meal = meal,
-                ReceptId = recipe.RecipeId,
-                Quantity = selection.Portions,
-                PlannedRecipeName = recipe.Name,
-                PlannedCookingMethod = recipe.CookingMethod,
-                PlannedIngredientsJson = JsonSerializer.Serialize(recipe.Ingredients),
-                GramsPerPortion = recipe.PortionGrams,
-                CaloriesPerPortion = value.Calories,
-                ProteinsPerPortion = value.Proteins,
-                FatsPerPortion = value.Fats,
-                CarbohydratesPerPortion = value.Carbohydrates
-            });
+            var item = new MealItem { Meal = meal };
+            MealSnapshotService.Apply(item, recipe, selection.Portions);
+            items.Add(item);
         }
 
         context.MealItems.AddRange(items);
@@ -117,6 +105,8 @@ public class MealPlanGenerationController(
             .Where(item => item.Meal.MealPlanId == id)
             .Include(item => item.Recept).Include(item => item.ProductFood)
             .ToListAsync(cancellationToken);
+        foreach (var item in items)
+            await hydrator.Hydrate(item, cancellationToken);
         return Ok(MealPlanDaysResponse.From(plan, meals, items));
     }
 }
