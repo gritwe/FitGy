@@ -1,4 +1,4 @@
-﻿using FitGy.DTOs;
+using FitGy.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using FitGy.Data;
@@ -69,51 +69,10 @@ namespace FitGy.Controllers
                 });
             }
 
-            if (profile.Height <= 0 || profile.Weight <= 0)
-            {
-                return BadRequest(new
-                {
-                    message = "Укажите корректный рост и вес"
-                });
-            }
-
-            var birthDate = profile.User.BirthDate;
-            var today = DateOnly.FromDateTime(DateTime.Today);
-
-            var age = today.Year - birthDate.Year;
-
-            if (birthDate > today.AddYears(-age))
-                age--;
-
-            if (age < 18 || age > 120)
-            {
-                return BadRequest(new
-                {
-                    message = "Расчёт доступен пользователям от 18 до 120 лет"
-                });
-            }
-
-            var gender = profile.User.Gender.Trim().ToLowerInvariant();
-
-            if (gender != "мужской" && gender != "женский")
-            {
-                return BadRequest(new
-                {
-                    message = "Для расчёта укажите мужской или женский пол"
-                });
-            }
-
-            if (profile.TrainingFrequency < 0 || profile.TrainingFrequency > 7)
-            {
-                return BadRequest(new
-                {
-                    message = "Количество тренировок должно быть от 0 до 7"
-                });
-            }
-
             var goal = request.Goal.Trim().ToLowerInvariant();
-
-            var calories = _calorieService.Calculate(profile, goal);
+            var (calories, error) = _calorieService.TryCalculate(profile, goal);
+            if (calories == null)
+                return BadRequest(new { message = error });
 
             return Ok(new
             {
