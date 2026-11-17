@@ -181,7 +181,7 @@ public class WorkoutsController : ControllerBase
             ToResponse(workout));
     }
 
-    // PUT: api/workouts/{id}
+
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateWorkout(
         int id,
@@ -197,32 +197,41 @@ public class WorkoutsController : ControllerBase
         if (error != null)
             return BadRequest(error);
 
-        // Проверяем владельца существующей тренировки
         var workout = await _context.Workouts
             .FirstOrDefaultAsync(w =>
                 w.Id == id &&
-                _context.WorkoutPrograms.Any(p =>
-                    p.Id == w.WorkoutProgramId &&
-                    p.UserId == userId));
+                w.WorkoutProgram.UserId == userId);
 
         if (workout == null)
-            return NotFound("Тренировка не найдена");
+            return NotFound("Тренировка не найдена.");
 
-        // Проверяем владельца целевой программы
-        var workoutProgram = await _context.WorkoutPrograms
+        var hasSession = await _context.WorkoutSessions
+            .AnyAsync(s => s.WorkoutId == id);
+
+        var hasResults = await _context.WorkoutResults
+            .AnyAsync(r => r.WorkoutId == id);
+
+        if (hasSession || hasResults)
+        {
+            return Conflict(
+                "Нельзя изменять тренировку после её начала " +
+                "или появления результатов.");
+        }
+
+        var program = await _context.WorkoutPrograms
             .AsNoTracking()
             .FirstOrDefaultAsync(p =>
                 p.Id == request.WorkoutProgramId &&
                 p.UserId == userId);
 
-        if (workoutProgram == null)
-            return NotFound("Тренировочная программа не найдена");
+        if (program == null)
+            return NotFound("Тренировочная программа не найдена.");
 
-        if (request.Date < workoutProgram.StartDate ||
-            request.Date > workoutProgram.EndDate)
+        if (request.Date < program.StartDate ||
+            request.Date > program.EndDate)
         {
             return BadRequest(
-                "Дата тренировки должна находиться в периоде программы");
+                "Дата тренировки должна находиться в периоде программы.");
         }
 
         workout.Date = request.Date;
@@ -235,6 +244,7 @@ public class WorkoutsController : ControllerBase
 
         return Ok(ToResponse(workout));
     }
+
 
     // DELETE: api/workouts/{id}
     [HttpDelete("{id:int}")]
@@ -261,10 +271,14 @@ public class WorkoutsController : ControllerBase
         var hasResults = await _context.WorkoutResults
             .AnyAsync(r => r.WorkoutId == id);
 
-        if (hasPlannedExercises || hasResults)
+        var hasSession = await _context.WorkoutSessions
+    .AnyAsync(s => s.WorkoutId == id);
+
+        if (hasPlannedExercises || hasResults || hasSession)
         {
             return Conflict(
-                "Нельзя удалить тренировку, содержащую упражнения или результаты");
+                "Нельзя удалить тренировку, содержащую " +
+                "упражнения, результаты или тренировочную сессию.");
         }
 
         _context.Workouts.Remove(workout);
