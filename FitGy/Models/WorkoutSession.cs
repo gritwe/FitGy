@@ -1,4 +1,4 @@
-﻿
+
 namespace FitGy.Models;
 
 public class WorkoutSession
@@ -13,4 +13,8 @@ public class WorkoutSession
     public DateTime? CompletedAtUtc { get; set; }
 
     public string Status { get; set; } = "InProgress";
+
+    // null = старые сессии или ещё не завершённая тренировка.
+    // Quick = быстрая отметка, Detailed = выполнение с подробной сессией.
+    public string? CompletionMode { get; set; }
 }

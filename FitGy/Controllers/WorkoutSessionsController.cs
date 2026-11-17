@@ -1,4 +1,4 @@
-﻿
+
 using FitGy.Data;
 using FitGy.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -35,7 +35,8 @@ public class WorkoutSessionsController : ControllerBase
         int WorkoutId,
         DateTime StartedAtUtc,
         DateTime? CompletedAtUtc,
-        string Status
+        string Status,
+        string? CompletionMode
     );
 
     public record SaveWorkoutSetRequest(
@@ -59,7 +60,8 @@ public class WorkoutSessionsController : ControllerBase
             session.WorkoutId,
             session.StartedAtUtc,
             session.CompletedAtUtc,
-            session.Status
+            session.Status,
+            session.CompletionMode
         );
     }
 
@@ -279,7 +281,8 @@ public class WorkoutSessionsController : ControllerBase
                 s.WorkoutId,
                 s.StartedAtUtc,
                 s.CompletedAtUtc,
-                s.Status
+                s.Status,
+                s.CompletionMode
             })
             .FirstOrDefaultAsync();
 
@@ -576,6 +579,7 @@ public class WorkoutSessionsController : ControllerBase
 
         session.Status = "Completed";
         session.CompletedAtUtc = DateTime.UtcNow;
+        session.CompletionMode = "Detailed";
 
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();

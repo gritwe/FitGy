@@ -122,6 +122,14 @@ public class FitGyDbContext : IdentityDbContext<User>
                 .IsRequired()
                 .HasMaxLength(20);
 
+            entity.Property(s => s.CompletionMode)
+                .HasMaxLength(20);
+
+            entity.ToTable(t => t.HasCheckConstraint(
+                "CK_WorkoutSessions_CompletionMode",
+                "\"CompletionMode\" IS NULL OR " +
+                "(\"Status\" = 'Completed' AND \"CompletionMode\" IN ('Quick', 'Detailed'))"));
+
             entity.ToTable(t => t.HasCheckConstraint(
                 "CK_WorkoutSessions_Status",
                 """
