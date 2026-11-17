@@ -1,4 +1,4 @@
-﻿namespace FitGy.Models;
+namespace FitGy.Models;
 
 public class ProfileUser
 {
@@ -6,6 +6,7 @@ public class ProfileUser
     public decimal Height { get; set; }
     public decimal Weight { get; set; }
     public string FitnessLevel { get; set; } = string.Empty;
+    public string? TrainingGoal { get; set; }
     public int TrainingFrequency { get; set; }
     public string AvailableEquipment { get; set; } = string.Empty;
     public string Restrictions { get; set; } = string.Empty;

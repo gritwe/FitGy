@@ -1,4 +1,4 @@
-﻿
+
 using FitGy.Models;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -35,11 +35,20 @@ public class FitGyDbContext : IdentityDbContext<User>
         => Set<RecipeNutritionCalculation>();
     public DbSet<Recept> Recepts => Set<Recept>();
 
+    public DbSet<NutritionSettings> NutritionSettings => Set<NutritionSettings>();
     public DbSet<ProfileUser> ProfileUsers => Set<ProfileUser>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<NutritionSettings>(entity =>
+        {
+            entity.HasKey(settings => settings.UserId);
+            entity.HasOne(settings => settings.User)
+                .WithOne()
+                .HasForeignKey<NutritionSettings>(settings => settings.UserId);
+        });
 
         modelBuilder.Entity<ProductUnitConversion>(entity =>
         {
