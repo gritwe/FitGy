@@ -999,6 +999,10 @@ namespace FitGy.Migrations
                     b.Property<DateTime?>("CompletedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("CompletionMode")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<DateTime>("StartedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -1017,6 +1021,8 @@ namespace FitGy.Migrations
 
                     b.ToTable("WorkoutSessions", t =>
                         {
+                            t.HasCheckConstraint("CK_WorkoutSessions_CompletionMode", "\"CompletionMode\" IS NULL OR (\"Status\" = 'Completed' AND \"CompletionMode\" IN ('Quick', 'Detailed'))");
+
                             t.HasCheckConstraint("CK_WorkoutSessions_Status", "(\"Status\" = 'InProgress' AND \"CompletedAtUtc\" IS NULL)\nOR\n(\"Status\" = 'Completed' AND \"CompletedAtUtc\" IS NOT NULL)");
                         });
                 });
