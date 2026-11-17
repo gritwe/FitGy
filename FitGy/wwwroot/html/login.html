@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FitGy</title>
+<link rel="stylesheet" href="/css/nutrition-plan.css"><link rel="stylesheet" href="/css/api.css">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="module" src="/js/app.js"></script></head><body data-page="account"><header class="header"><div class="container"><nav aria-label="Основная навигация"><ul class="nav-list">
+<li class="nav-logo"><a href="/"><img src="/img/logo/logo.png" alt="FitGy"></a></li>
+<li><ul class="nav-center"><li><a href="/">Питание</a></li><li><a href="/html/profile.html">Профиль</a></li><li><a href="/html/login.html">Аккаунт</a></li></ul></li>
+<li><button id="logout" class="secondary" hidden>Выйти</button></li></ul></nav></div></header>
+<div id="message" role="status" hidden></div><main class="container"><h1>Аккаунт</h1><p id="account-state" class="muted"></p><div class="grid">
+<section class="card"><h2>Вход</h2><form id="login"><label>Логин<input name="login" autocomplete="username" required></label><label>Пароль<input name="password" type="password" autocomplete="current-password" required></label><button>Войти</button></form></section>
+<section class="card"><h2>Регистрация</h2><form id="register"><label>Имя<input name="fullName" required></label><label>Логин<input name="login" autocomplete="username" required></label><label>Почта<input name="email" type="email" autocomplete="email" required></label><label>Дата рождения<input name="birthDate" type="date" required></label><label>Пол<select name="gender"><option>мужской</option><option>женский</option></select></label><label>Пароль<input name="password" type="password" minlength="8" autocomplete="new-password" required></label><button>Создать аккаунт</button></form></section>
+<section class="card"><h2>Почта и восстановление</h2><form id="recovery"><label>Действие<select name="action"><option value="forgot-password">Получить ссылку сброса пароля</option><option value="reset-password">Установить новый пароль</option><option value="request-email-confirmation">Получить подтверждение почты</option><option value="confirm-email">Подтвердить почту</option><option value="request-email-change">Запросить смену почты</option><option value="change-email">Подтвердить смену почты</option></select></label><label>Почта<input name="email" type="email" required></label><label>Код из ссылки<input name="token" autocomplete="off"></label><label>Новый пароль<input name="password" type="password" autocomplete="new-password"></label><button>Продолжить</button></form></section></div></main><dialog id="dialog"><div id="dialog-body"></div><div class="actions"><button id="dialog-close" type="button" class="secondary">Закрыть</button></div></dialog></body></html>

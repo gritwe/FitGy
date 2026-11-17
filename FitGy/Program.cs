@@ -113,8 +113,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
-
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 app.UseRouting();
 app.UseRateLimiter();
@@ -122,6 +122,9 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-
+app.MapGet("/account/{action}", IResult (string action, IWebHostEnvironment env) =>
+    action is "confirm-email" or "change-email" or "reset-password"
+        ? Results.File(Path.Combine(env.WebRootPath, "html", "login.html"), "text/html; charset=utf-8")
+        : Results.NotFound());
 
 app.Run();
