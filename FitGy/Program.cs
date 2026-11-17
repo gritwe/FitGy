@@ -24,6 +24,9 @@ builder.Services.AddRateLimiter(options =>
         }));
 });
 
+builder.Services.AddSingleton<WorkoutSchedulingService>();
+builder.Services.AddSingleton<WorkoutCalendarService>();
+
 builder.Services.AddScoped<CalorieCalculationService>();
 builder.Services.AddScoped<IngredientWeightService>();
 builder.Services.AddScoped<RecipeNutritionService>();
