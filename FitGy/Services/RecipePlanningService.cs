@@ -7,7 +7,7 @@ using System.Text.Json;
 
 namespace FitGy.Services;
 
-public record PlanningIngredient(int ProductId, string Name, decimal GramsPerPortion);
+public record PlanningIngredient(int ProductId, string Name, decimal GramsPerPortion, NutritionValues? NutritionPer100Grams = null);
 
 public record PlanningRecipe(
     int RecipeId, string Name, string[] MealTypes, decimal PortionGrams,
@@ -69,11 +69,27 @@ public class RecipePlanningService(FitGyDbContext context, RecipeNutritionServic
                 Ingredients = review.Recept.Ingredients.OrderBy(ingredient => ingredient.SortOrder)
                     .ThenBy(ingredient => ingredient.Id)
                     .Select((ingredient, index) => new PlanningIngredient(ingredient.ProductFoodId!.Value,
-                        ingredient.ProductFood!.Name, result.IngredientWeightsInOrder[index] / result.Servings!.Value))
+                        ingredient.ProductFood!.Name, result.IngredientWeightsInOrder[index] / result.Servings!.Value,
+                        new NutritionValues(ingredient.ProductFood.Calories, ingredient.ProductFood.Proteins,
+                            ingredient.ProductFood.Fats, ingredient.ProductFood.Carbohydrates)))
                     .ToArray()
             });
         }
 
+        var imported = await context.Recepts.AsNoTracking()
+            .Where(recipe => recipe.SourceCategory != "fitgy-starter")
+            .Include(recipe => recipe.Ingredients).ThenInclude(ingredient => ingredient.ProductFood)
+            .ToListAsync(cancellationToken);
+        var reviewedIds = reviewed.Select(review => review.ReceptId).ToHashSet();
+        foreach (var recipe in imported)
+        {
+            if (reviewedIds.Contains(recipe.Id))
+                continue;
+            var result = await nutrition.CalculateAsync(recipe, cancellationToken);
+            var candidate = CatalogPreparation.Prepare(recipe, result, settings);
+            if (candidate != null)
+                candidates.Add(candidate);
+        }
         return candidates;
     }
 

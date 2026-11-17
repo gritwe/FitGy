@@ -10,7 +10,23 @@ public class MealSnapshotHydrator(FitGyDbContext context, RecipeNutritionService
     public async Task Hydrate(MealItem item, CancellationToken ct)
     {
         if (item.PlannedIngredientsJson != null)
+        {
+            var saved = MealSnapshotService.Ingredients(item);
+            if (saved.All(ingredient => ingredient.NutritionPer100Grams != null))
+                return;
+            var ids = saved.Select(ingredient => ingredient.ProductId).Distinct().ToArray();
+            var products = await context.ProductFoods.AsNoTracking().Where(p => ids.Contains(p.Id))
+                .ToDictionaryAsync(p => p.Id, ct);
+            item.PlannedIngredientsJson = JsonSerializer.Serialize(saved.Select(ingredient =>
+                ingredient.NutritionPer100Grams != null || !products.ContainsKey(ingredient.ProductId)
+                    ? ingredient : ingredient with
+                    {
+                        NutritionPer100Grams = new NutritionValues(products[ingredient.ProductId].Calories,
+                            products[ingredient.ProductId].Proteins, products[ingredient.ProductId].Fats,
+                            products[ingredient.ProductId].Carbohydrates)
+                    }));
             return;
+        }
 
         if (item.ReceptId is int recipeId)
         {
