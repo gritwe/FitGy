@@ -1,0 +1,96 @@
+using FitGy.Models;
+using FitGy.Services;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using System.ComponentModel.DataAnnotations;
+using System.Net.Mail;
+
+namespace FitGy.Controllers;
+
+[ApiController]
+[Route("api/auth")]
+[EnableRateLimiting("account-mail")]
+public class AccountRecoveryController(
+    UserManager<User> users,
+    AccountEmail email,
+    ILogger<AccountRecoveryController> logger) : ControllerBase
+{
+    public record EmailRequest([Required, EmailAddress, StringLength(254)] string Email);
+    public record VerifyEmailRequest(
+        [Required, EmailAddress, StringLength(254)] string Email,
+        [Required, StringLength(4096)] string Token);
+    public record ResetPasswordRequest(
+        [Required, EmailAddress, StringLength(254)] string Email,
+        [Required, StringLength(4096)] string Token,
+        [Required, StringLength(256, MinimumLength = 8)] string Password);
+
+    [HttpPost("request-email-confirmation")]
+    public Task<IActionResult> RequestEmailConfirmation(EmailRequest request, CancellationToken cancellationToken) =>
+        SendIfEligibleAsync(request.Email, confirmEmail: true, cancellationToken);
+
+    [HttpPost("forgot-password")]
+    public Task<IActionResult> ForgotPassword(EmailRequest request, CancellationToken cancellationToken) =>
+        SendIfEligibleAsync(request.Email, confirmEmail: false, cancellationToken);
+
+    [HttpPost("confirm-email")]
+    public async Task<IActionResult> ConfirmEmail(VerifyEmailRequest request)
+    {
+        var user = await users.FindByEmailAsync(request.Email.Trim());
+        if (user == null || !(await users.ConfirmEmailAsync(user, request.Token)).Succeeded)
+            return BadRequest("Ссылка недействительна или её срок истёк.");
+
+        return NoContent();
+    }
+
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword(ResetPasswordRequest request)
+    {
+        var user = await users.FindByEmailAsync(request.Email.Trim());
+        if (user == null || !await users.IsEmailConfirmedAsync(user))
+            return BadRequest("Ссылка недействительна или её срок истёк.");
+
+        var result = await users.ResetPasswordAsync(user, request.Token, request.Password);
+        if (!result.Succeeded)
+        {
+            if (result.Errors.Any(error => error.Code == nameof(IdentityErrorDescriber.InvalidToken)))
+                return BadRequest("Ссылка недействительна или её срок истёк.");
+
+            return BadRequest(result.Errors.Select(error => error.Description));
+        }
+
+        await users.ResetAccessFailedCountAsync(user);
+        if (await users.GetLockoutEnabledAsync(user))
+            await users.SetLockoutEndDateAsync(user, null);
+
+        return NoContent();
+    }
+
+    private async Task<IActionResult> SendIfEligibleAsync(
+        string address, bool confirmEmail, CancellationToken cancellationToken)
+    {
+        if (!email.IsConfigured)
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, "Сервис писем недоступен.");
+
+        var user = await users.FindByEmailAsync(address.Trim());
+        if (user?.Email is string recipient && await users.IsEmailConfirmedAsync(user) != confirmEmail)
+        {
+            var token = confirmEmail
+                ? await users.GenerateEmailConfirmationTokenAsync(user)
+                : await users.GeneratePasswordResetTokenAsync(user);
+
+            try
+            {
+                await email.SendAsync(recipient,
+                    confirmEmail ? "Подтверждение почты FitGy" : "Восстановление пароля FitGy",
+                    confirmEmail ? "confirm-email" : "reset-password", token, cancellationToken);
+            }
+            catch (SmtpException)
+            {
+                logger.LogWarning("Не удалось отправить письмо аккаунта FitGy по SMTP.");
+            }
+        }
+
+        return Accepted(new { message = "Если для адреса доступна операция, мы отправим письмо." });
+    }
+}
