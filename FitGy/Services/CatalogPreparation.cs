@@ -13,7 +13,8 @@ public static class CatalogPreparation
         {
             "soups" or "garnish" or "salads" => ["lunch", "dinner"],
             "sandwiches" => ["breakfast", "snack"],
-            "desserts" or "cakes" or "snacks" or "drinks" => ["snack"],
+            "drinks" => ["breakfast", "lunch", "dinner", "snack"],
+            "desserts" or "cakes" or "snacks" => ["snack"],
             _ => []
         };
     }
@@ -41,6 +42,13 @@ public static class CatalogPreparation
         return new PlanningRecipe(recipe.Id, recipe.Name, types, portionGrams,
             MealPlanBuilder.Scale(result.CalculatedTotal, factor), evidence)
         {
+            MealRole = recipe.SourceCategory switch
+            {
+                "drinks" => "drink",
+                "salads" => "side",
+                "desserts" or "cakes" or "snacks" => types.Contains("breakfast") ? "main" : "side",
+                _ => "main"
+            },
             CookingMethod = evidence + "\n\n" + recipe.CookingMethod,
             Ingredients = ingredients.Select((ingredient, index) => new PlanningIngredient(
                 ingredient.ProductFoodId!.Value, ingredient.ProductFood!.Name,

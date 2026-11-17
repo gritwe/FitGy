@@ -68,20 +68,22 @@ public class MealPlanGenerationController(
 
         var meals = new List<Meal>();
         var items = new List<MealItem>();
-        foreach (var selection in result.Selections)
+        foreach (var group in result.Selections.GroupBy(selection => new { selection.Date, selection.Type, selection.Time }))
         {
             var meal = new Meal
             {
                 MealPlan = plan,
-                Date = selection.Date,
-                Time = selection.Time,
-                MealType = selection.Type
+                Date = group.Key.Date,
+                Time = group.Key.Time,
+                MealType = group.Key.Type
             };
-            var recipe = selection.Recipe;
             meals.Add(meal);
-            var item = new MealItem { Meal = meal };
-            MealSnapshotService.Apply(item, recipe, selection.Portions);
-            items.Add(item);
+            foreach (var selection in group)
+            {
+                var item = new MealItem { Meal = meal };
+                MealSnapshotService.Apply(item, selection.Recipe, selection.Portions);
+                items.Add(item);
+            }
         }
 
         context.MealItems.AddRange(items);
