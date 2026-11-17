@@ -606,6 +606,53 @@ namespace FitGy.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FitGy.Models.RecipePlanningReview", b =>
+                {
+                    b.Property<int>("ReceptId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("CookedYieldGrams")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Evidence")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.PrimitiveCollection<string[]>("MealTypes")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.PrimitiveCollection<string[]>("PresentAllergens")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<DateTime>("ReviewedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReviewedBy")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.PrimitiveCollection<string[]>("VerifiedAbsentAllergens")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.PrimitiveCollection<string[]>("VerifiedRestrictions")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.HasKey("ReceptId");
+
+                    b.ToTable("RecipePlanningReviews", t =>
+                        {
+                            t.HasCheckConstraint("CK_RecipePlanningReviews_PositiveYield", "\"CookedYieldGrams\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("FitGy.Models.User", b =>
                 {
                     b.Property<string>("Id")
@@ -1046,6 +1093,17 @@ namespace FitGy.Migrations
                     b.HasOne("FitGy.Models.Recept", "Recept")
                         .WithOne()
                         .HasForeignKey("FitGy.Models.RecipeNutritionCalculation", "ReceptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Recept");
+                });
+
+            modelBuilder.Entity("FitGy.Models.RecipePlanningReview", b =>
+                {
+                    b.HasOne("FitGy.Models.Recept", "Recept")
+                        .WithOne()
+                        .HasForeignKey("FitGy.Models.RecipePlanningReview", "ReceptId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
