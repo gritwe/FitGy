@@ -29,6 +29,7 @@ builder.Services.AddSingleton<WorkoutCalendarService>();
 builder.Services.AddScoped<ExerciseSelectionService>();
 builder.Services.AddSingleton<WorkoutProgressionRules>();
 builder.Services.AddScoped<WorkoutGenerationService>();
+builder.Services.AddScoped<WorkoutEditingService>();
 
 builder.Services.AddScoped<CalorieCalculationService>();
 builder.Services.AddScoped<IngredientWeightService>();
