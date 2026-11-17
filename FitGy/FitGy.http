@@ -2515,3 +2515,34 @@ Accept: application/json
 ### Проверка импортированных продуктов
 GET https://localhost:7011/api/product-foods
 Accept: application/json
+
+
+### Проверка расчёта КБЖУ рецепта
+GET {{FitGy_HostAddress}}/api/recepts/1/nutrition
+Accept: application/json
+
+### Проверка расчёта КБЖУ импортированного рецепта
+GET {{FitGy_HostAddress}}/api/recepts/3748/nutrition
+Accept: application/json
+
+
+### Проверка пересчёта воды из миллилитров
+GET {{FitGy_HostAddress}}/api/recepts/5/nutrition
+Accept: application/json
+
+### Проверка пересчёта воды из литров
+GET {{FitGy_HostAddress}}/api/recepts/55/nutrition
+Accept: application/json
+
+### Проверка расчёта КБЖУ с куриным яйцом
+GET {{FitGy_HostAddress}}/api/recepts/3748/nutrition
+Accept: application/json
+
+
+###
+GET {{FitGy_HostAddress}}/api/recepts/3748/nutrition
+Accept: application/json
+
+###
+GET {{FitGy_HostAddress}}/api/recepts/3748/nutrition
+Accept: application/json

@@ -12,40 +12,88 @@ public class IngredientWeightService
         _context = context;
     }
 
+
     public async Task<decimal?> GetWeightInGramsAsync(
         int productFoodId,
         decimal? quantity,
         string? unit,
         CancellationToken cancellationToken = default)
     {
-        if (quantity is null || quantity <= 0)
+        var result = await GetWeightRangeInGramsAsync(
+            productFoodId,
+            quantity,
+            null,
+            unit,
+            cancellationToken);
+
+        return result?.AverageGrams;
+    }
+
+
+    public record IngredientWeightResult(
+        decimal MinGrams,
+        decimal MaxGrams,
+        decimal AverageGrams,
+        bool IsApproximate);
+
+    public async Task<IngredientWeightResult?> GetWeightRangeInGramsAsync(
+        int productFoodId,
+        decimal? quantity,
+        decimal? quantityMax,
+        string? unit,
+        CancellationToken cancellationToken = default)
+    {
+        if (quantity is null || quantity <= 0 ||
+            string.IsNullOrWhiteSpace(unit))
             return null;
 
-        if (string.IsNullOrWhiteSpace(unit))
+        if (quantityMax.HasValue &&
+            quantityMax.Value < quantity.Value)
             return null;
+
+        decimal minQuantity = quantity.Value;
+        decimal maxQuantity = quantityMax ?? quantity.Value;
 
         var normalizedUnit = NormalizeUnit(unit);
 
-        // Единицы массы
-        if (normalizedUnit is "г" or "гр" or "грамм" or "граммов")
-            return quantity.Value;
+        decimal gramsPerUnit;
+        bool isApproximate = false;
 
-        if (normalizedUnit is "кг" or "килограмм" or "килограммов")
-            return quantity.Value * 1000m;
+        if (normalizedUnit == "г")
+        {
+            gramsPerUnit = 1m;
+        }
+        else if (normalizedUnit == "кг")
+        {
+            gramsPerUnit = 1000m;
+        }
+        else
+        {
+            var conversion = await _context.ProductUnitConversions
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    x => x.ProductFoodId == productFoodId &&
+                         x.Unit == normalizedUnit,
+                    cancellationToken);
 
-        // Все остальные единицы требуют коэффициента продукта
-        var conversion = await _context.ProductUnitConversions
-            .AsNoTracking()
-            .FirstOrDefaultAsync(
-                x => x.ProductFoodId == productFoodId
-                     && x.Unit == normalizedUnit,
-                cancellationToken);
+            if (conversion == null ||
+                conversion.GramsPerUnit <= 0)
+                return null;
 
-        if (conversion == null)
-            return null;
+            gramsPerUnit = conversion.GramsPerUnit;
+            isApproximate = conversion.IsApproximate;
+        }
 
-        return quantity.Value * conversion.GramsPerUnit;
+        var minGrams = minQuantity * gramsPerUnit;
+        var maxGrams = maxQuantity * gramsPerUnit;
+
+        return new IngredientWeightResult(
+            minGrams,
+            maxGrams,
+            (minGrams + maxGrams) / 2m,
+            isApproximate);
     }
+
 
     private static string NormalizeUnit(string unit)
     {

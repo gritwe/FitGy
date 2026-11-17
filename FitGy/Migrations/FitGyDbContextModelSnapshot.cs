@@ -464,10 +464,16 @@ namespace FitGy.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("OriginalUnit")
+                        .HasColumnType("text");
+
                     b.Property<int?>("ProductFoodId")
                         .HasColumnType("integer");
 
                     b.Property<decimal?>("Quantity")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("QuantityMax")
                         .HasColumnType("numeric");
 
                     b.Property<int>("ReceptId")
