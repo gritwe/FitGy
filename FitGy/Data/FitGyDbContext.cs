@@ -41,6 +41,7 @@ public class FitGyDbContext : IdentityDbContext<User>
     public DbSet<Recept> Recepts => Set<Recept>();
 
     public DbSet<NutritionSettings> NutritionSettings => Set<NutritionSettings>();
+    public DbSet<TrainingSettings> TrainingSettings => Set<TrainingSettings>();
     public DbSet<ProfileUser> ProfileUsers => Set<ProfileUser>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -145,6 +146,25 @@ public class FitGyDbContext : IdentityDbContext<User>
                 .HasForeignKey<RecipePlanningReview>(review => review.ReceptId);
             entity.ToTable(table => table.HasCheckConstraint(
                 "CK_RecipePlanningReviews_PositiveYield", "\"CookedYieldGrams\" > 0"));
+        });
+
+        modelBuilder.Entity<TrainingSettings>(entity =>
+        {
+            entity.HasKey(s => s.UserId);
+            entity.HasOne(s => s.User)
+                .WithOne()
+                .HasForeignKey<TrainingSettings>(s => s.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.Property(s => s.Goal).IsRequired().HasMaxLength(32);
+            entity.Property(s => s.FitnessLevel).IsRequired().HasMaxLength(32);
+            entity.Property(s => s.Restrictions).HasColumnType("text[]");
+            entity.Property(s => s.EquipmentIds).HasColumnType("integer[]");
+            entity.Property(s => s.TrainingDays).HasColumnType("integer[]");
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_TrainingSettings_DaysPerWeek", "\"DaysPerWeek\" BETWEEN 1 AND 7");
+                t.HasCheckConstraint("CK_TrainingSettings_SessionDuration", "\"SessionDurationMinutes\" BETWEEN 15 AND 180");
+            });
         });
 
         modelBuilder.Entity<NutritionSettings>(entity =>
