@@ -1,6 +1,7 @@
 using FitGy.Models;
 using FitGy.Services;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using System.ComponentModel.DataAnnotations;
@@ -63,6 +64,51 @@ public class AccountRecoveryController(
         if (await users.GetLockoutEnabledAsync(user))
             await users.SetLockoutEndDateAsync(user, null);
 
+        return NoContent();
+    }
+
+    [Authorize]
+    [HttpPost("request-email-change")]
+    public async Task<IActionResult> RequestEmailChange(EmailRequest request, CancellationToken cancellationToken)
+    {
+        if (!email.IsConfigured)
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, "Сервис писем недоступен.");
+
+        var user = await users.GetUserAsync(User);
+        if (user == null)
+            return Unauthorized();
+
+        var newAddress = request.Email.Trim();
+        var existing = await users.FindByEmailAsync(newAddress);
+        if (existing == null)
+        {
+            var token = await users.GenerateChangeEmailTokenAsync(user, newAddress);
+            try
+            {
+                await email.SendAsync(newAddress, "Изменение адреса FitGy", "change-email", token, cancellationToken);
+            }
+            catch (SmtpException)
+            {
+                logger.LogWarning("Не удалось отправить письмо аккаунта FitGy по SMTP.");
+            }
+        }
+
+        return Accepted(new { message = "Если для адреса доступна операция, мы отправим письмо." });
+    }
+
+    [Authorize]
+    [HttpPost("change-email")]
+    public async Task<IActionResult> ChangeEmail(VerifyEmailRequest request, [FromServices] SignInManager<User> signIn)
+    {
+        var user = await users.GetUserAsync(User);
+        if (user == null)
+            return Unauthorized();
+
+        var result = await users.ChangeEmailAsync(user, request.Email.Trim(), request.Token);
+        if (!result.Succeeded)
+            return BadRequest("Ссылка недействительна, её срок истёк или адрес занят.");
+
+        await signIn.RefreshSignInAsync(user);
         return NoContent();
     }
 

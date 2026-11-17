@@ -241,6 +241,55 @@ namespace FitGy.Migrations
                     b.ToTable("MuscleGroups");
                 });
 
+            modelBuilder.Entity("FitGy.Models.NutritionSettings", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ActivityLevel")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.PrimitiveCollection<string[]>("Allergens")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<DateTime>("CalculatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("Carbohydrates")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("DailyCalories")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<int[]>("ExcludedProductIds")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
+                    b.Property<decimal>("Fats")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Goal")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.PrimitiveCollection<string[]>("Preferences")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<decimal>("Proteins")
+                        .HasColumnType("numeric");
+
+                    b.PrimitiveCollection<string[]>("Restrictions")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("NutritionSettings");
+                });
+
             modelBuilder.Entity("FitGy.Models.PlanWorkout", b =>
                 {
                     b.Property<int>("Id")
@@ -377,6 +426,9 @@ namespace FitGy.Migrations
 
                     b.Property<int>("TrainingFrequency")
                         .HasColumnType("integer");
+
+                    b.Property<string>("TrainingGoal")
+                        .HasColumnType("text");
 
                     b.Property<string>("UserId")
                         .IsRequired()
@@ -917,6 +969,17 @@ namespace FitGy.Migrations
                         .IsRequired();
 
                     b.Navigation("MuscleGroup");
+                });
+
+            modelBuilder.Entity("FitGy.Models.NutritionSettings", b =>
+                {
+                    b.HasOne("FitGy.Models.User", "User")
+                        .WithOne()
+                        .HasForeignKey("FitGy.Models.NutritionSettings", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("FitGy.Models.PlanWorkout", b =>
