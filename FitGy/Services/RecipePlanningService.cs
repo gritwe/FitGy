@@ -18,6 +18,9 @@ public record PlanningRecipe(
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string CookingMethod { get; init; } = string.Empty;
+
+    public string MealRole { get; init; } = "main";
+    public int? ProductId { get; init; }
 }
 
 public class RecipePlanningService(FitGyDbContext context, RecipeNutritionService nutrition)
@@ -89,6 +92,22 @@ public class RecipePlanningService(FitGyDbContext context, RecipeNutritionServic
             var candidate = CatalogPreparation.Prepare(recipe, result, settings);
             if (candidate != null)
                 candidates.Add(candidate);
+        }
+        if (NormalizeTags(settings.Allergens).Length == 0 && NormalizeTags(settings.Restrictions).Length == 0)
+        {
+            var tea = await context.ProductFoods.AsNoTracking().Where(product =>
+                product.Name == "Чай чёрный заваренный без добавок").SingleOrDefaultAsync(cancellationToken);
+            if (tea != null && !settings.ExcludedProductIds.Contains(tea.Id))
+            {
+                var values = new NutritionValues(tea.Calories, tea.Proteins, tea.Fats, tea.Carbohydrates);
+                candidates.Add(new PlanningRecipe(-tea.Id, tea.Name, ["breakfast", "lunch", "dinner", "snack"],
+                    250, MealPlanBuilder.Scale(values, 2.5m), "Карточка готового напитка на 100 г")
+                {
+                    MealRole = "drink", ProductId = tea.Id,
+                    CookingMethod = "Заварите чай без сахара и молока. Количество указано для готового напитка.",
+                    Ingredients = [new PlanningIngredient(tea.Id, tea.Name, 250, values)]
+                });
+            }
         }
         return candidates;
     }

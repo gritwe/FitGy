@@ -17,7 +17,8 @@ public class MealPlanBuilder
     {
         var slots = Slots(mealsPerDay);
         var byType = slots.ToDictionary(slot => slot.Type,
-            slot => candidates.Where(recipe => recipe.MealTypes.Contains(slot.Type)).OrderBy(recipe => recipe.RecipeId).ToArray());
+            slot => candidates.Where(recipe => recipe.MealTypes.Contains(slot.Type) && recipe.MealRole != "drink")
+                .OrderBy(recipe => recipe.RecipeId).ToArray());
         var missing = slots.Where(slot => byType[slot.Type].Length == 0).Select(slot => slot.Type).ToArray();
         if (missing.Length > 0)
             return new Result([], missing);
@@ -39,11 +40,43 @@ public class MealPlanBuilder
             foreach (var slot in slots)
             {
                 var slotTarget = Scale(remaining, slot.Share / remainingShare);
+                var extras = new List<(PlanningRecipe Recipe, decimal Portions)>();
+                var drink = candidates.Where(recipe => recipe.MealRole == "drink" &&
+                    recipe.MealTypes.Contains(slot.Type) && recipe.NutritionPerPortion.Calories <= 60)
+                    .OrderByDescending(recipe => recipe.ProductId.HasValue)
+                    .ThenBy(recipe => counts.GetValueOrDefault(recipe.RecipeId))
+                    .ThenBy(recipe => recipe.RecipeId).FirstOrDefault();
+                if (drink != null)
+                {
+                    extras.Add((drink, 1m));
+                    slotTarget = Subtract(slotTarget, drink.NutritionPerPortion);
+                }
+
+                var mains = byType[slot.Type].Where(recipe => recipe.MealRole == "main").ToArray();
+                if (mains.Length == 0)
+                    mains = byType[slot.Type];
+
+                var mainIds = mains.Select(recipe => recipe.RecipeId).ToHashSet();
+                var side = byType[slot.Type].Where(recipe => recipe.MealRole == "side" &&
+                        !mainIds.Contains(recipe.RecipeId))
+                    .SelectMany(recipe => Enumerable.Range(2, 3).Select(step => new
+                    {
+                        Recipe = recipe, Portions = step / 4m,
+                        Score = Distance(Scale(recipe.NutritionPerPortion, step / 4m),
+                            Scale(slotTarget, 0.2m), target) + counts.GetValueOrDefault(recipe.RecipeId) * 0.01m
+                    }))
+                    .OrderBy(option => option.Score).ThenBy(option => option.Recipe.RecipeId).FirstOrDefault();
+                if (side != null && slotTarget.Calories >= 250)
+                {
+                    extras.Add((side.Recipe, side.Portions));
+                    slotTarget = Subtract(slotTarget, Scale(side.Recipe.NutritionPerPortion, side.Portions));
+                }
+
                 PlanningRecipe? bestRecipe = null;
                 var bestPortions = 0m;
                 var bestScore = decimal.MaxValue;
 
-                foreach (var recipe in byType[slot.Type])
+                foreach (var recipe in mains)
                 {
                     var recentPenalty = lastUsed.TryGetValue(recipe.RecipeId, out var previous)
                         ? Math.Max(0, 3 - (day - previous)) * 0.12m : 0m;
@@ -66,6 +99,13 @@ public class MealPlanBuilder
 
                 selections.Add(new Selection(startDate.AddDays(day), slot.Type, slot.Time, bestRecipe!, bestPortions));
                 remaining = Subtract(remaining, Scale(bestRecipe!.NutritionPerPortion, bestPortions));
+                foreach (var extra in extras.OrderBy(extra => extra.Recipe.MealRole == "drink"))
+                {
+                    selections.Add(new Selection(startDate.AddDays(day), slot.Type, slot.Time, extra.Recipe, extra.Portions));
+                    remaining = Subtract(remaining, Scale(extra.Recipe.NutritionPerPortion, extra.Portions));
+                    lastUsed[extra.Recipe.RecipeId] = day;
+                    counts[extra.Recipe.RecipeId] = counts.GetValueOrDefault(extra.Recipe.RecipeId) + 1;
+                }
                 remainingShare -= slot.Share;
                 lastUsed[bestRecipe.RecipeId] = day;
                 counts[bestRecipe.RecipeId] = counts.GetValueOrDefault(bestRecipe.RecipeId) + 1;
