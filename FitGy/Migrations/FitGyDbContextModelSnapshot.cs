@@ -753,6 +753,52 @@ namespace FitGy.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FitGy.Models.TrainingSettings", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.Property<int>("DaysPerWeek")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<int[]>("EquipmentIds")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
+                    b.Property<string>("FitnessLevel")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Goal")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.PrimitiveCollection<string[]>("Restrictions")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<int>("SessionDurationMinutes")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<int[]>("TrainingDays")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("TrainingSettings", t =>
+                        {
+                            t.HasCheckConstraint("CK_TrainingSettings_DaysPerWeek", "\"DaysPerWeek\" BETWEEN 1 AND 7");
+
+                            t.HasCheckConstraint("CK_TrainingSettings_SessionDuration", "\"SessionDurationMinutes\" BETWEEN 15 AND 180");
+                        });
+                });
+
             modelBuilder.Entity("FitGy.Models.User", b =>
                 {
                     b.Property<string>("Id")
@@ -1336,6 +1382,17 @@ namespace FitGy.Migrations
                         .IsRequired();
 
                     b.Navigation("Recept");
+                });
+
+            modelBuilder.Entity("FitGy.Models.TrainingSettings", b =>
+                {
+                    b.HasOne("FitGy.Models.User", "User")
+                        .WithOne()
+                        .HasForeignKey("FitGy.Models.TrainingSettings", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("FitGy.Models.Workout", b =>
