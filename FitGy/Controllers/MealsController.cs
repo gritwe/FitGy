@@ -1,4 +1,4 @@
-﻿
+
 using FitGy.Data;
 using FitGy.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace FitGy.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/meals")]
 public class MealsController : ControllerBase
 {
@@ -22,6 +23,7 @@ public class MealsController : ControllerBase
     public async Task<IActionResult> GetMeals()
     {
         var meals = await _context.Meals
+            .VisibleTo(User)
             .AsNoTracking()
             .OrderBy(m => m.MealPlanId)
             .ThenBy(m => m.Time)
@@ -34,6 +36,7 @@ public class MealsController : ControllerBase
     public async Task<IActionResult> GetMealById(int id)
     {
         var meal = await _context.Meals
+            .VisibleTo(User)
             .AsNoTracking()
             .FirstOrDefaultAsync(m => m.Id == id);
 
@@ -61,7 +64,7 @@ public class MealsController : ControllerBase
             return BadRequest("Укажите тип приёма пищи");
         }
 
-        var mealPlanExists = await _context.MealPlans
+        var mealPlanExists = await _context.MealPlans.VisibleTo(User)
             .AnyAsync(p => p.Id == request.MealPlanId);
 
         if (!mealPlanExists)
@@ -98,6 +101,7 @@ public class MealsController : ControllerBase
         }
 
         var meal = await _context.Meals
+            .VisibleTo(User)
             .FirstOrDefaultAsync(m => m.Id == id);
 
         if (meal == null)
@@ -105,7 +109,7 @@ public class MealsController : ControllerBase
             return NotFound("Приём пищи не найден");
         }
 
-        var mealPlanExists = await _context.MealPlans
+        var mealPlanExists = await _context.MealPlans.VisibleTo(User)
             .AnyAsync(p => p.Id == request.MealPlanId);
 
         if (!mealPlanExists)
@@ -127,6 +131,7 @@ public class MealsController : ControllerBase
     public async Task<IActionResult> DeleteMeal(int id)
     {
         var meal = await _context.Meals
+            .VisibleTo(User)
             .FirstOrDefaultAsync(m => m.Id == id);
 
         if (meal == null)

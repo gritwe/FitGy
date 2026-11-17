@@ -1,4 +1,4 @@
-﻿
+
 using FitGy.Data;
 using FitGy.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace FitGy.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/meal-plans")]
 public class MealPlansController : ControllerBase
 {
@@ -22,6 +23,7 @@ public class MealPlansController : ControllerBase
     public async Task<IActionResult> GetMealPlans()
     {
         var mealPlans = await _context.MealPlans
+            .VisibleTo(User)
             .AsNoTracking()
             .OrderBy(p => p.StartDate)
             .ThenBy(p => p.Id)
@@ -36,6 +38,7 @@ public class MealPlansController : ControllerBase
     public async Task<IActionResult> GetMealPlanById(int id)
     {
         var mealPlan = await _context.MealPlans
+            .VisibleTo(User)
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.Id == id);
 
@@ -160,6 +163,7 @@ public class MealPlansController : ControllerBase
         }
 
         var mealPlan = await _context.MealPlans
+            .VisibleTo(User)
             .FirstOrDefaultAsync(p => p.Id == id);
 
         if (mealPlan == null)
@@ -187,6 +191,7 @@ public class MealPlansController : ControllerBase
     public async Task<IActionResult> DeleteMealPlan(int id)
     {
         var mealPlan = await _context.MealPlans
+            .VisibleTo(User)
             .FirstOrDefaultAsync(p => p.Id == id);
 
         if (mealPlan == null)
