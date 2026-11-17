@@ -88,8 +88,15 @@ namespace FitGy.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("ConsumptionStatus")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
+
+                    b.Property<DateTime?>("MarkedAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("MealPlanId")
                         .HasColumnType("integer");
@@ -105,7 +112,10 @@ namespace FitGy.Migrations
 
                     b.HasIndex("MealPlanId");
 
-                    b.ToTable("Meals");
+                    b.ToTable("Meals", t =>
+                        {
+                            t.HasCheckConstraint("CK_Meals_ConsumptionStatus", "\"ConsumptionStatus\" IN ('planned', 'eaten', 'skipped') AND ((\"ConsumptionStatus\" = 'planned' AND \"MarkedAtUtc\" IS NULL) OR (\"ConsumptionStatus\" <> 'planned' AND \"MarkedAtUtc\" IS NOT NULL))");
+                        });
                 });
 
             modelBuilder.Entity("FitGy.Models.MealItem", b =>

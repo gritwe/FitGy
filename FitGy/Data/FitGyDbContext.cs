@@ -43,6 +43,12 @@ public class FitGyDbContext : IdentityDbContext<User>
     {
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.Entity<Meal>().ToTable(table => table.HasCheckConstraint(
+            "CK_Meals_ConsumptionStatus",
+            "\"ConsumptionStatus\" IN ('planned', 'eaten', 'skipped') AND " +
+            "((\"ConsumptionStatus\" = 'planned' AND \"MarkedAtUtc\" IS NULL) OR " +
+            "(\"ConsumptionStatus\" <> 'planned' AND \"MarkedAtUtc\" IS NOT NULL))"));
+
         modelBuilder.Entity<RecipePlanningReview>(entity =>
         {
             entity.HasKey(review => review.ReceptId);

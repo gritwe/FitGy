@@ -27,6 +27,7 @@ builder.Services.AddScoped<CalorieCalculationService>();
 builder.Services.AddScoped<IngredientWeightService>();
 builder.Services.AddScoped<RecipeNutritionService>();
 builder.Services.AddScoped<RecipePlanningService>();
+builder.Services.AddScoped<MealSnapshotHydrator>();
 builder.Services.AddSingleton<MealPlanBuilder>();
 builder.Services.AddScoped<StarterPlanningRecipes>();
 
@@ -113,11 +114,14 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+
+
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
 
 app.Run();

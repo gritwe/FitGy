@@ -87,7 +87,7 @@ public class MealPlanBuilder
     private static string Normalize(string value) =>
         value.Normalize(System.Text.NormalizationForm.FormKC).ToLowerInvariant();
 
-    private static decimal Distance(NutritionValues actual, NutritionValues desired, NutritionValues daily) =>
+    public static decimal Distance(NutritionValues actual, NutritionValues desired, NutritionValues daily) =>
         4 * Delta(actual.Calories, desired.Calories, daily.Calories) +
         2 * Delta(actual.Proteins, desired.Proteins, daily.Proteins) +
         Delta(actual.Fats, desired.Fats, daily.Fats) +

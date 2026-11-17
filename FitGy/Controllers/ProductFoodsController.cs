@@ -1,4 +1,4 @@
-﻿
+
 using FitGy.Data;
 using FitGy.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -19,13 +19,15 @@ public class ProductFoodsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetProductFoods()
+    public async Task<IActionResult> GetProductFoods([FromQuery] string? search = null)
     {
-        var products = await _context.ProductFoods
-            .AsNoTracking()
-            .OrderBy(p => p.Name)
-            .ToListAsync();
-
+        var query = _context.ProductFoods.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLowerInvariant();
+            query = query.Where(product => product.Name.ToLower().Contains(term)).OrderBy(product => product.Name).Take(100);
+        }
+        var products = await query.OrderBy(product => product.Name).ToListAsync();
         return Ok(products);
     }
 

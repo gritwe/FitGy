@@ -19,7 +19,7 @@ public record MealPlanDaysResponse(
                 {
                     var dishes = byMeal[meal.Id].OrderBy(item => item.Id).Select(ToDish).ToArray();
                     return new MealPlanMealResponse(meal.Id, meal.MealType, meal.Time, dishes,
-                        Total(dishes.Select(dish => dish.Nutrition)));
+                        Total(dishes.Select(dish => dish.Nutrition)), meal.ConsumptionStatus, meal.MarkedAtUtc);
                 }).ToArray();
                 return new MealPlanDayResponse(group.Key, group.Key.DayNumber - plan.StartDate.DayNumber + 1,
                     entries, Total(entries.Select(meal => meal.Nutrition)));
@@ -69,7 +69,8 @@ public record MealPlanDayResponse(DateOnly Date, int DayNumber,
     IReadOnlyList<MealPlanMealResponse> Meals, NutritionValues? Nutrition);
 
 public record MealPlanMealResponse(int Id, string MealType, TimeOnly Time,
-    IReadOnlyList<MealPlanDishResponse> Dishes, NutritionValues? Nutrition);
+    IReadOnlyList<MealPlanDishResponse> Dishes, NutritionValues? Nutrition,
+    string ConsumptionStatus = "planned", DateTime? MarkedAtUtc = null);
 
 public record MealPlanDishResponse(int Id, int? RecipeId, int? ProductId, string? Name,
     decimal? Portions, decimal? Grams, NutritionValues? Nutrition, string? CookingMethod,
