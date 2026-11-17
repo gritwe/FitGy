@@ -30,7 +30,7 @@ async function api(path, method = 'GET', body) {
     if (!response.ok) {
         const description = typeof payload === 'string' ? payload : Array.isArray(payload) ? payload.join('\n') : payload.message ??
             Object.values(payload.errors ?? {}).flat().join('\n');
-        throw new Error(response.status === 401 ? 'Войдите в аккаунт через раздел «Аккаунт».' :
+        throw new Error(response.status === 401 && path !== '/api/auth/login' ? 'Войдите в аккаунт через раздел «Аккаунт».' :
             description || 'Не удалось выполнить запрос.');
     }
     return payload || null;
