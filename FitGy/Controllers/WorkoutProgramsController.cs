@@ -172,6 +172,7 @@ public class WorkoutProgramsController : ControllerBase
             ToResponse(program));
     }
 
+
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateWorkoutProgram(
         int id,
@@ -192,7 +193,23 @@ public class WorkoutProgramsController : ControllerBase
                 p.Id == id && p.UserId == userId);
 
         if (program == null)
-            return NotFound("Тренировочная программа не найдена");
+            return NotFound("Тренировочная программа не найдена.");
+
+        var hasWorkouts = await _context.Workouts
+            .AnyAsync(w => w.WorkoutProgramId == id);
+
+        if (hasWorkouts)
+        {
+            // Не допускаем изменения структуры существующей программы.
+            if (program.StartDate != request.StartDate ||
+                program.EndDate != request.EndDate ||
+                program.WorkoutsPerWeek != request.WorkoutsPerWeek)
+            {
+                return Conflict(
+                    "Нельзя менять период и частоту программы, " +
+                    "в которой уже созданы тренировки.");
+            }
+        }
 
         program.Name = request.Name;
         program.Goal = request.Goal;
@@ -205,6 +222,7 @@ public class WorkoutProgramsController : ControllerBase
 
         return Ok(ToResponse(program));
     }
+
 
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteWorkoutProgram(int id)
