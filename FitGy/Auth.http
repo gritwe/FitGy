@@ -1,105 +1,23 @@
-@host = https://localhost:7011
-
-### 1. Авторизация testuser1
-# @name signIn
-POST {{host}}/api/auth/login
-Content-Type: application/json
-X-CSRF-TOKEN: CfDJ8LaPkn5C8pZGtaG1HCzJXbyHGSTUjV6_BT0de34j23SgEFOA4-iZnGlD-AXX1j20ZFSwGtjSy-q9U_MFc0tYyhnxvG-ber_XqCAKzEfgkHgZ2qxSY1rSyPTbYdmG_VizT768KY_8Lvc00pl1HOXRUFo
-Cookie: FitGy.Csrf=CfDJ8LaPkn5C8pZGtaG1HCzJXbyJq5zV3bCvCAIZJ3Z1umcsOEHHSAx0H1G0h3wLttum3zOjFWyendSpY0989kcxS2KWOfUL9jzoefCco6-9f-tUhozRoU3gChDS1ae45bl5dbn8a8ivxyhsVrdnT2k2sBk
-
-{
-  "login": "testuser1",
-  "password": "TestPassword123!"
-}
-
-
-### 1. Авторизация testuser1
-# @name signIn
-POST {{host}}/api/auth/login
-Content-Type: application/json
-X-CSRF-TOKEN: CfDJ8LaPkn5C8pZGtaG1HCzJXbyHGSTUjV6_BT0de34j23SgEFOA4-iZnGlD-AXX1j20ZFSwGtjSy-q9U_MFc0tYyhnxvG-ber_XqCAKzEfgkHgZ2qxSY1rSyPTbYdmG_VizT768KY_8Lvc00pl1HOXRUFo
-Cookie: FitGy.Csrf=CfDJ8LaPkn5C8pZGtaG1HCzJXbyJq5zV3bCvCAIZJ3Z1umcsOEHHSAx0H1G0h3wLttum3zOjFWyendSpY0989kcxS2KWOfUL9jzoefCco6-9f-tUhozRoU3gChDS1ae45bl5dbn8a8ivxyhsVrdnT2k2sBk
-
-{
-  "login": "fitgy_admin",
-  "password": "TestAdmin123!"
-}
-
-### Проверить текущего пользователя
-GET {{host}}/api/auth/me
-
-### Получить все тренировочные программы
-GET {{host}}/api/workout-programs
-
-### Получить программу по ID
-GET {{host}}/api/workout-programs/1
-
-### Получить все тренировки
-GET {{host}}/api/workouts
-
-### Получить тренировку по ID
-GET {{host}}/api/workouts/1
-
-
-
-### Выйти из testuser1
-POST {{host}}/api/auth/logout
-X-CSRF-TOKEN: CfDJ8LaPkn5C8pZGtaG1HCzJXbxn0hM2x4hb99JjSOKwgOVON6Ic89-NICBU69qAbYiFXDNnOCYJyNMnqjrrQ6HpM3M6On8W5DMBFVgMAJj-KkO3MHqNw8n5m0N0ZqECAEXNAUgI_rYjNaHdGZRb5eCyhDw5rQ-ZfYfZgmdwTyGnutFO16ZWq6T2t7p5hn0acJwIvQ
-Cookie: FitGy.Csrf=ЗНАЧЕНИЕ_ИЗ_SET_COOKIE; .AspNetCore.Identity.Application=COOKIE_TESTUSER1
-
-### Получить все результаты тренировок
-GET {{host}}/api/workout-results
-
-### Получить результат тренировки №1
-GET {{host}}/api/workout-results/1
-
-### Проверить несуществующий результат
-GET {{host}}/api/workout-results/999999
-
-
-
-
-
-### Проверить доступ к чужой программе
-GET {{host}}/api/workout-programs/1
-
-### Проверить доступ к чужой тренировке
-GET {{host}}/api/workouts/1
-
-### Проверить доступ к чужому результату
-GET {{host}}/api/workout-results/1
-
-
-### Проверить текущего пользователя
-GET {{host}}/api/auth/me
-
-
-
-### Проверить список чужих программ
-GET {{host}}/api/workout-programs
-
-### Проверить список чужих тренировок
-GET {{host}}/api/workouts
-
-### Проверить список чужих результатов
-GET {{host}}/api/workout-results
-
-
-
-
-
-
 
 @host = https://localhost:7011
 
-# Вставь актуальные значения из своей авторизации.
-# Для POST/PUT/DELETE нужны:
-# X-CSRF-TOKEN и Cookie (CSRF + Identity).
+# ============================================================
+# FITGY — ТЕСТИРОВАНИЕ ЭТАПА 1
+# Программы, тренировки, плановые упражнения,
+# сессии, подходы, завершение и защита истории
+# ============================================================
 
-@csrf = CfDJ8LaPkn5C8pZGtaG1HCzJXbxn0hM2x4hb99JjSOKwgOVON6Ic89-NICBU69qAbYiFXDNnOCYJyNMnqjrrQ6HpM3M6On8W5DMBFVgMAJj-KkO3MHqNw8n5m0N0ZqECAEXNAUgI_rYjNaHdGZRb5eCyhDw5rQ-ZfYfZgmdwTyGnutFO16ZWq6T2t7p5hn0acJwIvQ
-@cookie = FitGy.Csrf=CfDJ8LaPkn5C8pZGtaG1HCzJXbyJq5zV3bCvCAIZJ3Z1umcsOEHHSAx0H1G0h3wLttum3zOjFWyendSpY0989kcxS2KWOfUL9jzoefCco6-9f-tUhozRoU3gChDS1ae45bl5dbn8a8ivxyhsVrdnT2k2sBk
+# ВАЖНО:
+# 1. Все переменные объявлены только здесь.
+# 2. Используй актуальные CSRF-токен и cookies.
+# 3. Для основного тестирования используй testuser1.
+# 4. ID замени на реальные значения из ответов API.
+# 5. Запросы выполняй последовательно.
+# 6. Не добавляй этот файл с секретами в Git.
 
-# ID подставляй из ответов API.
+@csrf = ВСТАВЬ_CSRF_ТОКЕН
+@cookie = FitGy.Csrf=ВСТАВЬ_CSRF_COOKIE; .AspNetCore.Identity.Application=ВСТАВЬ_IDENTITY_COOKIE
+
 @programId = 1
 @workoutId = 1
 @exerciseId = 1
@@ -108,41 +26,77 @@ GET {{host}}/api/workout-results
 @sessionId = 1
 
 
-### 1. Проверить текущего пользователя
+# ============================================================
+# РАЗДЕЛ 1. АВТОРИЗАЦИЯ
+# ============================================================
+
+### 1. Авторизация обычного пользователя
+# @name signInUser
+POST {{host}}/api/auth/login
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrf}}
+Cookie: {{cookie}}
+
+{
+  "login": "testuser1",
+  "password": "ВСТАВЬ_ПАРОЛЬ"
+}
+
+
+### 2. Проверить текущего пользователя
+# Ожидается: 200 OK, testuser1
 GET {{host}}/api/auth/me
+Cookie: {{cookie}}
 
 
-### 2. Получить программы пользователя
+# ============================================================
+# РАЗДЕЛ 2. ПРОГРАММЫ И ТРЕНИРОВКИ
+# ============================================================
+
+### 3. Получить программы пользователя
+# Ожидается: 200 OK
 GET {{host}}/api/workout-programs
+Cookie: {{cookie}}
 
 
-### 3. Получить тренировки пользователя
+### 4. Получить программу по ID
+# Ожидается: 200 OK, если программа принадлежит пользователю
+GET {{host}}/api/workout-programs/{{programId}}
+Cookie: {{cookie}}
+
+
+### 5. Получить тренировки пользователя
+# Ожидается: 200 OK
 GET {{host}}/api/workouts
+Cookie: {{cookie}}
 
 
-### 4. Получить справочник упражнений
+### 6. Получить тренировку по ID
+# Ожидается: 200 OK
+GET {{host}}/api/workouts/{{workoutId}}
+Cookie: {{cookie}}
+
+
+### 7. Получить справочник упражнений
+# Ожидается: 200 OK
 GET {{host}}/api/exercises
+Cookie: {{cookie}}
 
 
-### 5. Получить плановые упражнения пользователя
+# ============================================================
+# РАЗДЕЛ 3. ПЛАНОВЫЕ УПРАЖНЕНИЯ
+# ============================================================
+
+### 8. Получить упражнения из своих планов
+# Ожидается: 200 OK
 GET {{host}}/api/plan-workouts
+Cookie: {{cookie}}
 
 
-@host = https://localhost:7011
-
-@workoutId = 1
-@exerciseId = 1
-@secondExerciseId = 2
-@planId = 1
-@sessionId = 1
-
-@csrf = ВСТАВЬ_АКТУАЛЬНЫЙ_CSRF_ТОКЕН
-@cookie = FitGy.Csrf=ВСТАВЬ_CSRF_COOKIE; .AspNetCore.Identity.Application=ВСТАВЬ_IDENTITY_COOKIE
-
-
-
-### 6. Создать упражнение в плане
+### 9. Добавить упражнение в тренировку
 # @name createPlan
+# Ожидается: 201 Created
+# После выполнения скопируй id из ответа в @planId.
 POST {{host}}/api/plan-workouts
 Content-Type: application/json
 X-CSRF-TOKEN: {{csrf}}
@@ -161,11 +115,14 @@ Cookie: {{cookie}}
 }
 
 
-### 7. Получить упражнение по ID
+### 10. Получить плановое упражнение по ID
+# Ожидается: 200 OK
 GET {{host}}/api/plan-workouts/{{planId}}
+Cookie: {{cookie}}
 
 
-### 8. Изменить плановое упражнение
+### 11. Изменить параметры упражнения
+# Ожидается: 200 OK
 PUT {{host}}/api/plan-workouts/{{planId}}
 Content-Type: application/json
 X-CSRF-TOKEN: {{csrf}}
@@ -180,12 +137,65 @@ Cookie: {{cookie}}
   "order": 1,
   "restSeconds": 120,
   "isWarmup": false,
-  "notes": "Изменённое упражнение"
+  "notes": "Изменённое тестовое упражнение"
 }
 
 
-### 9. Запустить тренировку
+### 12. Заменить упражнение до записи результатов
+# Ожидается: 200 OK
+# secondExerciseId должен существовать.
+PUT {{host}}/api/plan-workouts/{{planId}}
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrf}}
+Cookie: {{cookie}}
+
+{
+  "sets": 3,
+  "repetitions": 12,
+  "weight": 20,
+  "workoutId": {{workoutId}},
+  "exerciseId": {{secondExerciseId}},
+  "order": 1,
+  "restSeconds": 90,
+  "isWarmup": false,
+  "notes": "Проверка замены упражнения"
+}
+
+
+### 13. Вернуть исходное упражнение
+# Ожидается: 200 OK
+PUT {{host}}/api/plan-workouts/{{planId}}
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrf}}
+Cookie: {{cookie}}
+
+{
+  "sets": 3,
+  "repetitions": 12,
+  "weight": 20,
+  "workoutId": {{workoutId}},
+  "exerciseId": {{exerciseId}},
+  "order": 1,
+  "restSeconds": 90,
+  "isWarmup": false,
+  "notes": "Исходное упражнение восстановлено"
+}
+
+
+# ============================================================
+# РАЗДЕЛ 4. ЗАПУСК ТРЕНИРОВКИ
+# ============================================================
+
+### 14. Проверить состояние до запуска
+# Ожидается: 200 OK, Status = NotStarted
+GET {{host}}/api/workout-sessions/workout/{{workoutId}}
+Cookie: {{cookie}}
+
+
+### 15. Запустить тренировку
 # @name startWorkout
+# Ожидается: 200 OK, Status = InProgress
+# После выполнения скопируй id сессии в @sessionId.
 POST {{host}}/api/workout-sessions/start
 Content-Type: application/json
 X-CSRF-TOKEN: {{csrf}}
@@ -196,11 +206,30 @@ Cookie: {{cookie}}
 }
 
 
-### 10. Проверить статус тренировки
+### 16. Проверить состояние после запуска
+# Ожидается: 200 OK, Status = InProgress
 GET {{host}}/api/workout-sessions/workout/{{workoutId}}
+Cookie: {{cookie}}
 
 
-### 11. Сохранить выполненные подходы
+### 17. Повторно запустить активную тренировку
+# Ожидается: 409 Conflict
+POST {{host}}/api/workout-sessions/start
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrf}}
+Cookie: {{cookie}}
+
+{
+  "workoutId": {{workoutId}}
+}
+
+
+# ============================================================
+# РАЗДЕЛ 5. СОХРАНЕНИЕ ПОДХОДОВ
+# ============================================================
+
+### 18. Сохранить результаты упражнения
+# Ожидается: 200 OK
 POST {{host}}/api/workout-sessions/{{sessionId}}/results
 Content-Type: application/json
 X-CSRF-TOKEN: {{csrf}}
@@ -234,11 +263,36 @@ Cookie: {{cookie}}
 }
 
 
-### 12. Получить сессию и подходы
+### 19. Получить сессию с результатами
+# Ожидается: 200 OK
+# Проверить: 3 подхода, 30 повторений.
 GET {{host}}/api/workout-sessions/{{sessionId}}
+Cookie: {{cookie}}
 
 
-### 13. Изменить результаты подходов
+### 20. Повторно создать результат того же упражнения
+# Ожидается: 409 Conflict
+POST {{host}}/api/workout-sessions/{{sessionId}}/results
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrf}}
+Cookie: {{cookie}}
+
+{
+  "exerciseId": {{exerciseId}},
+  "sets": [
+    {
+      "setNumber": 1,
+      "repetitions": 10,
+      "weight": 20,
+      "durationSeconds": 40,
+      "isCompleted": true
+    }
+  ]
+}
+
+
+### 21. Изменить сохранённые подходы
+# Ожидается: 200 OK
 PUT {{host}}/api/workout-sessions/{{sessionId}}/results/{{exerciseId}}
 Content-Type: application/json
 X-CSRF-TOKEN: {{csrf}}
@@ -265,32 +319,80 @@ Cookie: {{cookie}}
 }
 
 
-### 14. Попробовать удалить упражнение с результатами
-# Ожидается 409 Conflict.
+### 22. Проверить обновлённые результаты
+# Ожидается: 200 OK
+# Проверить: 2 подхода, 24 повторения, вес 30.
+GET {{host}}/api/workout-sessions/{{sessionId}}
+Cookie: {{cookie}}
+
+
+# ============================================================
+# РАЗДЕЛ 6. ЗАЩИТА СОХРАНЁННЫХ РЕЗУЛЬТАТОВ
+# ============================================================
+
+### 23. Попробовать заменить упражнение с результатами
+# Ожидается: 409 Conflict
+PUT {{host}}/api/plan-workouts/{{planId}}
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrf}}
+Cookie: {{cookie}}
+
+{
+  "sets": 3,
+  "repetitions": 12,
+  "weight": 20,
+  "workoutId": {{workoutId}},
+  "exerciseId": {{secondExerciseId}},
+  "order": 1,
+  "restSeconds": 90,
+  "isWarmup": false,
+  "notes": "Недопустимая замена"
+}
+
+
+### 24. Попробовать удалить упражнение с результатами
+# Ожидается: 409 Conflict
 DELETE {{host}}/api/plan-workouts/{{planId}}
 X-CSRF-TOKEN: {{csrf}}
 Cookie: {{cookie}}
 
 
-### 15. Завершить тренировку
+# ============================================================
+# РАЗДЕЛ 7. ЗАВЕРШЕНИЕ ТРЕНИРОВКИ
+# ============================================================
+
+### 25. Завершить тренировку
+# Ожидается: 200 OK, Status = Completed
 POST {{host}}/api/workout-sessions/{{sessionId}}/complete
 X-CSRF-TOKEN: {{csrf}}
 Cookie: {{cookie}}
 
 
-### 16. Проверить завершённую тренировку
+### 26. Проверить завершённую тренировку
+# Ожидается: 200 OK, Status = Completed
 GET {{host}}/api/workout-sessions/{{sessionId}}
+Cookie: {{cookie}}
 
 
-### 17. Попробовать повторно завершить тренировку
-# Ожидается 409 Conflict.
+### 27. Проверить историю результатов
+# Ожидается: 200 OK
+GET {{host}}/api/workout-results
+Cookie: {{cookie}}
+
+
+# ============================================================
+# РАЗДЕЛ 8. ЗАЩИТА ЗАВЕРШЁННОЙ ТРЕНИРОВКИ
+# ============================================================
+
+### 28. Повторно завершить тренировку
+# Ожидается: 409 Conflict
 POST {{host}}/api/workout-sessions/{{sessionId}}/complete
 X-CSRF-TOKEN: {{csrf}}
 Cookie: {{cookie}}
 
 
-### 18. Попробовать повторно запустить тренировку
-# Ожидается 409 Conflict.
+### 29. Повторно запустить завершённую тренировку
+# Ожидается: 409 Conflict
 POST {{host}}/api/workout-sessions/start
 Content-Type: application/json
 X-CSRF-TOKEN: {{csrf}}
@@ -301,8 +403,8 @@ Cookie: {{cookie}}
 }
 
 
-### 19. Попробовать изменить завершённый план
-# Ожидается 409 Conflict.
+### 30. Изменить завершённый план
+# Ожидается: 409 Conflict
 PUT {{host}}/api/plan-workouts/{{planId}}
 Content-Type: application/json
 X-CSRF-TOKEN: {{csrf}}
@@ -317,12 +419,19 @@ Cookie: {{cookie}}
   "order": 1,
   "restSeconds": 90,
   "isWarmup": false,
-  "notes": "Изменение после завершения"
+  "notes": "Недопустимое изменение"
 }
 
 
-### 20. Попробовать сохранить результат после завершения
-# Ожидается 409 Conflict.
+### 31. Удалить упражнение завершённой тренировки
+# Ожидается: 409 Conflict
+DELETE {{host}}/api/plan-workouts/{{planId}}
+X-CSRF-TOKEN: {{csrf}}
+Cookie: {{cookie}}
+
+
+### 32. Изменить результаты завершённой тренировки
+# Ожидается: 409 Conflict
 PUT {{host}}/api/workout-sessions/{{sessionId}}/results/{{exerciseId}}
 Content-Type: application/json
 X-CSRF-TOKEN: {{csrf}}
@@ -342,5 +451,110 @@ Cookie: {{cookie}}
 }
 
 
-### 21. Проверить историю результатов
+### 33. Создать результат после завершения
+# Ожидается: 409 Conflict
+POST {{host}}/api/workout-sessions/{{sessionId}}/results
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrf}}
+Cookie: {{cookie}}
+
+{
+  "exerciseId": {{exerciseId}},
+  "sets": [
+    {
+      "setNumber": 1,
+      "repetitions": 15,
+      "weight": 40,
+      "durationSeconds": 60,
+      "isCompleted": true
+    }
+  ]
+}
+
+
+# ============================================================
+# РАЗДЕЛ 9. ПРОВЕРКА ДОСТУПА К ЧУЖИМ ДАННЫМ
+# ============================================================
+
+# Для этого раздела:
+# 1. Авторизуйся под другим пользователем.
+# 2. Обнови @cookie.
+# 3. Оставь ID объектов первого пользователя.
+# 4. Выполни запросы ниже.
+
+### 34. Проверить текущего пользователя
+GET {{host}}/api/auth/me
+Cookie: {{cookie}}
+
+
+### 35. Проверить доступ к чужой программе
+# Ожидается: 404 Not Found
+GET {{host}}/api/workout-programs/{{programId}}
+Cookie: {{cookie}}
+
+
+### 36. Проверить доступ к чужой тренировке
+# Ожидается: 404 Not Found
+GET {{host}}/api/workouts/{{workoutId}}
+Cookie: {{cookie}}
+
+
+### 37. Проверить доступ к чужому плановому упражнению
+# Ожидается: 404 Not Found
+GET {{host}}/api/plan-workouts/{{planId}}
+Cookie: {{cookie}}
+
+
+### 38. Проверить доступ к чужой сессии
+# Ожидается: 404 Not Found
+GET {{host}}/api/workout-sessions/{{sessionId}}
+Cookie: {{cookie}}
+
+
+### 39. Проверить список программ
+# Ожидается: 200 OK, без чужих программ
+GET {{host}}/api/workout-programs
+Cookie: {{cookie}}
+
+
+### 40. Проверить список тренировок
+# Ожидается: 200 OK, без чужих тренировок
+GET {{host}}/api/workouts
+Cookie: {{cookie}}
+
+
+### 41. Проверить список плановых упражнений
+# Ожидается: 200 OK, без чужих упражнений
+GET {{host}}/api/plan-workouts
+Cookie: {{cookie}}
+
+
+### 42. Проверить список результатов
+# Ожидается: 200 OK, без чужих результатов
 GET {{host}}/api/workout-results
+Cookie: {{cookie}}
+
+
+# ============================================================
+# РАЗДЕЛ 10. ДОПОЛНИТЕЛЬНАЯ ПРОВЕРКА
+# ============================================================
+
+### 43. Проверить несуществующую сессию
+# Ожидается: 404 Not Found
+GET {{host}}/api/workout-sessions/999999
+Cookie: {{cookie}}
+
+
+### 44. Проверить несуществующее упражнение плана
+# Ожидается: 404 Not Found
+GET {{host}}/api/plan-workouts/999999
+Cookie: {{cookie}}
+
+
+### 45. Проверить несуществующий результат
+# Ожидается: 404 Not Found
+GET {{host}}/api/workout-results/999999
+Cookie: {{cookie}}
+
+
+
