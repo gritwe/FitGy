@@ -1,5 +1,5 @@
-﻿
-using System.Text.Json;
+
+
 using FitGy.Data;
 using FitGy.Models;
 using Microsoft.EntityFrameworkCore;
@@ -40,6 +40,7 @@ public class RecipeNutritionService
         decimal carbohydrates = 0;
 
         int calculatedIngredients = 0;
+        bool isApproximate = false;
         var missingIngredients = new List<MissingIngredient>();
 
         foreach (var ingredient in recept.Ingredients.OrderBy(i => i.SortOrder))
@@ -54,9 +55,10 @@ public class RecipeNutritionService
                 continue;
             }
 
-            var grams = await _weightService.GetWeightInGramsAsync(
+            var grams = await _weightService.GetWeightRangeInGramsAsync(
                 ingredient.ProductFoodId.Value,
                 ingredient.Quantity,
+                ingredient.QuantityMax,
                 ingredient.Unit,
                 cancellationToken);
 
@@ -69,7 +71,8 @@ public class RecipeNutritionService
                 continue;
             }
 
-            var factor = grams.Value / 100m;
+            isApproximate |= grams.IsApproximate || grams.MinGrams != grams.MaxGrams;
+            var factor = grams.AverageGrams / 100m;
             var product = ingredient.ProductFood;
 
             calories += product.Calories * factor;
@@ -88,40 +91,11 @@ public class RecipeNutritionService
                 ? "Complete"
                 : "Partial";
 
-        var calculation = await _context.RecipeNutritionCalculations
-            .FirstOrDefaultAsync(
-                x => x.ReceptId == receptId,
-                cancellationToken);
 
-        if (calculation == null)
-        {
-            calculation = new RecipeNutritionCalculation
-            {
-                ReceptId = receptId
-            };
-
-            _context.RecipeNutritionCalculations.Add(calculation);
-        }
-
-        calculation.Calories = Math.Round(calories, 4);
-        calculation.Proteins = Math.Round(proteins, 4);
-        calculation.Fats = Math.Round(fats, 4);
-        calculation.Carbohydrates = Math.Round(carbohydrates, 4);
-        calculation.TotalIngredients = totalIngredients;
-        calculation.CalculatedIngredients = calculatedIngredients;
-        calculation.Status = status;
-        calculation.MissingIngredientsJson =
-            missingIngredients.Count == 0
-                ? null
-                : JsonSerializer.Serialize(missingIngredients);
-        calculation.CalculatedAtUtc = DateTime.UtcNow;
-        calculation.IsStale = false;
-
-        await _context.SaveChangesAsync(cancellationToken);
 
         NutritionValues? perServing = null;
 
-        if (recept.Servings is > 0 && status != "Unavailable")
+        if (recept.Servings is > 0 && status == "Complete")
         {
             var servings = recept.Servings.Value;
 
@@ -137,10 +111,10 @@ public class RecipeNutritionService
             recept.Servings,
             status,
             new NutritionValues(
-                calculation.Calories,
-                calculation.Proteins,
-                calculation.Fats,
-                calculation.Carbohydrates),
+                Math.Round(calories, 4),
+                Math.Round(proteins, 4),
+                Math.Round(fats, 4),
+                Math.Round(carbohydrates, 4)),
             perServing,
             new NutritionValues(
                 recept.Calories,
@@ -149,7 +123,8 @@ public class RecipeNutritionService
                 recept.Carbohydrates),
             totalIngredients,
             calculatedIngredients,
-            missingIngredients);
+            missingIngredients,
+            isApproximate);
     }
 }
 
@@ -173,4 +148,5 @@ public record RecipeNutritionResult(
     NutritionValues ImportedNutrition,
     int TotalIngredients,
     int CalculatedIngredients,
-    List<MissingIngredient> MissingIngredients);
+    List<MissingIngredient> MissingIngredients,
+    bool IsApproximate);
