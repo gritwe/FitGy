@@ -260,11 +260,7 @@ function renderDay() {
         for (const item of meal.dishes) {
             const dish = document.createElement('div');
             dish.className = 'dish';
-            dish.innerHTML = `<h3>${esc(item.name)}</h3><p class="macro">${macro(item.nutrition)}</p><small>${item.portions == null ? '' : fmt(item.portions) + ' порц. · '}${item.grams == null ? '' : fmt(item.grams) + ' г'}</small><details><summary>Рецепт и ингредиенты</summary><p>${esc(item.cookingMethod)}</p><ul>${(item.ingredients ?? []).map(i => `<li>${esc(i.name)} · ${fmt(i.grams)} г <button type="button" data-product="${i.productId}" class="secondary">Подробнее</button></li>`).join('')}</ul></details>`;
-            for (const info of dish.querySelectorAll('[data-product]')) info.onclick = () => run(async () => {
-                const product = await api('/api/product-foods/' + info.dataset.product);
-                showDialog(`<h2>${esc(product.name)}</h2><p>${esc(product.category)}</p><p>На 100 г · ${macro(product)}</p>`);
-            }, info);
+            dish.innerHTML = `<h3>${esc(item.name)}</h3><p class="macro">${macro(item.nutrition)}</p><small>${item.portions == null ? '' : fmt(item.portions) + ' порц. · '}${item.grams == null ? '' : fmt(item.grams) + ' г'}</small><details><summary>Рецепт и ингредиенты</summary><p>${esc(item.cookingMethod)}</p><ul>${(item.ingredients ?? []).map(i => `<li>${esc(i.name)} · ${fmt(i.grams)} г · ${i.nutrition ? 'Б ' + fmt(i.nutrition.proteins) + ' · Ж ' + fmt(i.nutrition.fats) + ' · У ' + fmt(i.nutrition.carbohydrates) + ' г' : 'БЖУ не определено'}</li>`).join('')}</ul></details>`;
             const actions = document.createElement('div');
             actions.className = 'actions';
             actions.append(button('Заменить', () => recipeDialog(meal, item)),

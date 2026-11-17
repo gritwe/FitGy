@@ -41,7 +41,9 @@ public record MealPlanDaysResponse(
         var ingredients = item.PlannedIngredientsJson == null ? null :
             JsonSerializer.Deserialize<PlanningIngredient[]>(item.PlannedIngredientsJson)!
                 .Select(ingredient => new MealPlanIngredientResponse(
-                    ingredient.ProductId, ingredient.Name, ingredient.GramsPerPortion * item.Quantity))
+                    ingredient.ProductId, ingredient.Name, ingredient.GramsPerPortion * item.Quantity,
+                    ingredient.NutritionPer100Grams == null ? null :
+                        MealPlanBuilder.Scale(ingredient.NutritionPer100Grams, ingredient.GramsPerPortion * item.Quantity / 100)))
                 .ToArray();
         var isRecipe = item.ReceptId != null;
         return new MealPlanDishResponse(item.Id, item.ReceptId, item.ProductFoodId,
@@ -76,4 +78,4 @@ public record MealPlanDishResponse(int Id, int? RecipeId, int? ProductId, string
     decimal? Portions, decimal? Grams, NutritionValues? Nutrition, string? CookingMethod,
     IReadOnlyList<MealPlanIngredientResponse>? Ingredients);
 
-public record MealPlanIngredientResponse(int ProductId, string Name, decimal Grams);
+public record MealPlanIngredientResponse(int ProductId, string Name, decimal Grams, NutritionValues? Nutrition = null);

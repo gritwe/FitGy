@@ -1,4 +1,4 @@
-﻿using FitGy.Data;
+using FitGy.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace FitGy.Services;
@@ -6,6 +6,7 @@ namespace FitGy.Services;
 public class IngredientWeightService
 {
     private readonly FitGyDbContext _context;
+    private Dictionary<(int ProductId, string Unit), FitGy.Models.ProductUnitConversion>? _conversions;
 
     public IngredientWeightService(FitGyDbContext context)
     {
@@ -69,12 +70,9 @@ public class IngredientWeightService
         }
         else
         {
-            var conversion = await _context.ProductUnitConversions
-                .AsNoTracking()
-                .FirstOrDefaultAsync(
-                    x => x.ProductFoodId == productFoodId &&
-                         x.Unit == normalizedUnit,
-                    cancellationToken);
+            _conversions ??= (await _context.ProductUnitConversions.AsNoTracking().ToListAsync(cancellationToken))
+                .ToDictionary(x => (x.ProductFoodId, x.Unit));
+            var conversion = _conversions.GetValueOrDefault((productFoodId, normalizedUnit));
 
             if (conversion == null ||
                 conversion.GramsPerUnit <= 0)

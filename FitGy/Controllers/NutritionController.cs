@@ -59,7 +59,9 @@ public class NutritionController(FitGyDbContext context, RecipePlanningService p
 
             var ingredients = request.Ingredients.GroupBy(i => i.ProductId)
                 .Select(group => new PlanningIngredient(group.Key, products[group.Key].Name,
-                    group.Sum(i => i.GramsPerPortion))).ToArray();
+                    group.Sum(i => i.GramsPerPortion),
+                    new NutritionValues(products[group.Key].Calories, products[group.Key].Proteins,
+                        products[group.Key].Fats, products[group.Key].Carbohydrates))).ToArray();
             var values = ingredients.Select(i =>
             {
                 var product = products[i.ProductId];
