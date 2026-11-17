@@ -7,9 +7,18 @@ using System.Text.Json;
 
 namespace FitGy.Services;
 
+public record PlanningIngredient(int ProductId, string Name, decimal GramsPerPortion);
+
 public record PlanningRecipe(
     int RecipeId, string Name, string[] MealTypes, decimal PortionGrams,
-    NutritionValues NutritionPerPortion, string Evidence);
+    NutritionValues NutritionPerPortion, string Evidence)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<PlanningIngredient> Ingredients { get; init; } = [];
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string CookingMethod { get; init; } = string.Empty;
+}
 
 public class RecipePlanningService(FitGyDbContext context, RecipeNutritionService nutrition)
 {
@@ -54,7 +63,15 @@ public class RecipePlanningService(FitGyDbContext context, RecipeNutritionServic
                 continue;
 
             candidates.Add(new PlanningRecipe(review.ReceptId, review.Recept.Name, review.MealTypes,
-                review.CookedYieldGrams / result.Servings!.Value, result.CalculatedPerServing!, review.Evidence));
+                review.CookedYieldGrams / result.Servings!.Value, result.CalculatedPerServing!, review.Evidence)
+            {
+                CookingMethod = review.Recept.CookingMethod,
+                Ingredients = review.Recept.Ingredients.OrderBy(ingredient => ingredient.SortOrder)
+                    .ThenBy(ingredient => ingredient.Id)
+                    .Select((ingredient, index) => new PlanningIngredient(ingredient.ProductFoodId!.Value,
+                        ingredient.ProductFood!.Name, result.IngredientWeightsInOrder[index] / result.Servings!.Value))
+                    .ToArray()
+            });
         }
 
         return candidates;

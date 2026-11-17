@@ -116,11 +116,35 @@ namespace FitGy.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal?>("CaloriesPerPortion")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("CarbohydratesPerPortion")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("FatsPerPortion")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("GramsPerPortion")
+                        .HasColumnType("numeric");
+
                     b.Property<int>("MealId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("PlannedCookingMethod")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PlannedIngredientsJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PlannedRecipeName")
+                        .HasColumnType("text");
+
                     b.Property<int?>("ProductFoodId")
                         .HasColumnType("integer");
+
+                    b.Property<decimal?>("ProteinsPerPortion")
+                        .HasColumnType("numeric");
 
                     b.Property<decimal>("Quantity")
                         .HasColumnType("numeric");

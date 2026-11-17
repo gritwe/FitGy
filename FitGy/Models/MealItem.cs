@@ -1,4 +1,4 @@
-﻿
+
 namespace FitGy.Models;
 
 public class MealItem
@@ -8,6 +8,15 @@ public class MealItem
     // Количество продукта в граммах
     // или количество порций рецепта
     public decimal Quantity { get; set; }
+
+    public string? PlannedRecipeName { get; set; }
+    public string? PlannedCookingMethod { get; set; }
+    public string? PlannedIngredientsJson { get; set; }
+    public decimal? GramsPerPortion { get; set; }
+    public decimal? CaloriesPerPortion { get; set; }
+    public decimal? ProteinsPerPortion { get; set; }
+    public decimal? FatsPerPortion { get; set; }
+    public decimal? CarbohydratesPerPortion { get; set; }
 
     public int MealId { get; set; }
     public Meal Meal { get; set; } = null!;
