@@ -182,7 +182,8 @@ async function loadPlan(id) {
     state.day = Math.min(state.day, state.plan.days.length - 1);
     days.value = state.day;
     $('#plan-content').hidden = false;
-    $('#target').textContent = 'Дневная цель · ' + macro(state.plan.dailyTarget);
+    $('#target').textContent = 'Дневная цель · ' + macro(state.plan.dailyTarget) +
+        ((state.plan.balanceWarnings ?? []).length ? ' · ' + state.plan.balanceWarnings.join(' ') : '');
     renderDay();
     const [shopping, statistics] = await Promise.all([
         api(`/api/nutrition/plans/${id}/shopping-list`),

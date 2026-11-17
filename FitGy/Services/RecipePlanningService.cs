@@ -20,6 +20,7 @@ public record PlanningRecipe(
     public string CookingMethod { get; init; } = string.Empty;
 
     public string MealRole { get; init; } = "main";
+    public string Kind { get; init; } = "generic";
     public int? ProductId { get; init; }
 }
 
@@ -68,6 +69,8 @@ public class RecipePlanningService(FitGyDbContext context, RecipeNutritionServic
             candidates.Add(new PlanningRecipe(review.ReceptId, review.Recept.Name, review.MealTypes,
                 review.CookedYieldGrams / result.Servings!.Value, result.CalculatedPerServing!, review.Evidence)
             {
+                Kind = DishClassification.Kind(review.Recept.Name, review.Recept.SourceCategory),
+                MealRole = DishClassification.Role(DishClassification.Kind(review.Recept.Name, review.Recept.SourceCategory)),
                 CookingMethod = review.Recept.CookingMethod,
                 Ingredients = review.Recept.Ingredients.OrderBy(ingredient => ingredient.SortOrder)
                     .ThenBy(ingredient => ingredient.Id)
@@ -103,7 +106,7 @@ public class RecipePlanningService(FitGyDbContext context, RecipeNutritionServic
                 candidates.Add(new PlanningRecipe(-tea.Id, tea.Name, ["breakfast", "lunch", "dinner", "snack"],
                     250, MealPlanBuilder.Scale(values, 2.5m), "Карточка готового напитка на 100 г")
                 {
-                    MealRole = "drink", ProductId = tea.Id,
+                    MealRole = "drink", Kind = "drink", ProductId = tea.Id,
                     CookingMethod = "Заварите чай без сахара и молока. Количество указано для готового напитка.",
                     Ingredients = [new PlanningIngredient(tea.Id, tea.Name, 250, values)]
                 });

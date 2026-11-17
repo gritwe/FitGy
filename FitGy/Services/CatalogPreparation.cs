@@ -4,20 +4,8 @@ namespace FitGy.Services;
 
 public static class CatalogPreparation
 {
-    public static string[] MealTypes(Recept recipe)
-    {
-        var name = recipe.Name.ToLowerInvariant();
-        if (new[] { "каша", "омлет", "сырник", "запеканка", "мюсли", "гранола", "блин", "олад" }.Any(name.Contains))
-            return ["breakfast", "snack"];
-        return recipe.SourceCategory switch
-        {
-            "soups" or "garnish" or "salads" => ["lunch", "dinner"],
-            "sandwiches" => ["breakfast", "snack"],
-            "drinks" => ["breakfast", "lunch", "dinner", "snack"],
-            "desserts" or "cakes" or "snacks" => ["snack"],
-            _ => []
-        };
-    }
+    public static string[] MealTypes(Recept recipe) =>
+        DishClassification.MealTypes(DishClassification.Kind(recipe.Name, recipe.SourceCategory));
 
     public static PlanningRecipe? Prepare(Recept recipe, RecipeNutritionResult result, NutritionSettings settings)
     {
@@ -42,13 +30,8 @@ public static class CatalogPreparation
         return new PlanningRecipe(recipe.Id, recipe.Name, types, portionGrams,
             MealPlanBuilder.Scale(result.CalculatedTotal, factor), evidence)
         {
-            MealRole = recipe.SourceCategory switch
-            {
-                "drinks" => "drink",
-                "salads" => "side",
-                "desserts" or "cakes" or "snacks" => types.Contains("breakfast") ? "main" : "side",
-                _ => "main"
-            },
+            Kind = DishClassification.Kind(recipe.Name, recipe.SourceCategory),
+            MealRole = DishClassification.Role(DishClassification.Kind(recipe.Name, recipe.SourceCategory)),
             CookingMethod = evidence + "\n\n" + recipe.CookingMethod,
             Ingredients = ingredients.Select((ingredient, index) => new PlanningIngredient(
                 ingredient.ProductFoodId!.Value, ingredient.ProductFood!.Name,
