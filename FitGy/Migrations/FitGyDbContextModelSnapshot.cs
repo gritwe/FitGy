@@ -61,23 +61,74 @@ namespace FitGy.Migrations
 
                     b.Property<string>("DifficultyLevel")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
 
                     b.Property<string>("ExecutionTechnique")
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool>("IsBodyweight")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LoadType")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("MovementType")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Name");
+
                     b.ToTable("Exercises");
+                });
+
+            modelBuilder.Entity("FitGy.Models.ExerciseEquipment", b =>
+                {
+                    b.Property<int>("ExerciseId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("EquipmentId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ExerciseId", "EquipmentId");
+
+                    b.HasIndex("EquipmentId");
+
+                    b.ToTable("ExerciseEquipments");
+                });
+
+            modelBuilder.Entity("FitGy.Models.ExerciseMuscle", b =>
+                {
+                    b.Property<int>("ExerciseId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MuscleId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("ExerciseId", "MuscleId");
+
+                    b.HasIndex("MuscleId", "IsPrimary");
+
+                    b.ToTable("ExerciseMuscles");
                 });
 
             modelBuilder.Entity("FitGy.Models.Meal", b =>
@@ -172,7 +223,7 @@ namespace FitGy.Migrations
 
                     b.ToTable("MealItems", t =>
                         {
-                            t.HasCheckConstraint("CK_MealItems_ExactlyOneSource", "(\"ProductFoodId\" IS NOT NULL AND \"ReceptId\" IS NULL)\r\nOR\r\n(\"ProductFoodId\" IS NULL AND \"ReceptId\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_MealItems_ExactlyOneSource", "(\"ProductFoodId\" IS NOT NULL AND \"ReceptId\" IS NULL)\nOR\n(\"ProductFoodId\" IS NULL AND \"ReceptId\" IS NOT NULL)");
                         });
                 });
 
@@ -920,7 +971,7 @@ namespace FitGy.Migrations
 
                     b.ToTable("WorkoutSessions", t =>
                         {
-                            t.HasCheckConstraint("CK_WorkoutSessions_Status", "(\"Status\" = 'InProgress' AND \"CompletedAtUtc\" IS NULL)\r\nOR\r\n(\"Status\" = 'Completed' AND \"CompletedAtUtc\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_WorkoutSessions_Status", "(\"Status\" = 'InProgress' AND \"CompletedAtUtc\" IS NULL)\nOR\n(\"Status\" = 'Completed' AND \"CompletedAtUtc\" IS NOT NULL)");
                         });
                 });
 
@@ -1098,6 +1149,44 @@ namespace FitGy.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("FitGy.Models.ExerciseEquipment", b =>
+                {
+                    b.HasOne("FitGy.Models.Equipment", "Equipment")
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FitGy.Models.Exercise", "Exercise")
+                        .WithMany("ExerciseEquipments")
+                        .HasForeignKey("ExerciseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Equipment");
+
+                    b.Navigation("Exercise");
+                });
+
+            modelBuilder.Entity("FitGy.Models.ExerciseMuscle", b =>
+                {
+                    b.HasOne("FitGy.Models.Exercise", "Exercise")
+                        .WithMany("ExerciseMuscles")
+                        .HasForeignKey("ExerciseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FitGy.Models.Muscle", "Muscle")
+                        .WithMany()
+                        .HasForeignKey("MuscleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Exercise");
+
+                    b.Navigation("Muscle");
                 });
 
             modelBuilder.Entity("FitGy.Models.Meal", b =>
@@ -1368,6 +1457,13 @@ namespace FitGy.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("FitGy.Models.Exercise", b =>
+                {
+                    b.Navigation("ExerciseEquipments");
+
+                    b.Navigation("ExerciseMuscles");
                 });
 
             modelBuilder.Entity("FitGy.Models.Recept", b =>

@@ -14,6 +14,8 @@ public class FitGyDbContext : IdentityDbContext<User>
 
     public DbSet<RecipeIngredient> RecipeIngredients => Set<RecipeIngredient>();
     public DbSet<Exercise> Exercises => Set<Exercise>();
+    public DbSet<ExerciseMuscle> ExerciseMuscles => Set<ExerciseMuscle>();
+    public DbSet<ExerciseEquipment> ExerciseEquipments => Set<ExerciseEquipment>();
     public DbSet<MuscleGroup> MuscleGroups => Set<MuscleGroup>();
     public DbSet<Muscle> Muscles => Set<Muscle>();
     public DbSet<Equipment> Equipments => Set<Equipment>();
@@ -340,6 +342,36 @@ public class FitGyDbContext : IdentityDbContext<User>
             .WithMany()
             .HasForeignKey(r => r.ExerciseId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Exercise>(entity =>
+        {
+            entity.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.DifficultyLevel).HasMaxLength(60);
+            entity.Property(x => x.Status).HasMaxLength(60);
+            entity.Property(x => x.MovementType).HasMaxLength(60);
+            entity.Property(x => x.LoadType).HasMaxLength(60);
+            entity.HasIndex(x => x.Name);
+        });
+
+        modelBuilder.Entity<ExerciseMuscle>(entity =>
+        {
+            entity.HasKey(x => new { x.ExerciseId, x.MuscleId });
+            entity.HasOne(x => x.Exercise).WithMany(x => x.ExerciseMuscles)
+                .HasForeignKey(x => x.ExerciseId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.Muscle).WithMany()
+                .HasForeignKey(x => x.MuscleId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(x => new { x.MuscleId, x.IsPrimary });
+        });
+
+        modelBuilder.Entity<ExerciseEquipment>(entity =>
+        {
+            entity.HasKey(x => new { x.ExerciseId, x.EquipmentId });
+            entity.HasOne(x => x.Exercise).WithMany(x => x.ExerciseEquipments)
+                .HasForeignKey(x => x.ExerciseId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.Equipment).WithMany()
+                .HasForeignKey(x => x.EquipmentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(x => x.EquipmentId);
+        });
 
         modelBuilder.Entity<Equipment>()
             .ToTable("Equipment");
