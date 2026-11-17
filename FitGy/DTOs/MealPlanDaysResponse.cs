@@ -8,6 +8,26 @@ public record MealPlanDaysResponse(
     int Id, string Goal, DateOnly StartDate, DateOnly EndDate,
     string Status, NutritionValues DailyTarget, IReadOnlyList<MealPlanDayResponse> Days)
 {
+    public IReadOnlyList<string> BalanceWarnings
+    {
+        get
+        {
+            var incomplete = Days.Where(day => day.Nutrition == null).Select(day => day.DayNumber).ToArray();
+            var outside = Days.Where(day => day.Nutrition != null && DailyTarget.Calories > 0 &&
+                (Math.Abs(day.Nutrition.Calories - DailyTarget.Calories) / DailyTarget.Calories > 0.15m ||
+                 DailyTarget.Proteins > 0 && Math.Abs(day.Nutrition.Proteins - DailyTarget.Proteins) / DailyTarget.Proteins > 0.25m ||
+                 DailyTarget.Fats > 0 && Math.Abs(day.Nutrition.Fats - DailyTarget.Fats) / DailyTarget.Fats > 0.25m ||
+                 DailyTarget.Carbohydrates > 0 && Math.Abs(day.Nutrition.Carbohydrates - DailyTarget.Carbohydrates) / DailyTarget.Carbohydrates > 0.25m))
+                .Select(day => day.DayNumber).ToArray();
+            var warnings = new List<string>();
+            if (incomplete.Length > 0)
+                warnings.Add("Не определено КБЖУ для дней: " + string.Join(", ", incomplete));
+            if (outside.Length > 0)
+                warnings.Add("Доступные блюда не позволили приблизить КБЖУ к цели для дней: " + string.Join(", ", outside));
+            return warnings;
+        }
+    }
+
     public static MealPlanDaysResponse From(MealPlan plan, IEnumerable<Meal> meals, IEnumerable<MealItem> items)
     {
         var byMeal = items.ToLookup(item => item.MealId);
