@@ -819,10 +819,16 @@ namespace FitGy.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<int>("WorkoutsPerWeek")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("WorkoutPrograms");
                 });
@@ -1153,6 +1159,17 @@ namespace FitGy.Migrations
                         .IsRequired();
 
                     b.Navigation("WorkoutProgram");
+                });
+
+            modelBuilder.Entity("FitGy.Models.WorkoutProgram", b =>
+                {
+                    b.HasOne("FitGy.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("FitGy.Models.WorkoutResult", b =>

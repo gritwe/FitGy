@@ -1,5 +1,7 @@
-
 @FitGy_HostAddress = https://localhost:7011
+@testPassword = TestPassword123!
+@csrfToken = CfDJ8LaPkn5C8pZGtaG1HCzJXbyCRUVaGd_QleOibDW3MZMrmUpBpa6ihzwtA730XyLAFNjnDulvf02_Cv8Q035Bw4s43ztOOA5H1u0XiKoFXwGY0oMdwYw3aDqcoXuBP-hEf1Y-Qg6L5frihK-ad2FYaZ8
+@csrfCookie = CfDJ8LaPkn5C8pZGtaG1HCzJXbxTHIuJxdTCEKGKfqJD3OyEd53ezzX40ptCKE1gU8g2QTTDCGZxohbS__zAaOIazwCV8ObcQvvFfvQ8rt4i-olU5eOGJdAXiPv90XLS8SmXpGJgAu7m5jxr-jWaC-9Dc48
 
 ### Регистрация пользователя FitGy
 POST {{FitGy_HostAddress}}/api/auth/register
@@ -1186,7 +1188,6 @@ GET {{FitGy_HostAddress}}/api/calories/calculate
 Accept: application/json
 
 
-@FitGy_HostAddress = https://localhost:7011
 
 ### Регистрация пользователя FitGy
 POST {{FitGy_HostAddress}}/api/auth/register
@@ -2540,3 +2541,19 @@ Accept: application/json
 ###
 GET {{FitGy_HostAddress}}/api/recepts/3748/nutrition
 Accept: application/json
+
+
+
+
+
+
+### Авторизация testuser1
+POST {{FitGy_HostAddress}}/api/auth/login
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+Cookie: FitGy.Csrf={{csrfCookie}}
+
+{
+  "login": "testuser1",
+  "password": "{{testPassword}}"
+}

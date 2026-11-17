@@ -1,0 +1,85 @@
+@host = https://localhost:7011
+
+### 1. Авторизация testuser1
+# @name signIn
+POST {{host}}/api/auth/login
+Content-Type: application/json
+X-CSRF-TOKEN: CfDJ8LaPkn5C8pZGtaG1HCzJXbyHGSTUjV6_BT0de34j23SgEFOA4-iZnGlD-AXX1j20ZFSwGtjSy-q9U_MFc0tYyhnxvG-ber_XqCAKzEfgkHgZ2qxSY1rSyPTbYdmG_VizT768KY_8Lvc00pl1HOXRUFo
+Cookie: FitGy.Csrf=CfDJ8LaPkn5C8pZGtaG1HCzJXbyJq5zV3bCvCAIZJ3Z1umcsOEHHSAx0H1G0h3wLttum3zOjFWyendSpY0989kcxS2KWOfUL9jzoefCco6-9f-tUhozRoU3gChDS1ae45bl5dbn8a8ivxyhsVrdnT2k2sBk
+
+{
+  "login": "testuser1",
+  "password": "TestPassword123!"
+}
+
+
+### 1. Авторизация testuser1
+# @name signIn
+POST {{host}}/api/auth/login
+Content-Type: application/json
+X-CSRF-TOKEN: CfDJ8LaPkn5C8pZGtaG1HCzJXbyHGSTUjV6_BT0de34j23SgEFOA4-iZnGlD-AXX1j20ZFSwGtjSy-q9U_MFc0tYyhnxvG-ber_XqCAKzEfgkHgZ2qxSY1rSyPTbYdmG_VizT768KY_8Lvc00pl1HOXRUFo
+Cookie: FitGy.Csrf=CfDJ8LaPkn5C8pZGtaG1HCzJXbyJq5zV3bCvCAIZJ3Z1umcsOEHHSAx0H1G0h3wLttum3zOjFWyendSpY0989kcxS2KWOfUL9jzoefCco6-9f-tUhozRoU3gChDS1ae45bl5dbn8a8ivxyhsVrdnT2k2sBk
+
+{
+  "login": "fitgy_admin",
+  "password": "TestAdmin123!"
+}
+
+### Проверить текущего пользователя
+GET {{host}}/api/auth/me
+
+### Получить все тренировочные программы
+GET {{host}}/api/workout-programs
+
+### Получить программу по ID
+GET {{host}}/api/workout-programs/1
+
+### Получить все тренировки
+GET {{host}}/api/workouts
+
+### Получить тренировку по ID
+GET {{host}}/api/workouts/1
+
+
+
+### Выйти из testuser1
+POST {{host}}/api/auth/logout
+X-CSRF-TOKEN: CfDJ8LaPkn5C8pZGtaG1HCzJXbxn0hM2x4hb99JjSOKwgOVON6Ic89-NICBU69qAbYiFXDNnOCYJyNMnqjrrQ6HpM3M6On8W5DMBFVgMAJj-KkO3MHqNw8n5m0N0ZqECAEXNAUgI_rYjNaHdGZRb5eCyhDw5rQ-ZfYfZgmdwTyGnutFO16ZWq6T2t7p5hn0acJwIvQ
+Cookie: FitGy.Csrf=ЗНАЧЕНИЕ_ИЗ_SET_COOKIE; .AspNetCore.Identity.Application=COOKIE_TESTUSER1
+
+### Получить все результаты тренировок
+GET {{host}}/api/workout-results
+
+### Получить результат тренировки №1
+GET {{host}}/api/workout-results/1
+
+### Проверить несуществующий результат
+GET {{host}}/api/workout-results/999999
+
+
+
+
+
+### Проверить доступ к чужой программе
+GET {{host}}/api/workout-programs/1
+
+### Проверить доступ к чужой тренировке
+GET {{host}}/api/workouts/1
+
+### Проверить доступ к чужому результату
+GET {{host}}/api/workout-results/1
+
+
+### Проверить текущего пользователя
+GET {{host}}/api/auth/me
+
+
+
+### Проверить список чужих программ
+GET {{host}}/api/workout-programs
+
+### Проверить список чужих тренировок
+GET {{host}}/api/workouts
+
+### Проверить список чужих результатов
+GET {{host}}/api/workout-results

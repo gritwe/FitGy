@@ -164,6 +164,21 @@ public class FitGyDbContext : IdentityDbContext<User>
             .HasForeignKey(p => p.UserId)
             .OnDelete(DeleteBehavior.Restrict);
 
+
+        modelBuilder.Entity<WorkoutProgram>(entity =>
+        {
+            entity.HasOne(p => p.User)
+                .WithMany()
+                .HasForeignKey(p => p.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(p => p.UserId);
+
+            entity.Property(p => p.UserId)
+                .IsRequired();
+        });
+
+
         modelBuilder.Entity<Muscle>()
             .HasOne(m => m.MuscleGroup)
             .WithMany()

@@ -1,35 +1,31 @@
 ﻿
 using FitGy.Data;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using FitGy.Models;
 using Microsoft.AspNetCore.Authorization;
-
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace FitGy.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/workouts")]
 public class WorkoutsController : ControllerBase
 {
     private readonly FitGyDbContext _context;
+    private readonly UserManager<User> _userManager;
 
-    public WorkoutsController(FitGyDbContext context)
+    public WorkoutsController(
+        FitGyDbContext context,
+        UserManager<User> userManager)
     {
         _context = context;
+        _userManager = userManager;
     }
 
-    [HttpGet]
-    public async Task<IActionResult> GetWorkouts()
-    {
-        var workouts = await _context.Workouts
-            .AsNoTracking()
-            .OrderBy(w => w.Date)
-            .ToListAsync();
-
-        return Ok(workouts);
-    }
-
+    private string? CurrentUserId =>
+        _userManager.GetUserId(User);
 
     public record CreateWorkoutRequest(
         DateOnly Date,
@@ -39,58 +35,126 @@ public class WorkoutsController : ControllerBase
         int WorkoutProgramId
     );
 
+    public record WorkoutResponse(
+        int Id,
+        DateOnly Date,
+        int DurationMinutes,
+        int SequenceNumber,
+        string Status,
+        int WorkoutProgramId
+    );
 
+    private static WorkoutResponse ToResponse(Workout workout)
+    {
+        return new WorkoutResponse(
+            workout.Id,
+            workout.Date,
+            workout.DurationMinutes,
+            workout.SequenceNumber,
+            workout.Status,
+            workout.WorkoutProgramId
+        );
+    }
+
+    private static string? ValidateRequest(
+        CreateWorkoutRequest request)
+    {
+        if (request.Date == default)
+            return "Укажите корректную дату тренировки";
+
+        if (request.DurationMinutes <= 0)
+            return "Продолжительность тренировки должна быть больше нуля";
+
+        if (request.SequenceNumber <= 0)
+            return "Порядковый номер тренировки должен быть больше нуля";
+
+        if (string.IsNullOrWhiteSpace(request.Status))
+            return "Статус тренировки обязателен";
+
+        return null;
+    }
+
+    // GET: api/workouts
+    [HttpGet]
+    public async Task<IActionResult> GetWorkouts()
+    {
+        var userId = CurrentUserId;
+
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        var workouts = await _context.Workouts
+            .AsNoTracking()
+            .Where(w => _context.WorkoutPrograms.Any(p =>
+                p.Id == w.WorkoutProgramId &&
+                p.UserId == userId))
+            .OrderBy(w => w.Date)
+            .Select(w => new WorkoutResponse(
+                w.Id,
+                w.Date,
+                w.DurationMinutes,
+                w.SequenceNumber,
+                w.Status,
+                w.WorkoutProgramId))
+            .ToListAsync();
+
+        return Ok(workouts);
+    }
+
+    // GET: api/workouts/{id}
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetWorkoutById(int id)
     {
+        var userId = CurrentUserId;
+
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
         var workout = await _context.Workouts
             .AsNoTracking()
-            .FirstOrDefaultAsync(w => w.Id == id);
+            .Where(w =>
+                w.Id == id &&
+                _context.WorkoutPrograms.Any(p =>
+                    p.Id == w.WorkoutProgramId &&
+                    p.UserId == userId))
+            .Select(w => new WorkoutResponse(
+                w.Id,
+                w.Date,
+                w.DurationMinutes,
+                w.SequenceNumber,
+                w.Status,
+                w.WorkoutProgramId))
+            .FirstOrDefaultAsync();
 
         if (workout == null)
-        {
-            return NotFound("Тренировка не найдена.");
-        }
+            return NotFound("Тренировка не найдена");
 
         return Ok(workout);
     }
 
-
+    // POST: api/workouts
     [HttpPost]
-    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> CreateWorkout(
         [FromBody] CreateWorkoutRequest request)
     {
-        if (request.Date == default)
-        {
-            return BadRequest("Укажите корректную дату тренировки");
-        }
+        var userId = CurrentUserId;
 
-        if (request.DurationMinutes <= 0)
-        {
-            return BadRequest(
-                "Продолжительность тренировки должна быть больше нуля");
-        }
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
 
-        if (request.SequenceNumber <= 0)
-        {
-            return BadRequest(
-                "Порядковый номер тренировки должен быть больше нуля");
-        }
+        var error = ValidateRequest(request);
 
-        if (string.IsNullOrWhiteSpace(request.Status))
-        {
-            return BadRequest("Статус тренировки обязателен");
-        }
+        if (error != null)
+            return BadRequest(error);
 
         var workoutProgram = await _context.WorkoutPrograms
             .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.Id == request.WorkoutProgramId);
+            .FirstOrDefaultAsync(p =>
+                p.Id == request.WorkoutProgramId &&
+                p.UserId == userId);
 
         if (workoutProgram == null)
-        {
-            return BadRequest("Указанная тренировочная программа не существует");
-        }
+            return NotFound("Тренировочная программа не найдена");
 
         if (request.Date < workoutProgram.StartDate ||
             request.Date > workoutProgram.EndDate)
@@ -109,61 +173,50 @@ public class WorkoutsController : ControllerBase
         };
 
         _context.Workouts.Add(workout);
-
         await _context.SaveChangesAsync();
 
         return CreatedAtAction(
             nameof(GetWorkoutById),
             new { id = workout.Id },
-            workout);
+            ToResponse(workout));
     }
 
-
-
+    // PUT: api/workouts/{id}
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> UpdateWorkout(
         int id,
         [FromBody] CreateWorkoutRequest request)
     {
-        if (request.Date == default)
-        {
-            return BadRequest("Укажите корректную дату тренировки");
-        }
+        var userId = CurrentUserId;
 
-        if (request.DurationMinutes <= 0)
-        {
-            return BadRequest(
-                "Продолжительность тренировки должна быть больше нуля");
-        }
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
 
-        if (request.SequenceNumber <= 0)
-        {
-            return BadRequest(
-                "Порядковый номер тренировки должен быть больше нуля");
-        }
+        var error = ValidateRequest(request);
 
-        if (string.IsNullOrWhiteSpace(request.Status))
-        {
-            return BadRequest("Статус тренировки обязателен");
-        }
+        if (error != null)
+            return BadRequest(error);
 
+        // Проверяем владельца существующей тренировки
         var workout = await _context.Workouts
-            .FirstOrDefaultAsync(w => w.Id == id);
+            .FirstOrDefaultAsync(w =>
+                w.Id == id &&
+                _context.WorkoutPrograms.Any(p =>
+                    p.Id == w.WorkoutProgramId &&
+                    p.UserId == userId));
 
         if (workout == null)
-        {
             return NotFound("Тренировка не найдена");
-        }
 
+        // Проверяем владельца целевой программы
         var workoutProgram = await _context.WorkoutPrograms
             .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.Id == request.WorkoutProgramId);
+            .FirstOrDefaultAsync(p =>
+                p.Id == request.WorkoutProgramId &&
+                p.UserId == userId);
 
         if (workoutProgram == null)
-        {
-            return BadRequest("Указанная тренировочная программа не существует");
-        }
+            return NotFound("Тренировочная программа не найдена");
 
         if (request.Date < workoutProgram.StartDate ||
             request.Date > workoutProgram.EndDate)
@@ -180,22 +233,27 @@ public class WorkoutsController : ControllerBase
 
         await _context.SaveChangesAsync();
 
-        return Ok(workout);
+        return Ok(ToResponse(workout));
     }
 
-
-
+    // DELETE: api/workouts/{id}
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DeleteWorkout(int id)
     {
+        var userId = CurrentUserId;
+
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
         var workout = await _context.Workouts
-            .FirstOrDefaultAsync(w => w.Id == id);
+            .FirstOrDefaultAsync(w =>
+                w.Id == id &&
+                _context.WorkoutPrograms.Any(p =>
+                    p.Id == w.WorkoutProgramId &&
+                    p.UserId == userId));
 
         if (workout == null)
-        {
             return NotFound("Тренировка не найдена");
-        }
 
         var hasPlannedExercises = await _context.PlanWorkouts
             .AnyAsync(p => p.WorkoutId == id);
@@ -205,7 +263,8 @@ public class WorkoutsController : ControllerBase
 
         if (hasPlannedExercises || hasResults)
         {
-            return Conflict("Нельзя удалить тренировку, содержащую упражнения или результаты");
+            return Conflict(
+                "Нельзя удалить тренировку, содержащую упражнения или результаты");
         }
 
         _context.Workouts.Remove(workout);
@@ -213,6 +272,4 @@ public class WorkoutsController : ControllerBase
 
         return NoContent();
     }
-
-
 }
