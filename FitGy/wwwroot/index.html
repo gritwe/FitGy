@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FitGy</title>
+<link rel="stylesheet" href="/css/nutrition-plan.css"><link rel="stylesheet" href="/css/api.css">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="module" src="/js/app.js"></script></head><body data-page="nutrition"><header class="header"><div class="container"><nav aria-label="Основная навигация"><ul class="nav-list">
+<li class="nav-logo"><a href="/"><img src="/img/logo/logo.png" alt="FitGy"></a></li>
+<li><ul class="nav-center"><li><a href="/">Питание</a></li><li><a href="/html/profile.html">Профиль</a></li><li><a href="/html/login.html">Аккаунт</a></li></ul></li>
+<li><button id="logout" class="secondary" hidden>Выйти</button></li></ul></nav></div></header>
+<div id="message" role="status" hidden></div><main class="container"><h1>Твой план питания</h1>
+<div class="grid"><section class="card"><h2>Создать план</h2><form id="generate">
+<div class="row"><label>Дата начала<input name="startDate" type="date" required></label><label>Дней<select name="durationDays"><option>7</option><option>14</option><option>28</option></select></label>
+<label>Приёмов в день<select name="mealsPerDay"><option>4</option><option>3</option></select></label></div>
+<p class="muted">Используются цель и ограничения из профиля.</p><button>Сгенерировать</button></form></section>
+<section class="card"><h2>Сохранённые планы</h2><label>Выберите план<select id="plans"><option value="">Выберите план</option></select></label><p id="target" class="macro"></p><label>День<select id="days"></select></label></section></div>
+<div id="plan-content" hidden><section class="card"><h2 id="day-title"></h2><p id="daily-total" class="macro"></p><div id="stats"></div></section>
+<div id="meals" class="grid"></div><section class="card"><div class="meal-header"><h2>Список покупок</h2><a id="download" class="button secondary">Скачать CSV</a></div><p id="shopping-warning" class="muted"></p><div id="shopping"></div></section></div>
+<section class="card"><h2>Что приготовить из продуктов дома</h2><p class="muted">Добавьте продукты. Количество можно оставить пустым.</p>
+<div id="pantry-picker"></div><div id="pantry-products"></div><form id="pantry-search"><div class="row"><label>Допускается недостающих ингредиентов<select name="maxMissing"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label><button>Подобрать блюда</button></div></form><div id="pantry-results"></div></section></main><dialog id="dialog"><div id="dialog-body"></div><div class="actions"><button id="dialog-close" type="button" class="secondary">Закрыть</button></div></dialog></body></html>
