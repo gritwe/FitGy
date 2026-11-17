@@ -33,6 +33,7 @@ public class FitGyDbContext : IdentityDbContext<User>
 
     public DbSet<RecipeNutritionCalculation> RecipeNutritionCalculations
         => Set<RecipeNutritionCalculation>();
+    public DbSet<RecipePlanningReview> RecipePlanningReviews => Set<RecipePlanningReview>();
     public DbSet<Recept> Recepts => Set<Recept>();
 
     public DbSet<NutritionSettings> NutritionSettings => Set<NutritionSettings>();
@@ -41,6 +42,16 @@ public class FitGyDbContext : IdentityDbContext<User>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<RecipePlanningReview>(entity =>
+        {
+            entity.HasKey(review => review.ReceptId);
+            entity.HasOne(review => review.Recept)
+                .WithOne()
+                .HasForeignKey<RecipePlanningReview>(review => review.ReceptId);
+            entity.ToTable(table => table.HasCheckConstraint(
+                "CK_RecipePlanningReviews_PositiveYield", "\"CookedYieldGrams\" > 0"));
+        });
 
         modelBuilder.Entity<NutritionSettings>(entity =>
         {

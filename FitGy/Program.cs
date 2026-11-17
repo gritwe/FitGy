@@ -5,7 +5,9 @@ using Microsoft.AspNetCore.Identity;
 using FitGy.Services;
 using System.Threading.RateLimiting;
 
-var builder = WebApplication.CreateBuilder(args);
+const string seedOption = "--seed-planning-recipes";
+var seedPlanning = args.Contains(seedOption, StringComparer.Ordinal);
+var builder = WebApplication.CreateBuilder(args.Where(arg => arg != seedOption).ToArray());
 
 builder.Services.Configure<AccountEmailOptions>(builder.Configuration.GetSection("AccountEmail"));
 builder.Services.AddScoped<AccountEmail>();
@@ -24,6 +26,8 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddScoped<CalorieCalculationService>();
 builder.Services.AddScoped<IngredientWeightService>();
 builder.Services.AddScoped<RecipeNutritionService>();
+builder.Services.AddScoped<RecipePlanningService>();
+builder.Services.AddScoped<StarterPlanningRecipes>();
 
 builder.Services.AddDbContext<FitGyDbContext>(options =>
     options.UseNpgsql(
@@ -64,6 +68,14 @@ builder.Services.AddAntiforgery(options =>
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+if (seedPlanning)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var count = await scope.ServiceProvider.GetRequiredService<StarterPlanningRecipes>().AddAsync();
+    Console.WriteLine($"Добавлено рецептов для планирования: {count}.");
+    return;
+}
 
 
 using (var scope = app.Services.CreateScope())

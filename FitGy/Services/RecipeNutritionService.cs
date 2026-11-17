@@ -31,8 +31,12 @@ public class RecipeNutritionService
                 r => r.Id == receptId,
                 cancellationToken);
 
-        if (recept == null)
-            return null;
+        return recept == null ? null : await CalculateAsync(recept, cancellationToken);
+    }
+
+    public async Task<RecipeNutritionResult> CalculateAsync(
+        Recept recept, CancellationToken cancellationToken = default)
+    {
 
         decimal calories = 0;
         decimal proteins = 0;
@@ -40,10 +44,11 @@ public class RecipeNutritionService
         decimal carbohydrates = 0;
 
         int calculatedIngredients = 0;
+        var ingredientWeights = new List<decimal>();
         bool isApproximate = false;
         var missingIngredients = new List<MissingIngredient>();
 
-        foreach (var ingredient in recept.Ingredients.OrderBy(i => i.SortOrder))
+        foreach (var ingredient in recept.Ingredients.OrderBy(i => i.SortOrder).ThenBy(i => i.Id))
         {
             if (ingredient.ProductFood == null ||
                 !ingredient.ProductFoodId.HasValue)
@@ -72,6 +77,7 @@ public class RecipeNutritionService
             }
 
             isApproximate |= grams.IsApproximate || grams.MinGrams != grams.MaxGrams;
+            ingredientWeights.Add(grams.AverageGrams);
             var factor = grams.AverageGrams / 100m;
             var product = ingredient.ProductFood;
 
@@ -124,7 +130,10 @@ public class RecipeNutritionService
             totalIngredients,
             calculatedIngredients,
             missingIngredients,
-            isApproximate);
+            isApproximate)
+        {
+            IngredientWeightsInOrder = ingredientWeights
+        };
     }
 }
 
@@ -149,4 +158,8 @@ public record RecipeNutritionResult(
     int TotalIngredients,
     int CalculatedIngredients,
     List<MissingIngredient> MissingIngredients,
-    bool IsApproximate);
+    bool IsApproximate)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<decimal> IngredientWeightsInOrder { get; init; } = [];
+}
