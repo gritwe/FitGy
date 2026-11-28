@@ -1,9 +1,10 @@
-
 using FitGy.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FitGy.Controllers;
 
@@ -11,7 +12,6 @@ namespace FitGy.Controllers;
 [Route("api/auth")]
 public class AuthController : ControllerBase
 {
-
 
     private readonly UserManager<User> _userManager;
     private readonly SignInManager<User> _signInManager;
@@ -26,8 +26,6 @@ public class AuthController : ControllerBase
         _signInManager = signInManager;
         _antiforgery = antiforgery;
     }
-
-
 
     public record RegisterRequest(
         string FullName,
@@ -59,8 +57,13 @@ public class AuthController : ControllerBase
             Email = request.Email
         };
 
-        var result = await _userManager.CreateAsync(
-            user, request.Password);
+        IdentityResult result;
+        try { result = await _userManager.CreateAsync(user, request.Password); }
+        catch (DbUpdateException error) when (error.InnerException is PostgresException
+            { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "EmailIndex" or "UserNameIndex" })
+        {
+            return Conflict("Логин или адрес электронной почты уже используется.");
+        }
 
         if (!result.Succeeded)
         {
@@ -85,7 +88,6 @@ public class AuthController : ControllerBase
             userId = user.Id
         });
     }
-
 
     public record LoginRequest(
         string Login,
@@ -120,9 +122,6 @@ public class AuthController : ControllerBase
         });
     }
 
-
-
-
     [HttpPost("logout")]
     [Authorize]
     public async Task<IActionResult> Logout()
@@ -135,7 +134,6 @@ public class AuthController : ControllerBase
         });
     }
 
-
     [HttpGet("me")]
     [Authorize]
     public IActionResult Me()
@@ -143,10 +141,10 @@ public class AuthController : ControllerBase
         return Ok(new
         {
             login = User.Identity?.Name,
-            isAuthenticated = User.Identity?.IsAuthenticated
+            isAuthenticated = User.Identity?.IsAuthenticated,
+            isAdmin = User.IsInRole("Admin")
         });
     }
-
 
     [HttpGet("csrf-token")]
     public IActionResult GetCsrfToken()
@@ -160,7 +158,5 @@ public class AuthController : ControllerBase
             csrfToken = tokens.RequestToken
         });
     }
-
-
 
 }

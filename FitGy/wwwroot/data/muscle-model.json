@@ -1,0 +1,842 @@
+[
+  {
+    "objectName": "Object_1",
+    "nameRu": "Костный скелет",
+    "nameLatin": "Skeleton",
+    "description": "Пассивная опорная структура организма",
+    "group": "other"
+  },
+  {
+    "objectName": "Object_2",
+    "nameRu": "Челюсть",
+    "nameLatin": "Mandibula",
+    "description": "Костная основа нижней части лица, место прикрепления жевательных мышц.",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_3",
+    "nameRu": "Височная мышца (пр.)",
+    "nameLatin": "Musculus temporalis",
+    "description": "Поднимает нижнюю челюсть (закрывает рот), участвует в боковых жевательных движениях.",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_4",
+    "nameRu": "Височная мышца (лев.)",
+    "nameLatin": "Musculus temporalis",
+    "description": "Поднимает нижнюю челюсть (закрывает рот), участвует в боковых жевательных движениях.",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_5",
+    "nameRu": "Затылочно-лобная мышца",
+    "nameLatin": "Musculus occipitofrontalis",
+    "description": "Лобное брюшко: поднимает брови, образует горизонтальные складки на лбу. Затылочное брюшко: смещает кожу головы назад.",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_6",
+    "nameRu": "Мышца, опускающая бровь (пр.)",
+    "nameLatin": "Musculus depressor supercilii",
+    "description": "Стягивает бровь вниз и медиально, участвуя в выражении хмурости.",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_7",
+    "nameRu": "Мышца, опускающая бровь (лев.)",
+    "nameLatin": "Musculus depressor supercilii",
+    "description": "Стягивает бровь вниз и медиально, участвуя в выражении хмурости.",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_8",
+    "nameRu": "Мышца гордецов (пр.)",
+    "nameLatin": "Musculus procerus",
+    "description": "Сморщивает кожу переносицы, опускает кожу лба вниз (выражение недовольства, гнева).",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_9",
+    "nameRu": "Мышца гордецов (лев.)",
+    "nameLatin": "Musculus procerus",
+    "description": "Сморщивает кожу переносицы, опускает кожу лба вниз (выражение недовольства, гнева).",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_10",
+    "nameRu": "Круговая мышца глаза (пр.)",
+    "nameLatin": "Musculus orbicularis oculi",
+    "description": "Закрывает веки (мигание, зажмуривание), способствует оттоку слезы.",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_11",
+    "nameRu": "Круговая мышца глаза (лев.)",
+    "nameLatin": "Musculus orbicularis oculi",
+    "description": "Закрывает веки (мигание, зажмуривание), способствует оттоку слезы.",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_12",
+    "nameRu": "Глаза",
+    "nameLatin": "Oculi",
+    "description": "Орган зрения.",
+    "group": "other"
+  },
+  {
+    "objectName": "Object_13",
+    "nameRu": "Мышца, поднимающая верхнюю губу и крыло носа (пр.)",
+    "nameLatin": "Musculus levator labii superioris alaeque nasi",
+    "description": "Поднимает верхнюю губу и расширяет ноздрю (участвует в мимике плача, недовольства).",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_14",
+    "nameRu": "Мышца, поднимающая верхнюю губу и крыло носа (лев.)",
+    "nameLatin": "Musculus levator labii superioris alaeque nasi",
+    "description": "Поднимает верхнюю губу и расширяет ноздрю (участвует в мимике плача, недовольства).",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_15",
+    "nameRu": "Носовая мышца",
+    "nameLatin": "Musculus nasalis",
+    "description": "Сужение носовых отверстий (компрессор ноздрей) и расширение (расширяющая часть).",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_16",
+    "nameRu": "Круговая мышца рта",
+    "nameLatin": "Musculus orbicularis oris",
+    "description": "Замыкает ротовую щель (сомкнутые губы), вытягивает губы вперед (хоботком), участвует в артикуляции.",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_17",
+    "nameRu": "Мышца, поднимающая верхнюю губу (пр.)",
+    "nameLatin": "Musculus levator labii superioris",
+    "description": "Поднимает верхнюю губу, участвуя в формировании мимики (улыбка, отвращение).",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_18",
+    "nameRu": "Мышца, поднимающая верхнюю губу (лев.)",
+    "nameLatin": "Musculus levator labii superioris",
+    "description": "Поднимает верхнюю губу, участвуя в формировании мимики (улыбка, отвращение).",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_19",
+    "nameRu": "Малая скуловая мышца (пр.)",
+    "nameLatin": "Musculus zygomaticus minor",
+    "description": "Тянет угол рта вверх и латерально, формируя улыбку.",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_20",
+    "nameRu": "Малая скуловая мышца (лев.)",
+    "nameLatin": "Musculus zygomaticus minor",
+    "description": "Тянет угол рта вверх и латерально, формируя улыбку.",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_21",
+    "nameRu": "Большая скуловая мышца (пр.)",
+    "nameLatin": "Musculus zygomaticus major",
+    "description": "Основная мышца улыбки. Тянет угол рта вверх и кнаружи.",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_22",
+    "nameRu": "Большая скуловая мышца (лев.)",
+    "nameLatin": "Musculus zygomaticus major",
+    "description": "Основная мышца улыбки. Тянет угол рта вверх и кнаружи.",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_23",
+    "nameRu": "Мышца смеха (пр.)",
+    "nameLatin": "Musculus risorius",
+    "description": "Растягивает угол рта в сторону, формируя широкую улыбку или смех.",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_24",
+    "nameRu": "Мышца смеха (лев.)",
+    "nameLatin": "Musculus risorius",
+    "description": "Растягивает угол рта в сторону, формируя широкую улыбку или смех.",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_25",
+    "nameRu": "Жевательная мышца (пр.)",
+    "nameLatin": "Musculus masseter",
+    "description": "Основная жевательная мышца. Поднимает и выдвигает нижнюю челюсть.",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_26",
+    "nameRu": "Жевательная мышца (лев.)",
+    "nameLatin": "Musculus masseter",
+    "description": "Основная жевательная мышца. Поднимает и выдвигает нижнюю челюсть.",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_27",
+    "nameRu": "Щечная мышца (пр.)",
+    "nameLatin": "Musculus buccinator",
+    "description": "Прижимает щеку к зубам, участвует в жевании (удерживает пищу), вдувании и выдувании воздуха.",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_28",
+    "nameRu": "Щечная мышца (лев.)",
+    "nameLatin": "Musculus buccinator",
+    "description": "Прижимает щеку к зубам, участвует в жевании (удерживает пищу), вдувании и выдувании воздуха.",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_29",
+    "nameRu": "Треугольная мышца (пр.)",
+    "nameLatin": "Musculus depressor anguli oris",
+    "description": "Опускает угол рта вниз (выражение печали, недовольства).",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_30",
+    "nameRu": "Треугольная мышца (лев.)",
+    "nameLatin": "Musculus depressor anguli oris",
+    "description": "Опускает угол рта вниз (выражение печали, недовольства).",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_31",
+    "nameRu": "Квадратная мышца нижней губы (пр.)",
+    "nameLatin": "Musculus depressor labii inferioris",
+    "description": "Тянет нижнюю губу вниз и немного латерально (выражение отвращения).",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_32",
+    "nameRu": "Квадратная мышца нижней губы (лев.)",
+    "nameLatin": "Musculus depressor labii inferioris",
+    "description": "Тянет нижнюю губу вниз и немного латерально (выражение отвращения).",
+    "group": "head"
+  },
+  {
+    "objectName": "Object_33",
+    "nameRu": "Грудино-подъязычная мышца (пр.)",
+    "nameLatin": "Musculus sternohyoideus",
+    "description": "Тянет подъязычную кость (и гортань) вниз, участвует в глотании и речи.",
+    "group": "back"
+  },
+  {
+    "objectName": "Object_34",
+    "nameRu": "Грудино-подъязычная мышца (лев.)",
+    "nameLatin": "Musculus sternohyoideus",
+    "description": "Тянет подъязычную кость (и гортань) вниз, участвует в глотании и речи.",
+    "group": "back"
+  },
+  {
+    "objectName": "Object_35",
+    "nameRu": "ГКС мышца (пр.)",
+    "nameLatin": "Musculus sternocleidomastoideus",
+    "description": "При двустороннем сокращении наклоняет голову вперед, при одностороннем — поворачивает голову в противоположную сторону и наклоняет в свою.",
+    "group": "back"
+  },
+  {
+    "objectName": "Object_36",
+    "nameRu": "ГКС мышца (лев.)",
+    "nameLatin": "Musculus sternocleidomastoideus",
+    "description": "При двустороннем сокращении наклоняет голову вперед, при одностороннем — поворачивает голову в противоположную сторону и наклоняет в свою.",
+    "group": "back"
+  },
+  {
+    "objectName": "Object_37",
+    "nameRu": "Средняя лестничная (пр.)",
+    "nameLatin": "Musculus scalenus medius",
+    "description": "При фиксированной грудной клетке наклоняет шейный отдел позвоночника в свою сторону, при фиксированной шее — поднимает I ребро (вспомогательная дыхательная).",
+    "group": "back"
+  },
+  {
+    "objectName": "Object_38",
+    "nameRu": "Средняя лестничная (лев.)",
+    "nameLatin": "Musculus scalenus medius",
+    "description": "При фиксированной грудной клетке наклоняет шейный отдел позвоночника в свою сторону, при фиксированной шее — поднимает I ребро (вспомогательная дыхательная).",
+    "group": "back"
+  },
+  {
+    "objectName": "Object_39",
+    "nameRu": "Поднимающая лопатку (пр.)",
+    "nameLatin": "Musculus levator scapulae",
+    "description": "Поднимает лопатку, при фиксированной лопатке наклоняет шею назад и в свою сторону.",
+    "group": "back"
+  },
+  {
+    "objectName": "Object_40",
+    "nameRu": "Поднимающая лопатку (лев.)",
+    "nameLatin": "Musculus levator scapulae",
+    "description": "Поднимает лопатку, при фиксированной лопатке наклоняет шею назад и в свою сторону.",
+    "group": "back"
+  },
+  {
+    "objectName": "Object_41",
+    "nameRu": "Ременная мышца шеи (пр.)",
+    "nameLatin": "Musculus splenius cervicis",
+    "description": "При двустороннем сокращении разгибает шею, при одностороннем — поворачивает голову в свою сторону.",
+    "group": "back"
+  },
+  {
+    "objectName": "Object_42",
+    "nameRu": "Ременная мышца шеи (лев.)",
+    "nameLatin": "Musculus splenius cervicis",
+    "description": "При двустороннем сокращении разгибает шею, при одностороннем — поворачивает голову в свою сторону.",
+    "group": "back"
+  },
+  {
+    "objectName": "Object_43",
+    "nameRu": "Дельтовидная (пр.)",
+    "nameLatin": "Musculus deltoideus",
+    "description": "Передние пучки: сгибают и пронируют плечо. Средние: отводят руку. Задние: разгибают и супинируют плечо.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_44",
+    "nameRu": "Дельтовидная (лев.)",
+    "nameLatin": "Musculus deltoideus",
+    "description": "Передние пучки: сгибают и пронируют плечо. Средние: отводят руку. Задние: разгибают и супинируют плечо.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_45",
+    "nameRu": "Бицепс (пр.)",
+    "nameLatin": "Musculus biceps brachii",
+    "description": "Сгибает плечо в плечевом суставе и предплечье в локтевом, супинирует предплечье.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_46",
+    "nameRu": "Бицепс (лев.)",
+    "nameLatin": "Musculus biceps brachii",
+    "description": "Сгибает плечо в плечевом суставе и предплечье в локтевом, супинирует предплечье.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_47",
+    "nameRu": "Плечевая (пр.)",
+    "nameLatin": "Musculus brachialis",
+    "description": "Основной сгибатель предплечья в локтевом суставе.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_48",
+    "nameRu": "Плечевая (лев.)",
+    "nameLatin": "Musculus brachialis",
+    "description": "Основной сгибатель предплечья в локтевом суставе.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_49",
+    "nameRu": "Трицепс (пр.)",
+    "nameLatin": "Musculus triceps brachii",
+    "description": "Разгибает предплечье в локтевом суставе. Длинная головка также разгибает и приводит плечо.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_50",
+    "nameRu": "Трицепс (лев.)",
+    "nameLatin": "Musculus triceps brachii",
+    "description": "Разгибает предплечье в локтевом суставе. Длинная головка также разгибает и приводит плечо.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_51",
+    "nameRu": "Круглый пронатор (пр.)",
+    "nameLatin": "Musculus pronator teres",
+    "description": "Пронирует предплечье (поворачивает ладонью вниз) и слабо сгибает его.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_52",
+    "nameRu": "Круглый пронатор (лев.)",
+    "nameLatin": "Musculus pronator teres",
+    "description": "Пронирует предплечье (поворачивает ладонью вниз) и слабо сгибает его.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_53",
+    "nameRu": "Плечелучевая (пр.)",
+    "nameLatin": "Musculus brachioradialis",
+    "description": "Сгибает предплечье в локтевом суставе, устанавливает его в среднее положение между пронацией и супинацией.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_54",
+    "nameRu": "Плечелучевая (лев.)",
+    "nameLatin": "Musculus brachioradialis",
+    "description": "Сгибает предплечье в локтевом суставе, устанавливает его в среднее положение между пронацией и супинацией.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_55",
+    "nameRu": "Лучевой сгибатель (пр.)",
+    "nameLatin": "Musculus flexor carpi radialis",
+    "description": "Сгибает кисть и отводит ее в лучевую сторону, слабо сгибает предплечье.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_56",
+    "nameRu": "Лучевой сгибатель (лев.)",
+    "nameLatin": "Musculus flexor carpi radialis",
+    "description": "Сгибает кисть и отводит ее в лучевую сторону, слабо сгибает предплечье.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_57",
+    "nameRu": "Разгибатель запястья (пр.)",
+    "nameLatin": "Musculus extensor carpi radialis longus",
+    "description": "Разгибает кисть и отводит ее в лучевую сторону.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_58",
+    "nameRu": "Разгибатель запястья (лев.)",
+    "nameLatin": "Musculus extensor carpi radialis longus",
+    "description": "Разгибает кисть и отводит ее в лучевую сторону.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_59",
+    "nameRu": "Разгибатель запястья (пр.)",
+    "nameLatin": "Musculus extensor carpi radialis brevis",
+    "description": "Разгибает кисть и отводит ее в лучевую сторону.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_60",
+    "nameRu": "Разгибатель запястья (лев.)",
+    "nameLatin": "Musculus extensor carpi radialis brevis",
+    "description": "Разгибает кисть и отводит ее в лучевую сторону.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_61",
+    "nameRu": "Разгибатель пальцев (пр.)",
+    "nameLatin": "Musculus extensor digitorum",
+    "description": "Разгибает пальцы (II-V) и кисть.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_62",
+    "nameRu": "Разгибатель пальцев (лев.)",
+    "nameLatin": "Musculus extensor digitorum",
+    "description": "Разгибает пальцы (II-V) и кисть.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_63",
+    "nameRu": "Разгибатель мизинца (пр.)",
+    "nameLatin": "Musculus extensor digiti minimi",
+    "description": "Разгибает мизинец и участвует в разгибании кисти.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_64",
+    "nameRu": "Разгибатель мизинца (лев.)",
+    "nameLatin": "Musculus extensor digiti minimi",
+    "description": "Разгибает мизинец и участвует в разгибании кисти.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_65",
+    "nameRu": "Локтевой разгибатель (пр.)",
+    "nameLatin": "Musculus extensor carpi ulnaris",
+    "description": "Разгибает кисть и приводит ее в локтевую сторону.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_66",
+    "nameRu": "Локтевой разгибатель (лев.)",
+    "nameLatin": "Musculus extensor carpi ulnaris",
+    "description": "Разгибает кисть и приводит ее в локтевую сторону.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_67",
+    "nameRu": "Локтевая мышца (пр.)",
+    "nameLatin": "Musculus anconeus",
+    "description": "Разгибает предплечье в локтевом суставе.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_68",
+    "nameRu": "Локтевая мышца (лев.)",
+    "nameLatin": "Musculus anconeus",
+    "description": "Разгибает предплечье в локтевом суставе.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_69",
+    "nameRu": "Локтевой сгибатель (пр.)",
+    "nameLatin": "Musculus flexor carpi ulnaris",
+    "description": "Сгибает кисть и приводит ее в локтевую сторону.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_70",
+    "nameRu": "Локтевой сгибатель (лев.)",
+    "nameLatin": "Musculus flexor carpi ulnaris",
+    "description": "Сгибает кисть и приводит ее в локтевую сторону.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_71",
+    "nameRu": "Длинная ладонная (пр.)",
+    "nameLatin": "Musculus palmaris longus",
+    "description": "Напрягает ладонный апоневроз и участвует в сгибании кисти.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_72",
+    "nameRu": "Длинная ладонная (лев.)",
+    "nameLatin": "Musculus palmaris longus",
+    "description": "Напрягает ладонный апоневроз и участвует в сгибании кисти.",
+    "group": "upper"
+  },
+  {
+    "objectName": "Object_132",
+    "nameRu": "Ладони",
+    "nameLatin": "Palmae",
+    "description": "Область кисти, содержащая мышцы, сухожилия и кожные покровы.",
+    "group": "other"
+  },
+  {
+    "objectName": "Object_73",
+    "nameRu": "Большая грудная (пр.)",
+    "nameLatin": "Musculus pectoralis major",
+    "description": "Приводит и пронирует плечо, опускает поднятую руку, участвует в акте вдоха (при фиксированных руках).",
+    "group": "abs"
+  },
+  {
+    "objectName": "Object_74",
+    "nameRu": "Большая грудная (лев.)",
+    "nameLatin": "Musculus pectoralis major",
+    "description": "Приводит и пронирует плечо, опускает поднятую руку, участвует в акте вдоха (при фиксированных руках).",
+    "group": "abs"
+  },
+  {
+    "objectName": "Object_75",
+    "nameRu": "Прямая мышца живота (пр.)",
+    "nameLatin": "Musculus rectus abdominis",
+    "description": "Сгибает туловище, опускает ребра, повышает внутрибрюшное давление.",
+    "group": "abs"
+  },
+  {
+    "objectName": "Object_76",
+    "nameRu": "Прямая мышца живота (лев.)",
+    "nameLatin": "Musculus rectus abdominis",
+    "description": "Сгибает туловище, опускает ребра, повышает внутрибрюшное давление.",
+    "group": "abs"
+  },
+  {
+    "objectName": "Object_77",
+    "nameRu": "Наружная косая (пр.)",
+    "nameLatin": "Musculus obliquus externus abdominis",
+    "description": "При одностороннем сокращении вращает туловище в противоположную сторону, при двустороннем — сгибает позвоночник, повышает внутрибрюшное давление.",
+    "group": "abs"
+  },
+  {
+    "objectName": "Object_78",
+    "nameRu": "Наружная косая (лев.)",
+    "nameLatin": "Musculus obliquus externus abdominis",
+    "description": "При одностороннем сокращении вращает туловище в противоположную сторону, при двустороннем — сгибает позвоночник, повышает внутрибрюшное давление.",
+    "group": "abs"
+  },
+  {
+    "objectName": "Object_79",
+    "nameRu": "Передняя зубчатая (пр.)",
+    "nameLatin": "Musculus serratus anterior",
+    "description": "Тянет лопатку вперед и латерально, прижимает ее к грудной клетке (мышца боксеров).",
+    "group": "abs"
+  },
+  {
+    "objectName": "Object_80",
+    "nameRu": "Передняя зубчатая (лев.)",
+    "nameLatin": "Musculus serratus anterior",
+    "description": "Тянет лопатку вперед и латерально, прижимает ее к грудной клетке (мышца боксеров).",
+    "group": "abs"
+  },
+  {
+    "objectName": "Object_93",
+    "nameRu": "Большая ягодичная (пр.)",
+    "nameLatin": "Musculus gluteus maximus",
+    "description": "Разгибает и вращает бедро кнаружи, выпрямляет и стабилизирует туловище.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_94",
+    "nameRu": "Большая ягодичная (лев.)",
+    "nameLatin": "Musculus gluteus maximus",
+    "description": "Разгибает и вращает бедро кнаружи, выпрямляет и стабилизирует туловище.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_95",
+    "nameRu": "Средняя ягодичная (пр.)",
+    "nameLatin": "Musculus gluteus medius",
+    "description": "Отводит бедро, передние пучки вращают его внутрь, задние — наружу. Стабилизирует таз при ходьбе.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_96",
+    "nameRu": "Средняя ягодичная (лев.)",
+    "nameLatin": "Musculus gluteus medius",
+    "description": "Отводит бедро, передние пучки вращают его внутрь, задние — наружу. Стабилизирует таз при ходьбе.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_97",
+    "nameRu": "Полусухожильная (пр.)",
+    "nameLatin": "Musculus semitendinosus",
+    "description": "Разгибает бедро, сгибает и вращает голень внутрь (входит в состав задней поверхности бедра).",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_98",
+    "nameRu": "Полусухожильная (лев.)",
+    "nameLatin": "Musculus semitendinosus",
+    "description": "Разгибает бедро, сгибает и вращает голень внутрь (входит в состав задней поверхности бедра).",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_99",
+    "nameRu": "Двуглавая бедра (пр.)",
+    "nameLatin": "Musculus biceps femoris",
+    "description": "Длинная головка разгибает бедро, короткая — сгибает голень. Вся мышца вращает согнутую голень наружу.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_100",
+    "nameRu": "Двуглавая бедра (лев.)",
+    "nameLatin": "Musculus biceps femoris",
+    "description": "Длинная головка разгибает бедро, короткая — сгибает голень. Вся мышца вращает согнутую голень наружу.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_101",
+    "nameRu": "Полуперепончатая (пр.)",
+    "nameLatin": "Musculus semimembranosus",
+    "description": "Разгибает бедро, сгибает и вращает голень внутрь (входит в состав задней поверхности бедра).",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_102",
+    "nameRu": "Полуперепончатая (лев.)",
+    "nameLatin": "Musculus semimembranosus",
+    "description": "Разгибает бедро, сгибает и вращает голень внутрь (входит в состав задней поверхности бедра).",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_103",
+    "nameRu": "Большая приводящая мышца (пр.)",
+    "nameLatin": "Musculus adductor magnus",
+    "description": "Приводит и разгибает бедро.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_104",
+    "nameRu": "Большая приводящая мышца (лев.)",
+    "nameLatin": "Musculus adductor magnus",
+    "description": "Приводит и разгибает бедро.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_105",
+    "nameRu": "Тонкая мышца (пр.)",
+    "nameLatin": "Musculus gracilis",
+    "description": "Приводит бедро, сгибает и вращает голень внутрь.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_106",
+    "nameRu": "Тонкая мышца (лев.)",
+    "nameLatin": "Musculus gracilis",
+    "description": "Приводит бедро, сгибает и вращает голень внутрь.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_107",
+    "nameRu": "Прямая бедра (пр.)",
+    "nameLatin": "Musculus rectus femoris",
+    "description": "Сгибает бедро в тазобедренном суставе и разгибает голень в коленном (часть четырехглавой мышцы бедра).",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_108",
+    "nameRu": "Прямая бедра (лев.)",
+    "nameLatin": "Musculus rectus femoris",
+    "description": "Сгибает бедро в тазобедренном суставе и разгибает голень в коленном (часть четырехглавой мышцы бедра).",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_109",
+    "nameRu": "Медиальная широкая (пр.)",
+    "nameLatin": "Musculus vastus medialis",
+    "description": "Разгибает голень в коленном суставе (часть четырехглавой мышцы бедра), стабилизирует коленную чашечку.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_110",
+    "nameRu": "Медиальная широкая (лев.)",
+    "nameLatin": "Musculus vastus medialis",
+    "description": "Разгибает голень в коленном суставе (часть четырехглавой мышцы бедра), стабилизирует коленную чашечку.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_111",
+    "nameRu": "Портняжная (пр.)",
+    "nameLatin": "Musculus sartorius",
+    "description": "Сгибает бедро и голень, вращает бедро кнаружи, а голень — внутрь («поза портного»).",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_112",
+    "nameRu": "Портняжная (лев.)",
+    "nameLatin": "Musculus sartorius",
+    "description": "Сгибает бедро и голень, вращает бедро кнаружи, а голень — внутрь («поза портного»).",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_113",
+    "nameRu": "Длинная приводящая (пр.)",
+    "nameLatin": "Musculus adductor longus",
+    "description": "Приводит, сгибает и вращает бедро кнаружи.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_114",
+    "nameRu": "Длинная приводящая (лев.)",
+    "nameLatin": "Musculus adductor longus",
+    "description": "Приводит, сгибает и вращает бедро кнаружи.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_115",
+    "nameRu": "Гребенчатая (пр.)",
+    "nameLatin": "Musculus pectineus",
+    "description": "Приводит и сгибает бедро.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_116",
+    "nameRu": "Гребенчатая (лев.)",
+    "nameLatin": "Musculus pectineus",
+    "description": "Приводит и сгибает бедро.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_117",
+    "nameRu": "Подвздошно-поясничная (пр.)",
+    "nameLatin": "Musculus iliopsoas",
+    "description": "Основной сгибатель бедра в тазобедренном суставе. При фиксированной ноге наклоняет таз вперед.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_118",
+    "nameRu": "Подвздошно-поясничная (лев.)",
+    "nameLatin": "Musculus iliopsoas",
+    "description": "Основной сгибатель бедра в тазобедренном суставе. При фиксированной ноге наклоняет таз вперед.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_119",
+    "nameRu": "Камбаловидная (пр.)",
+    "nameLatin": "Musculus soleus",
+    "description": "Сгибает стопу (подошвенное сгибание), стабилизирует голень при стоянии (часть трицепса голени).",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_120",
+    "nameRu": "Камбаловидная (лев.)",
+    "nameLatin": "Musculus soleus",
+    "description": "Сгибает стопу (подошвенное сгибание), стабилизирует голень при стоянии (часть трицепса голени).",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_121",
+    "nameRu": "Длинный сгибатель пальцев (пр.)",
+    "nameLatin": "Musculus flexor digitorum longus",
+    "description": "Сгибает II-V пальцы стопы, участвует в подошвенном сгибании стопы.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_122",
+    "nameRu": "Длинный сгибатель пальцев (лев.)",
+    "nameLatin": "Musculus flexor digitorum longus",
+    "description": "Сгибает II-V пальцы стопы, участвует в подошвенном сгибании стопы.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_123",
+    "nameRu": "Передняя большеберцовая (пр.)",
+    "nameLatin": "Musculus tibialis anterior",
+    "description": "Разгибает стопу (тыльное сгибание) и супинирует ее (поднимает внутренний край).",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_124",
+    "nameRu": "Передняя большеберцовая (лев.)",
+    "nameLatin": "Musculus tibialis anterior",
+    "description": "Разгибает стопу (тыльное сгибание) и супинирует ее (поднимает внутренний край).",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_125",
+    "nameRu": "Длинный разгибатель пальцев (пр.)",
+    "nameLatin": "Musculus extensor digitorum longus",
+    "description": "Разгибает II-V пальцы стопы и производит тыльное сгибание стопы.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_126",
+    "nameRu": "Длинный разгибатель пальцев (лев.)",
+    "nameLatin": "Musculus extensor digitorum longus",
+    "description": "Разгибает II-V пальцы стопы и производит тыльное сгибание стопы.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_127",
+    "nameRu": "Длинная малоберцовая (пр.)",
+    "nameLatin": "Musculus peroneus longus",
+    "description": "Сгибает стопу (подошвенное сгибание), пронирует и отводит ее.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_128",
+    "nameRu": "Длинная малоберцовая (лев.)",
+    "nameLatin": "Musculus peroneus longus",
+    "description": "Сгибает стопу (подошвенное сгибание), пронирует и отводит ее.",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_129",
+    "nameRu": "Икроножная (пр.)",
+    "nameLatin": "Musculus gastrocnemius",
+    "description": "Сгибает стопу (подошвенное сгибание) и сгибает голень в коленном суставе (часть трицепса голени).",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_130",
+    "nameRu": "Икроножная (лев.)",
+    "nameLatin": "Musculus gastrocnemius",
+    "description": "Сгибает стопу (подошвенное сгибание) и сгибает голень в коленном суставе (часть трицепса голени).",
+    "group": "lower"
+  },
+  {
+    "objectName": "Object_131",
+    "nameRu": "Ступни",
+    "nameLatin": "Pedes",
+    "description": "Дистальный отдел нижней конечности, выполняющий опорную и рессорную функции.",
+    "group": "lower"
+  }
+]

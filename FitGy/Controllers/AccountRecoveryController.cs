@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using System.ComponentModel.DataAnnotations;
 using System.Net.Mail;
 
@@ -11,7 +13,6 @@ namespace FitGy.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-[EnableRateLimiting("account-mail")]
 public class AccountRecoveryController(
     UserManager<User> users,
     AccountEmail email,
@@ -61,7 +62,8 @@ public class AccountRecoveryController(
         }
 
         await users.ResetAccessFailedCountAsync(user);
-        if (await users.GetLockoutEnabledAsync(user))
+        if (await users.GetLockoutEnabledAsync(user) &&
+            await users.GetLockoutEndDateAsync(user) != DateTimeOffset.MaxValue)
             await users.SetLockoutEndDateAsync(user, null);
 
         return NoContent();
@@ -104,7 +106,13 @@ public class AccountRecoveryController(
         if (user == null)
             return Unauthorized();
 
-        var result = await users.ChangeEmailAsync(user, request.Email.Trim(), request.Token);
+        IdentityResult result;
+        try { result = await users.ChangeEmailAsync(user, request.Email.Trim(), request.Token); }
+        catch (DbUpdateException error) when (error.InnerException is PostgresException
+            { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "EmailIndex" })
+        {
+            return Conflict("Адрес электронной почты уже занят.");
+        }
         if (!result.Succeeded)
             return BadRequest("Ссылка недействительна, её срок истёк или адрес занят.");
 

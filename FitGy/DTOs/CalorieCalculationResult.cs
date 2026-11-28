@@ -1,4 +1,4 @@
-﻿namespace FitGy.DTOs
+namespace FitGy.DTOs
 {
     public class CalorieCalculationResult
     {

@@ -1,6 +1,7 @@
 using FitGy.Models;
 using FitGy.Services;
 using Microsoft.EntityFrameworkCore;
+using FitGy.Models.Nutrition;
 
 namespace FitGy.Data;
 

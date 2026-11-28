@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>План тренировки — FitGy</title>
+    <link rel="stylesheet" href="/css/dashboard.css"><link rel="stylesheet" href="/css/fitgy.css"><link rel="stylesheet" href="/css/training.css">
+    <script type="module" src="/js/workout-edit.js"></script>
+<link rel="stylesheet" href="/css/navigation.css"><script type="module" src="/js/navigation.js"></script>
+</head>
+<body class="fitgy-shell workout-editor">
+<aside id="fitgy-navigation"></aside>
+<main class="layout training-stack">
+    <a id="calendar-link" href="/html/training.html#calendar">К календарю</a>
+    <h1 id="title">План тренировки</h1>
+    <p id="notice" class="notice" role="status">Загрузка…</p>
+    <div id="workout-card" class="training-stack" hidden>
+        <section class="panel">
+            <p id="summary"></p>
+            <div id="actions" class="quick-links"></div>
+        </section>
+        <section id="move-panel" class="panel" hidden>
+            <h2>Перенос занятия</h2>
+            <form id="move" class="training-form">
+                <label>Новая дата <input type="date" name="date" required></label>
+                <button type="submit">Перенести</button>
+            </form>
+        </section>
+        <section class="panel">
+            <h2>Упражнения</h2>
+            <ol id="exercises" class="training-exercises"></ol>
+            <details id="add-exercise-panel" hidden>
+                <summary>Добавить упражнение</summary>
+                <form id="add-exercise-form" class="training-form">
+                    <label>Упражнение <select name="exerciseId" required><option value="">Выберите упражнение</option></select></label>
+                    <button type="submit">Добавить</button>
+                </form>
+            </details>
+        </section>
+        <section class="panel"><h2>Разминка и заминка</h2><div id="preparation"></div></section>
+        <section class="panel"><h2>Прогрессия нагрузки</h2><div id="progression"></div></section>
+        <section class="panel">
+            <h2>Шаблоны</h2>
+            <form id="save-template" class="training-form">
+                <label>Название <input name="name" maxlength="120" required></label>
+                <button type="submit">Сохранить тренировку как шаблон</button>
+            </form>
+            <form id="apply-template" class="training-form" hidden>
+                <label>Мой шаблон <select name="template" required></select></label>
+                <button type="submit">Заменить план шаблоном</button>
+            </form>
+        </section>
+    </div>
+</main>
+</body>
+</html>

@@ -1,5 +1,3 @@
-/* nutrition-plan-new.css */
-/* Общие стили */
 * {
     margin: 0;
     padding: 0;
@@ -19,7 +17,6 @@ body {
 
 }
 
-/* Header */
 .header {
     background-color: #000;
     padding: 20px 0;
@@ -30,7 +27,6 @@ body {
     z-index: 1000; /* Чтобы header был поверх других элементов */
 }
 
-/* Убираем внешние отступы у container в header */
 .header .container {
     padding: 0; /* Убираем горизонтальные отступы */
     width: 1280px;
@@ -47,7 +43,6 @@ body {
     width: 100%; /* Занимает всю ширину контейнера */
 }
 
-/* Остальные стили остаются без изменений */
 .nav-logo {
     flex-shrink: 0;
 }
@@ -57,7 +52,6 @@ body {
     width: auto;
 }
 
-/* Центр навигации */
 .nav-center {
     display: flex;
     gap: 50px;
@@ -95,26 +89,20 @@ body {
     background-color: #4285f4;
 }
 
-
-
 .nav-auth img {
     height: 40px;
     width: auto;
 }
 
-/* Иконки авторизации / профиля */
-/* Новые классы для управления видимостью */
 .auth-icon-hidden {
   display: none !important;
 }
 
-/* Показанный элемент с плавным появлением */
 .auth-icon-visible {
   display: block !important;
   animation: fadeIn 0.3s ease;
 }
 
-/* Контейнер для фиксированного размера */
 .nav-auth {
   width: 40px;
   height: 40px;
@@ -543,7 +531,6 @@ body {
     width: 100%;
 }
 
-
 .footer-content {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -593,7 +580,6 @@ body {
     font-size: 0.9rem;
     width: 100%;
 }
-/* Стили для плана */
 .plan-controls {
     background: var(--light-bg);
     border-radius: 15px;
@@ -739,7 +725,6 @@ body {
     font-size: 14px;
 }
 
-/* ИСПРАВЛЕННЫЙ КОД: Выравнивание плашек */
 .meals-grid {
     padding: 20px;
     display: grid;
@@ -1055,7 +1040,6 @@ body {
     color: var(--warning-color);
 }
 
-/* Модальные окна */
 .modal-overlay {
     position: fixed;
     top: 0;
@@ -1234,7 +1218,6 @@ body {
     font-size: 10px;
 }
 
-/* Стили для рецептов */
 .recipe-info {
     padding: 20px;
 }
@@ -1364,13 +1347,11 @@ body {
     border-radius: 10px;
 }
 
-/* Кнопка заполнения недостающих калорий */
 .fill-calories-btn {
     margin-top: 20px;
     width: 100%;
 }
 
-/* Порционное окно */
 .portion-controls {
     padding: 20px;
 }
@@ -1454,7 +1435,6 @@ body {
     justify-content: flex-end;
 }
 
-/* Адаптивность */
 @media (max-width: 1200px) {
     .setup-grid {
         grid-template-columns: 1fr;
@@ -1528,7 +1508,6 @@ body {
     }
 }
 
-/* Анимации */
 @keyframes modalFadeIn {
     from {
         opacity: 0;
@@ -1544,7 +1523,6 @@ body {
     animation: modalFadeIn 0.3s ease;
 }
 
-/* Индикаторы загрузки */
 .loading {
     text-align: center;
     padding: 40px;
@@ -1561,7 +1539,6 @@ body {
     to { transform: rotate(360deg); }
 }
 
-/* Статус плана */
 .plan-status {
     display: flex;
     align-items: center;
@@ -1591,7 +1568,6 @@ body {
     color: var(--text-muted);
     font-size: 12px;
 }
-/* Добавьте в nutrition-plan.css */
 
 .dish-delete-btn {
     background: transparent;
@@ -1610,7 +1586,6 @@ body {
     transform: scale(1.1);
 }
 
-/* Улучшение отображения макронутриентов */
 .dish-macros {
     color: var(--text-muted);
     font-size: 11px;
@@ -1624,7 +1599,6 @@ body {
     text-align: center;
 }
 
-/* Индикаторы качества заполнения */
 .quality-indicator {
     display: inline-flex;
     align-items: center;
@@ -1650,7 +1624,6 @@ body {
     color: var(--danger-color);
 }
 
-/* Анимации для плавного поиска */
 .recipe-item {
     transition: all 0.3s ease;
 }
@@ -1664,7 +1637,6 @@ body {
     50% { opacity: 1; }
 }
 
-/* Новые стили для выравнивания плашек */
 .macro-item {
     display: flex;
     justify-content: space-between;
@@ -1682,7 +1654,6 @@ body {
     font-weight: 600;
 }
 
-/* Стили для кнопок в plan-actions */
 .plan-actions {
     display: flex;
     gap: 15px;
@@ -1699,7 +1670,6 @@ body {
         width: 100%;
     }
 }
-/* Черный скроллбар для Webkit браузеров */
 ::-webkit-scrollbar {
     width: 12px;
     height: 12px;

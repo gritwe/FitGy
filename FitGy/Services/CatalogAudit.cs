@@ -2,6 +2,7 @@ using FitGy.Data;
 using FitGy.Models;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
+using FitGy.Models.Nutrition;
 
 namespace FitGy.Services;
 

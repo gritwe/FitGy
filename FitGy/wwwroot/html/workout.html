@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Тренировка — FitGy</title>
+    <link rel="stylesheet" href="/css/workout-session.css">
+    <link rel="stylesheet" href="/css/navigation.css">
+    <script type="module" src="/js/navigation.js"></script>
+    <script type="module" src="/js/workout.js"></script>
+</head>
+<body class="fitgy-shell workout-session">
+    <aside id="fitgy-navigation"></aside>
+    <main class="live-layout" id="main">
+        <a id="back-to-plan" class="live-back" href="/html/training.html#calendar">← К календарю</a>
+        <header class="live-header">
+            <div>
+                <h1 id="workout-title">Тренировка</h1>
+                <p id="workout-summary">Загрузка…</p>
+            </div>
+            <span id="session-state" class="live-status" hidden></span>
+        </header>
+        <section class="live-progress" id="progress-panel" aria-label="Ход тренировки" hidden>
+            <div class="live-progress-line">
+                <strong id="progress-label"></strong>
+                <span id="timer" aria-label="Активное время"></span>
+                <a id="rest-shortcut" class="live-back rest-shortcut" href="#session-tools" hidden></a>
+            </div>
+            <progress id="progress" max="1" value="0" aria-labelledby="progress-label"></progress>
+        </section>
+        <div id="notice" class="live-notice" role="status" hidden></div>
+
+        <div id="workspace" class="live-grid" hidden>
+            <div class="live-main">
+                <section id="current-card" class="live-card current-card" aria-labelledby="exercise-name" hidden>
+                    <p class="live-kicker" id="exercise-position"></p>
+                    <h2 id="exercise-name" tabindex="-1"></h2>
+                    <dl class="exercise-targets" id="exercise-targets"></dl>
+                    <p class="exercise-notes" id="exercise-notes" hidden></p>
+                    <details id="technique" class="live-technique" hidden>
+                        <summary>Техника выполнения</summary>
+                        <p id="technique-text"></p>
+                    </details>
+                    <div id="set-area"></div>
+                    <div class="live-actions">
+                        <button type="button" id="start" class="live-primary" hidden>Начать тренировку</button>
+                        <button type="button" id="advance" hidden>Следующее упражнение →</button>
+                        <button type="button" id="finish-jump" class="live-primary" hidden>Завершить тренировку</button>
+                    </div>
+                </section>
+                <section id="empty-card" class="live-card" hidden>
+                    <h2>Упражнения</h2>
+                    <div id="empty-content"></div>
+                </section>
+            </div>
+
+            <aside class="live-sidebar" aria-label="Управление тренировкой">
+                <section id="session-tools" class="live-card timer-card" aria-label="Таймер и пауза" hidden>
+                    <div class="rest-heading">
+                        <h2>Отдых</h2>
+                        <button type="button" id="pause" hidden>Пауза</button>
+                        <button type="button" id="resume" class="live-primary" hidden>Продолжить</button>
+                    </div>
+                    <p id="rest-timer" class="rest-value"></p>
+                    <div class="rest-controls">
+                        <label id="rest-duration-field">Отдых, сек.
+                            <input id="rest-duration" type="number" min="1" max="3600" value="90">
+                        </label>
+                        <button type="button" id="rest-start">Запустить таймер</button>
+                        <button type="button" id="rest-stop" hidden>Пропустить отдых</button>
+                    </div>
+                </section>
+                <section id="exercise-queue" class="live-card" aria-labelledby="queue-heading" hidden>
+                    <h2 id="queue-heading">Упражнения</h2>
+                    <ol id="exercises" class="live-queue"></ol>
+                </section>
+                <details id="finish-panel" class="live-card finish-panel" hidden>
+                    <summary>Завершить тренировку</summary>
+                    <form id="finish-form">
+                        <label>Сложность (необязательно)
+                            <select name="rating">
+                                <option value="">Без оценки</option>
+                                <option value="1">1 · Очень легко</option><option value="2">2 · Легко</option>
+                                <option value="3">3 · Средне</option><option value="4">4 · Сложно</option>
+                                <option value="5">5 · Очень сложно</option>
+                            </select>
+                        </label>
+                        <label>Комментарий <textarea name="feedback" rows="2" maxlength="1000"></textarea></label>
+                        <button type="submit" class="live-primary">Сохранить тренировку</button>
+                    </form>
+                </details>
+            </aside>
+        </div>
+    </main>
+</body>
+</html>

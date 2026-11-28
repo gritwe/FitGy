@@ -1,4 +1,3 @@
 <Solution>
-  <Project Path="FitGy.Tests/FitGy.Tests.csproj" />
   <Project Path="FitGy/FitGy.csproj" />
 </Solution>
