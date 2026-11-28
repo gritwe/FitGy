@@ -1,0 +1,49 @@
+:root {
+    color-scheme: dark;
+    --fitgy-page: #0e1722;
+    --fitgy-surface: #162333;
+    --fitgy-input: #101c2a;
+    --fitgy-border: #40556a;
+    --fitgy-text: #edf4fc;
+    --fitgy-muted: #b0c0d2;
+    --fitgy-link: #a8d6fa;
+    --fitgy-accent: #b2e7d2;
+}
+body {
+    background: var(--fitgy-page);
+    color: var(--fitgy-text);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+body a { color: var(--fitgy-link); }
+body :is(.card, .panel, .metric, .notice) {
+    background: var(--fitgy-surface);
+    border: 1px solid var(--fitgy-border);
+    border-radius: .85rem;
+    color: var(--fitgy-text);
+}
+body :is(.muted, .secondary:not(button):not(a), .metric span, .metric small) { color: var(--fitgy-muted); }
+body .status { color: var(--fitgy-accent); }
+body .quick-links a { background: #253e46; color: var(--fitgy-accent); }
+body .workout-item { border-color: var(--fitgy-border); }
+body :is(input:not([type=checkbox]), select, textarea) {
+    background: var(--fitgy-input);
+    border: 1px solid var(--fitgy-border);
+    color: var(--fitgy-text);
+    border-radius: .5rem;
+}
+body :is(button, a.button):not(:where(.exercise-card, .muscle-item)) {
+    background: var(--fitgy-accent);
+    color: #102b26;
+    border-radius: .55rem;
+}
+body :is(button, a.button).secondary {
+    background: #2b3f55;
+    color: var(--fitgy-text);
+}
+button:disabled { opacity: .65; cursor: wait; }
+:is(button, input, select, textarea, a):focus-visible { outline: 2px solid var(--fitgy-link); outline-offset: 3px; }
+main :is(#body-chart, #exercise-charts) svg { display: block; width: 100%; max-height: 16rem; }
+body .notice:empty { display: none; }
+
+[hidden] { display: none !important; }
+.fitgy-page-title { padding: .25rem clamp(1rem, 3vw, 2.5rem); }

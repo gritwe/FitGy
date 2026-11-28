@@ -22,6 +22,79 @@ namespace FitGy.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FitGy.Models.BodyMeasurement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("BicepsCm")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
+
+                    b.Property<decimal?>("ChestCm")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<decimal?>("HipsCm")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
+
+                    b.Property<decimal?>("NeckCm")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<decimal?>("ThighCm")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal?>("WaistCm")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
+
+                    b.Property<decimal?>("WeightKg")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Date")
+                        .IsUnique();
+
+                    b.ToTable("BodyMeasurements", t =>
+                        {
+                            t.HasCheckConstraint("CK_BodyMeasurements_Biceps", "\"BicepsCm\" IS NULL OR \"BicepsCm\" BETWEEN 10 AND 100");
+
+                            t.HasCheckConstraint("CK_BodyMeasurements_Chest", "\"ChestCm\" IS NULL OR \"ChestCm\" BETWEEN 20 AND 250");
+
+                            t.HasCheckConstraint("CK_BodyMeasurements_Hips", "\"HipsCm\" IS NULL OR \"HipsCm\" BETWEEN 20 AND 300");
+
+                            t.HasCheckConstraint("CK_BodyMeasurements_Neck", "\"NeckCm\" IS NULL OR \"NeckCm\" BETWEEN 10 AND 100");
+
+                            t.HasCheckConstraint("CK_BodyMeasurements_Thigh", "\"ThighCm\" IS NULL OR \"ThighCm\" BETWEEN 10 AND 150");
+
+                            t.HasCheckConstraint("CK_BodyMeasurements_Waist", "\"WaistCm\" IS NULL OR \"WaistCm\" BETWEEN 20 AND 250");
+
+                            t.HasCheckConstraint("CK_BodyMeasurements_Weight", "\"WeightKg\" IS NULL OR \"WeightKg\" BETWEEN 20 AND 500");
+                        });
+                });
+
             modelBuilder.Entity("FitGy.Models.Equipment", b =>
                 {
                     b.Property<int>("Id")
@@ -161,7 +234,8 @@ namespace FitGy.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("MealPlanId");
+                    b.HasIndex("MealPlanId", "Date", "MealType", "Time")
+                        .IsUnique();
 
                     b.ToTable("Meals", t =>
                         {
@@ -223,7 +297,7 @@ namespace FitGy.Migrations
 
                     b.ToTable("MealItems", t =>
                         {
-                            t.HasCheckConstraint("CK_MealItems_ExactlyOneSource", "(\"ProductFoodId\" IS NOT NULL AND \"ReceptId\" IS NULL)\nOR\n(\"ProductFoodId\" IS NULL AND \"ReceptId\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_MealItems_ExactlyOneSource", "(\"ProductFoodId\" IS NOT NULL AND \"ReceptId\" IS NULL)\r\nOR\r\n(\"ProductFoodId\" IS NULL AND \"ReceptId\" IS NOT NULL)");
                         });
                 });
 
@@ -247,6 +321,9 @@ namespace FitGy.Migrations
                     b.Property<decimal>("Fats")
                         .HasColumnType("numeric");
 
+                    b.Property<string>("GenerationKey")
+                        .HasColumnType("text");
+
                     b.Property<string>("Goal")
                         .IsRequired()
                         .HasColumnType("text");
@@ -266,7 +343,8 @@ namespace FitGy.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "GenerationKey")
+                        .IsUnique();
 
                     b.ToTable("MealPlans");
                 });
@@ -324,6 +402,22 @@ namespace FitGy.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("MuscleGroups");
+                });
+
+            modelBuilder.Entity("FitGy.Models.MuscleModelMapping", b =>
+                {
+                    b.Property<string>("ObjectName")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<int>("MuscleId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ObjectName");
+
+                    b.HasIndex("MuscleId");
+
+                    b.ToTable("MuscleModelMappings");
                 });
 
             modelBuilder.Entity("FitGy.Models.NutritionSettings", b =>
@@ -399,6 +493,12 @@ namespace FitGy.Migrations
                     b.Property<int>("Repetitions")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("RepetitionsMax")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RepsInReserve")
+                        .HasColumnType("integer");
+
                     b.Property<int>("RestSeconds")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
@@ -418,9 +518,18 @@ namespace FitGy.Migrations
 
                     b.HasIndex("ExerciseId");
 
-                    b.HasIndex("WorkoutId", "Order");
+                    b.HasIndex("WorkoutId", "ExerciseId")
+                        .IsUnique();
 
-                    b.ToTable("PlanWorkouts");
+                    b.HasIndex("WorkoutId", "Order")
+                        .IsUnique();
+
+                    b.ToTable("PlanWorkouts", t =>
+                        {
+                            t.HasCheckConstraint("CK_PlanWorkouts_Load", "\"Sets\" BETWEEN 1 AND 20 AND \"Repetitions\" BETWEEN 0 AND 1000\r\nAND \"RestSeconds\" BETWEEN 0 AND 3600 AND (\"Weight\" IS NULL OR \"Weight\" >= 0)\r\nAND (\"RepetitionsMax\" IS NULL OR \"RepetitionsMax\" BETWEEN \"Repetitions\" AND 1000)\r\nAND (\"RepsInReserve\" IS NULL OR \"RepsInReserve\" BETWEEN 0 AND 20)");
+
+                            t.HasCheckConstraint("CK_PlanWorkouts_Order", "\"Order\" > 0");
+                        });
                 });
 
             modelBuilder.Entity("FitGy.Models.ProductFood", b =>
@@ -786,6 +895,10 @@ namespace FitGy.Migrations
                         .IsRequired()
                         .HasColumnType("integer[]");
 
+                    b.Property<string>("TrainingLocation")
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)");
+
                     b.Property<DateTime>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -796,6 +909,8 @@ namespace FitGy.Migrations
                             t.HasCheckConstraint("CK_TrainingSettings_DaysPerWeek", "\"DaysPerWeek\" BETWEEN 1 AND 7");
 
                             t.HasCheckConstraint("CK_TrainingSettings_SessionDuration", "\"SessionDurationMinutes\" BETWEEN 15 AND 180");
+
+                            t.HasCheckConstraint("CK_TrainingSettings_TrainingLocation", "\"TrainingLocation\" IN ('home', 'gym')");
                         });
                 });
 
@@ -865,6 +980,7 @@ namespace FitGy.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("NormalizedEmail")
+                        .IsUnique()
                         .HasDatabaseName("EmailIndex");
 
                     b.HasIndex("NormalizedUserName")
@@ -888,6 +1004,9 @@ namespace FitGy.Migrations
                     b.Property<int>("DurationMinutes")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsRecovery")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("SequenceNumber")
                         .HasColumnType("integer");
 
@@ -895,12 +1014,16 @@ namespace FitGy.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Title")
+                        .HasColumnType("text");
+
                     b.Property<int>("WorkoutProgramId")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("WorkoutProgramId");
+                    b.HasIndex("WorkoutProgramId", "Date")
+                        .IsUnique();
 
                     b.ToTable("Workouts");
                 });
@@ -919,6 +1042,9 @@ namespace FitGy.Migrations
                     b.Property<string>("Goal")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -942,7 +1068,10 @@ namespace FitGy.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("WorkoutPrograms");
+                    b.ToTable("WorkoutPrograms", t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkoutPrograms_Period", "\"StartDate\" <= \"EndDate\"");
+                        });
                 });
 
             modelBuilder.Entity("FitGy.Models.WorkoutResult", b =>
@@ -985,6 +1114,8 @@ namespace FitGy.Migrations
                         .IsUnique()
                         .HasFilter("\"WorkoutSessionId\" IS NOT NULL");
 
+                    b.HasIndex("WorkoutSessionId", "WorkoutId");
+
                     b.ToTable("WorkoutResults");
                 });
 
@@ -1003,6 +1134,22 @@ namespace FitGy.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<string>("Feedback")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("PausedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("Rating")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RestDurationSeconds")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("RestStartedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("StartedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -1010,6 +1157,9 @@ namespace FitGy.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<int>("TotalPausedSeconds")
+                        .HasColumnType("integer");
 
                     b.Property<int>("WorkoutId")
                         .HasColumnType("integer");
@@ -1023,7 +1173,17 @@ namespace FitGy.Migrations
                         {
                             t.HasCheckConstraint("CK_WorkoutSessions_CompletionMode", "\"CompletionMode\" IS NULL OR (\"Status\" = 'Completed' AND \"CompletionMode\" IN ('Quick', 'Detailed'))");
 
-                            t.HasCheckConstraint("CK_WorkoutSessions_Status", "(\"Status\" = 'InProgress' AND \"CompletedAtUtc\" IS NULL)\nOR\n(\"Status\" = 'Completed' AND \"CompletedAtUtc\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_WorkoutSessions_Paused", "\"PausedAtUtc\" IS NULL OR (\"Status\" = 'InProgress' AND \"CompletedAtUtc\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_WorkoutSessions_Rating", "\"Rating\" IS NULL OR \"Rating\" BETWEEN 1 AND 5");
+
+                            t.HasCheckConstraint("CK_WorkoutSessions_RestDuration", "\"RestDurationSeconds\" IS NULL OR \"RestDurationSeconds\" BETWEEN 0 AND 3600");
+
+                            t.HasCheckConstraint("CK_WorkoutSessions_RestState", "(\"RestStartedAtUtc\" IS NULL AND \"RestDurationSeconds\" IS NULL) OR (\"RestStartedAtUtc\" IS NOT NULL AND \"RestDurationSeconds\" IS NOT NULL AND \"Status\" = 'InProgress')");
+
+                            t.HasCheckConstraint("CK_WorkoutSessions_Status", "(\"Status\" = 'InProgress' AND \"CompletedAtUtc\" IS NULL)\r\nOR\r\n(\"Status\" = 'Completed' AND \"CompletedAtUtc\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_WorkoutSessions_TotalPausedSeconds", "\"TotalPausedSeconds\" >= 0");
                         });
                 });
 
@@ -1042,6 +1202,9 @@ namespace FitGy.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<int>("Repetitions")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RepsInReserve")
                         .HasColumnType("integer");
 
                     b.Property<int>("SetNumber")
@@ -1063,11 +1226,111 @@ namespace FitGy.Migrations
                         {
                             t.HasCheckConstraint("CK_WorkoutSets_Duration", "\"DurationSeconds\" IS NULL OR \"DurationSeconds\" >= 0");
 
+                            t.HasCheckConstraint("CK_WorkoutSets_RIR", "\"RepsInReserve\" BETWEEN 0 AND 20");
+
                             t.HasCheckConstraint("CK_WorkoutSets_Repetitions", "\"Repetitions\" >= 0");
 
                             t.HasCheckConstraint("CK_WorkoutSets_SetNumber", "\"SetNumber\" > 0");
 
                             t.HasCheckConstraint("CK_WorkoutSets_Weight", "\"Weight\" IS NULL OR \"Weight\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("FitGy.Models.WorkoutTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Goal")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CreatedAtUtc");
+
+                    b.ToTable("WorkoutTemplates");
+                });
+
+            modelBuilder.Entity("FitGy.Models.WorkoutTemplateExercise", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ExerciseId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsWarmup")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Repetitions")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RepetitionsMax")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RepsInReserve")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RestSeconds")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Sets")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("Weight")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)");
+
+                    b.Property<int>("WorkoutTemplateId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExerciseId");
+
+                    b.HasIndex("WorkoutTemplateId", "ExerciseId")
+                        .IsUnique();
+
+                    b.HasIndex("WorkoutTemplateId", "Order")
+                        .IsUnique();
+
+                    b.ToTable("WorkoutTemplateExercises", t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkoutTemplateExercises_Range", "(\"RepetitionsMax\" IS NULL OR \"RepetitionsMax\" BETWEEN \"Repetitions\" AND 1000) AND (\"RepsInReserve\" IS NULL OR \"RepsInReserve\" BETWEEN 0 AND 20)");
+
+                            t.HasCheckConstraint("CK_WorkoutTemplateExercises_Repetitions", "\"Repetitions\" BETWEEN 0 AND 1000");
+
+                            t.HasCheckConstraint("CK_WorkoutTemplateExercises_Rest", "\"RestSeconds\" BETWEEN 0 AND 3600");
+
+                            t.HasCheckConstraint("CK_WorkoutTemplateExercises_Sets", "\"Sets\" BETWEEN 1 AND 20");
+
+                            t.HasCheckConstraint("CK_WorkoutTemplateExercises_Weight", "\"Weight\" IS NULL OR \"Weight\" >= 0");
                         });
                 });
 
@@ -1203,6 +1466,17 @@ namespace FitGy.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("FitGy.Models.BodyMeasurement", b =>
+                {
+                    b.HasOne("FitGy.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("FitGy.Models.ExerciseEquipment", b =>
                 {
                     b.HasOne("FitGy.Models.Equipment", "Equipment")
@@ -1296,6 +1570,17 @@ namespace FitGy.Migrations
                         .IsRequired();
 
                     b.Navigation("MuscleGroup");
+                });
+
+            modelBuilder.Entity("FitGy.Models.MuscleModelMapping", b =>
+                {
+                    b.HasOne("FitGy.Models.Muscle", "Muscle")
+                        .WithMany()
+                        .HasForeignKey("MuscleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Muscle");
                 });
 
             modelBuilder.Entity("FitGy.Models.NutritionSettings", b =>
@@ -1439,7 +1724,8 @@ namespace FitGy.Migrations
 
                     b.HasOne("FitGy.Models.WorkoutSession", "WorkoutSession")
                         .WithMany()
-                        .HasForeignKey("WorkoutSessionId")
+                        .HasForeignKey("WorkoutSessionId", "WorkoutId")
+                        .HasPrincipalKey("Id", "WorkoutId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Exercise");
@@ -1469,6 +1755,36 @@ namespace FitGy.Migrations
                         .IsRequired();
 
                     b.Navigation("WorkoutResult");
+                });
+
+            modelBuilder.Entity("FitGy.Models.WorkoutTemplate", b =>
+                {
+                    b.HasOne("FitGy.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FitGy.Models.WorkoutTemplateExercise", b =>
+                {
+                    b.HasOne("FitGy.Models.Exercise", "Exercise")
+                        .WithMany()
+                        .HasForeignKey("ExerciseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FitGy.Models.WorkoutTemplate", "WorkoutTemplate")
+                        .WithMany("Exercises")
+                        .HasForeignKey("WorkoutTemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Exercise");
+
+                    b.Navigation("WorkoutTemplate");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -1532,6 +1848,11 @@ namespace FitGy.Migrations
             modelBuilder.Entity("FitGy.Models.Recept", b =>
                 {
                     b.Navigation("Ingredients");
+                });
+
+            modelBuilder.Entity("FitGy.Models.WorkoutTemplate", b =>
+                {
+                    b.Navigation("Exercises");
                 });
 #pragma warning restore 612, 618
         }

@@ -1,16 +1,142 @@
 <!doctype html>
 <html lang="ru">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FitGy</title>
-<link rel="stylesheet" href="/css/nutrition-plan.css"><link rel="stylesheet" href="/css/api.css">
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script type="module" src="/js/app.js"></script></head><body data-page="profile"><header class="header"><div class="container"><nav aria-label="Основная навигация"><ul class="nav-list">
-<li class="nav-logo"><a href="/"><img src="/img/logo/logo.png" alt="FitGy"></a></li>
-<li><ul class="nav-center"><li><a href="/">Питание</a></li><li><a href="/html/profile.html">Профиль</a></li><li><a href="/html/login.html">Аккаунт</a></li></ul></li>
-<li><button id="logout" class="secondary" hidden>Выйти</button></li></ul></nav></div></header>
-<div id="message" role="status" hidden></div><main class="container"><h1>Профиль</h1><div class="grid">
-<section class="card"><h2>Личные данные</h2><form id="personal"><label>Имя<input name="fullName" required></label><label>Логин<input name="login" required></label><label>Дата рождения<input name="birthDate" type="date" required></label><label>Пол<select name="gender"><option>мужской</option><option>женский</option></select></label><p id="profile-email" class="muted"></p><button>Сохранить</button></form></section>
-<section class="card"><h2>Параметры и тренировки</h2><form id="profile"><div class="row"><label>Рост, см<input name="height" type="number" min="50" max="300" required></label><label>Вес, кг<input name="weight" type="number" min="20" max="500" step="0.1" required></label></div><label>Уровень подготовки<select name="fitnessLevel"><option value="beginner">Начальный</option><option value="intermediate">Средний</option><option value="advanced">Продвинутый</option></select></label><label>Тренировок в неделю<input name="trainingFrequency" type="number" min="0" max="7" value="3" required></label><label>Цель тренировок<select name="trainingGoal"><option value="fitness">Улучшение формы</option><option value="strength">Сила</option><option value="endurance">Выносливость</option><option value="loss">Похудение</option><option value="gain">Набор мышц</option><option value="maintenance">Поддержание веса</option></select></label><label>Доступный инвентарь<input name="availableEquipment"></label><button>Сохранить параметры</button></form></section>
-<section class="card"><h2>Питание</h2><form id="settings"><label>Цель<select name="goal"><option value="maintenance">Поддержание веса</option><option value="loss">Похудение</option><option value="gain">Набор мышц</option></select></label><label>Активность<select name="activityLevel"><option value="training-frequency">По частоте тренировок</option><option value="sedentary">Низкая</option><option value="light">Лёгкая</option><option value="moderate">Средняя</option><option value="high">Высокая</option><option value="very-high">Очень высокая</option></select></label>
-<label>Предпочтения, через запятую<input name="preferences" placeholder="Рис, овощи"></label><label>Аллергены, через запятую<input name="allergens" placeholder="Молоко, рыба"></label><label>Ограничения, через запятую<input name="restrictions"></label>
-<div id="excluded-picker"></div><p class="muted">Исключённые продукты</p><div id="excluded"></div><p id="nutrition-target" class="macro"></p><button>Сохранить и пересчитать</button></form></section></div></main><dialog id="dialog"><div id="dialog-body"></div><div class="actions"><button id="dialog-close" type="button" class="secondary">Закрыть</button></div></dialog></body></html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#091521">
+    <title>Профиль — FitGy</title>
+    <link rel="stylesheet" href="/css/fitgy.css">
+    <link rel="stylesheet" href="/css/profile.css">
+    <link rel="stylesheet" href="/css/navigation.css">
+    <script type="module" src="/js/navigation.js"></script>
+    <script type="module" src="/js/app.js"></script>
+</head>
+<body data-page="profile" class="fitgy-shell profile-page">
+<aside id="fitgy-navigation"></aside>
+<main class="profile-main">
+    <h1>Профиль</h1>
+    <div id="message" class="profile-message" role="status" tabindex="-1" hidden></div>
+    <p id="profile-loading" role="status">Загружаем профиль…</p>
+    <a id="profile-sign-in" class="profile-primary" hidden>Войти в аккаунт</a>
+
+    <div id="profile-workspace" hidden>
+        <header class="profile-hero profile-card">
+            <span id="profile-initials" class="profile-avatar" aria-hidden="true"></span>
+            <div class="profile-identity">
+                <h2 id="profile-name"></h2>
+                <p id="profile-identity-email"></p>
+            </div>
+            <a href="#personal-data" class="profile-secondary">Редактировать профиль</a>
+        </header>
+
+        <nav class="profile-nav" aria-label="Разделы профиля">
+            <a href="#personal-data">Личные данные</a>
+            <a href="#nutrition-settings">Питание и цели</a>
+            <a href="#preferences">Предпочтения</a>
+            <a href="#email">Электронная почта</a>
+        </nav>
+
+        <section id="profile-overview" class="profile-card profile-overview" aria-labelledby="overview-title" hidden>
+            <h2 id="overview-title" tabindex="-1">Дневная цель</h2>
+            <p id="profile-target-summary"></p>
+            <a class="profile-primary" href="#nutrition-settings">Настроить питание и цели</a>
+        </section>
+        <p class="profile-back"><a href="#overview">← К профилю</a></p>
+
+        <section id="personal-panel" class="profile-panel profile-card" hidden>
+            <h2 tabindex="-1">Личные данные</h2>
+            <form id="personal" class="profile-form">
+                <div class="profile-fields">
+                    <label>Имя<input name="fullName" autocomplete="name" maxlength="120" required></label>
+                    <label>Логин<input name="login" autocomplete="username" maxlength="100" required></label>
+                    <label>Дата рождения<input name="birthDate" type="date" autocomplete="bday" required></label>
+                    <label>Пол<select name="gender"><option>мужской</option><option>женский</option></select></label>
+                </div>
+                <button type="submit" class="profile-primary">Сохранить личные данные</button>
+            </form>
+        </section>
+
+        <section id="nutrition-settings-panel" class="profile-panel" hidden>
+            <div class="profile-card">
+                <h2 tabindex="-1">Питание и цели</h2>
+                <form id="settings" class="profile-form">
+                    <div class="profile-fields">
+                        <label>Цель питания
+                            <select name="goal">
+                                <option value="maintenance">Поддержание веса</option>
+                                <option value="loss">Похудение</option>
+                                <option value="gain">Набор мышц</option>
+                            </select>
+                        </label>
+                        <label>Повседневная активность
+                            <select name="activityLevel">
+                                <option value="training-frequency">По частоте тренировок</option>
+                                <option value="sedentary">Низкая</option><option value="light">Лёгкая</option>
+                                <option value="moderate">Средняя</option><option value="high">Высокая</option>
+                                <option value="very-high">Очень высокая</option>
+                            </select>
+                        </label>
+                    </div>
+                    <a href="/html/training.html#settings">Настройки тренировочной программы</a>
+                    <button type="submit" class="profile-primary">Сохранить и пересчитать</button>
+                </form>
+            </div>
+            <div class="profile-card profile-target">
+                <div class="profile-card-heading">
+                    <h2>Дневная цель</h2>
+                    <time id="nutrition-calculated-at"></time>
+                </div>
+                <p id="nutrition-empty">Заполните параметры тела и рассчитайте норму калорий и БЖУ.</p>
+                <dl id="nutrition-target" class="profile-metrics" hidden>
+                    <div><dt>Калории</dt><dd data-macro="dailyCalories"></dd></div>
+                    <div><dt>Белки</dt><dd data-macro="proteins"></dd></div>
+                    <div><dt>Жиры</dt><dd data-macro="fats"></dd></div>
+                    <div><dt>Углеводы</dt><dd data-macro="carbohydrates"></dd></div>
+                </dl>
+            </div>
+            <div id="body-parameters" class="profile-card">
+                <h2>Параметры тела</h2>
+                <form id="profile" class="profile-form">
+                    <div class="profile-fields">
+                        <label>Рост, см<input name="height" type="number" min="50" max="300" required></label>
+                        <label>Вес, кг<input name="weight" type="number" min="20" max="500" step="0.1" required></label>
+                        <label>Тренировок в неделю<input name="trainingFrequency" type="number" min="0" max="7" value="3" required></label>
+                    </div>
+                    <button type="submit" class="profile-secondary">Сохранить параметры</button>
+                </form>
+            </div>
+        </section>
+
+        <section id="preferences-panel" class="profile-panel profile-card" hidden>
+            <h2 tabindex="-1">Предпочтения</h2>
+            <div class="profile-form">
+                <label>Любимые продукты
+                    <input name="preferences" form="settings" placeholder="Например, рис, овощи" aria-describedby="profile-tags-hint">
+                </label>
+                <label>Аллергены<input name="allergens" form="settings" aria-describedby="profile-tags-hint"></label>
+                <label>Пищевые ограничения<input name="restrictions" form="settings" aria-describedby="profile-tags-hint"></label>
+                <p id="profile-tags-hint">Перечислите значения через запятую.</p>
+                <div id="excluded-picker"></div>
+                <div class="profile-exclusions">
+                    <h3>Исключённые продукты</h3>
+                    <div id="excluded"></div>
+                </div>
+                <button type="submit" form="settings" class="profile-primary">Сохранить предпочтения</button>
+            </div>
+        </section>
+
+        <section id="email-panel" class="profile-panel profile-card" hidden>
+            <h2 tabindex="-1">Электронная почта</h2>
+            <p id="profile-email"></p>
+            <form id="confirm-email-form" class="profile-form">
+                <button type="submit" class="profile-secondary">Отправить письмо для подтверждения</button>
+            </form>
+            <form id="change-email-form" class="profile-form">
+                <label>Новый адрес<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+                <button type="submit" class="profile-primary">Запросить смену почты</button>
+            </form>
+        </section>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FitGy — Упражнения</title><link rel="stylesheet" href="/css/fitgy.css"><link rel="stylesheet" href="/css/exercises-redesign.css"><script type="module" src="/js/exercise-library.js"></script><link rel="stylesheet" href="/css/navigation.css"><script type="module" src="/js/navigation.js"></script>
+</head><body class="fitgy-shell ex-page">
+<svg class="symbol-defs" xmlns="http://www.w3.org/2000/svg"><symbol id="x-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v10h-6v-7H9v7H3z"/></symbol><symbol id="x-dumbbell" viewBox="0 0 24 24"><path d="M3 9v6m4-9v12m10-12v12m4-9v6M7 12h10M1 9h2v6H1zm20 0h2v6h-2z"/></symbol><symbol id="x-book" viewBox="0 0 24 24"><path d="M12 5c-3-2-6-2-10-1v16c4-1 7-1 10 1 3-2 6-2 10-1V4c-4-1-7-1-10 1zm0 0v16"/></symbol><symbol id="x-food" viewBox="0 0 24 24"><path d="M3 2v7m3-7v7m3-7v7M3 9h6m-3 0v13M17 2c-6 4-6 11 0 12h3V2zm0 12v8"/></symbol><symbol id="x-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M7 17v-5m5 5V8m5 9V5"/></symbol><symbol id="x-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol><symbol id="x-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol><symbol id="x-heart" viewBox="0 0 24 24"><path d="M20 5a5 5 0 0 0-8 1 5 5 0 0 0-8-1c-5 6 8 15 8 15S25 11 20 5Z"/></symbol><symbol id="x-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 8-3 8-3 10h18c0-2-3-2-3-10M10 21h4"/></symbol><symbol id="x-filter" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18M8 2v6m8 1v6m-8 1v6"/></symbol><symbol id="x-play" viewBox="0 0 24 24"><path d="m7 4 14 8-14 8z"/></symbol><symbol id="x-layers" viewBox="0 0 24 24"><path d="m12 2 10 6-10 6L2 8zm-10 11 10 6 10-6M2 18l10 5 10-5"/></symbol></svg>
+<aside id="fitgy-navigation"></aside>
+<div class="ex-shell"><header class="ex-top"><a class="ex-mobile-brand ex-brand" href="/">Fit<span>Gy</span></a><div class="ex-heading"><h1>Упражнения</h1><p>Справочник упражнений с описанием, техникой и целевыми мышцами.</p></div><div class="ex-user"><a class="ex-avatar" href="/html/profile.html" aria-label="Профиль">👤</a><a id="account-name" href="/html/profile.html" class="ex-account">Профиль ⌄</a></div></header>
+<main class="ex-content"><div class="ex-filterbar"><label class="ex-search"><svg><use href="#x-search"/></svg><input id="search" type="search" aria-label="Название упражнения" placeholder="Найти упражнение" autocomplete="off"></label><button type="button" id="filter-toggle" aria-controls="filter-set" aria-expanded="false" class="ex-filter-toggle"><svg><use href="#x-filter"/></svg>Фильтры</button><div class="ex-filter-set" id="filter-set"><label class="ex-select"><span>◈</span><select id="muscle-group" aria-label="Мышечная группа"><option value="">Мышечная группа</option></select></label><label class="ex-select"><svg><use href="#x-dumbbell"/></svg><select id="equipment" aria-label="Оборудование"><option value="">Оборудование</option></select></label><label class="ex-select"><svg><use href="#x-chart"/></svg><select id="level" aria-label="Сложность"><option value="">Уровень сложности</option></select></label><label class="ex-select ex-extra"><span>◉</span><select id="muscle" aria-label="Мышца"><option value="">Все мышцы</option></select></label><label class="ex-primary ex-extra"><input id="primary" type="checkbox">Только основные мышцы</label><button type="button" id="reset-filters">Сбросить фильтры</button></div></div>
+<p id="selection-mode" class="ex-selection-mode" hidden></p><div class="ex-columns"><section class="ex-list-panel"><div class="ex-list-head"><strong id="result-count">Загрузка упражнений…</strong><label class="ex-favorites"><input id="favorites-only" type="checkbox"> Избранное на этом устройстве</label><label class="ex-sort">Сортировка: <select id="sort"><option value="name">По названию</option><option value="difficulty">По сложности</option></select></label></div><div id="results" class="ex-results"></div><p id="status" class="ex-status" role="status" aria-live="polite"></p></section>
+<dialog class="ex-detail" id="exercise-detail" aria-labelledby="exercise-title">
+    <header class="ex-detail-header">
+        <div class="ex-detail-heading">
+            <h2 id="exercise-title"></h2>
+            <p id="exercise-difficulty" class="ex-detail-difficulty" hidden></p>
+        </div>
+        <div class="ex-detail-header-actions">
+            <button type="button" class="ex-detail-icon" id="detail-favorite" aria-label="Избранное" aria-pressed="false">
+                <svg aria-hidden="true"><use href="#x-heart"/></svg>
+            </button>
+            <button type="button" class="ex-detail-icon" id="detail-close" aria-label="Закрыть карточку упражнения" title="Закрыть" autofocus>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+        </div>
+    </header>
+    <div class="ex-detail-scroll">
+        <p id="detail-favorite-status" class="ex-detail-status" role="status"></p>
+        <div id="detail" class="ex-detail-body"></div>
+    </div>
+</dialog></div></main></div>
+</body></html>

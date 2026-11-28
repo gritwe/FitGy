@@ -42,10 +42,18 @@ public class AccountEmail(IOptions<AccountEmailOptions> options)
     public string CreateLink(string path, string email, string token)
     {
         if (!IsConfigured)
-            throw new InvalidOperationException("Почта аккаунтов не настроена.");
+            throw new InvalidOperationException(
+                "Почта аккаунтов не настроена.");
 
+        var baseUrl = _options.PublicBaseUrl!.TrimEnd('/');
+        var accountUrl = new Uri(baseUrl).AbsolutePath.EndsWith("/account", StringComparison.Ordinal)
+            ? baseUrl : baseUrl + "/account";
         return Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(
-            $"{_options.PublicBaseUrl!.TrimEnd('/')}/{path}",
-            new Dictionary<string, string?> { ["email"] = email, ["token"] = token });
+            $"{accountUrl}/{path}",
+            new Dictionary<string, string?>
+            {
+                ["email"] = email,
+                ["token"] = token
+            });
     }
 }

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Упражнения — админ-панель FitGy</title>
+<link rel="stylesheet" href="/css/admin-redesign.css"><script type="module" src="/js/admin.js"></script><link rel="stylesheet" href="/css/navigation.css"><script type="module" src="/js/navigation.js"></script></head>
+<body class="fitgy-shell admin-theme">
+<aside id="fitgy-navigation"></aside>
+<div class="admin-shell">
+ <div class="admin-main">
+  <header class="admin-topbar">
+   <a href="/" class="admin-mobile-logo"><i>Fit<span>Gy</span></i><small>Админ-панель</small></a>
+   <div class="admin-account"><span class="admin-bell" aria-hidden="true">♧<b></b></span><span class="admin-avatar" aria-hidden="true">👤</span><span class="admin-account-text">Администратор</span><span class="admin-chevron">⌄</span></div>
+  </header>
+  <main class="admin-content">
+   <div class="admin-heading"><h1 id="admin-heading-title">Упражнения</h1><p id="admin-heading-subtitle">Управление справочником упражнений.</p></div>
+   <nav id="admin-sections" class="admin-sections" aria-label="Разделы администрирования"></nav>
+   <p id="notice" class="admin-notice" role="status" aria-live="polite"></p>
+   <form id="search-form" class="admin-toolbar">
+    <label class="admin-search"><span aria-hidden="true" class="admin-search-icon">⌕</span><input type="search" id="search" placeholder="Найти упражнение..." maxlength="256" aria-label="Поиск"></label>
+    <label class="admin-filter" id="equipment-field"><span aria-hidden="true">♧</span><select id="equipment-filter" aria-label="Фильтр по оборудованию"><option value="">Оборудование: Все</option></select></label>
+    <label class="admin-filter" id="difficulty-field"><span aria-hidden="true">▥</span><select id="difficulty-filter" aria-label="Фильтр по сложности"><option value="">Сложность: Все</option></select></label>
+    <label class="admin-filter" id="category-field" hidden><select id="category" aria-label="Категория"><option value="">Все категории</option></select></label>
+    <button id="new" class="admin-primary" type="button">＋ <span>Добавить упражнение</span></button>
+    <select id="section" hidden aria-label="Раздел"></select><button id="search-submit" type="submit" hidden>Найти</button>
+   </form>
+   <div class="admin-table-wrap" id="admin-table-wrap">
+    <div class="admin-table-scroll"><table class="admin-data-table"><thead id="admin-table-head"><tr><th>Название</th><th>Мышечная группа</th><th>Оборудование</th><th>Сложность</th><th>Действие</th></tr></thead><tbody id="results"></tbody></table></div>
+    <div id="admin-empty" class="admin-empty" hidden>Записи не найдены.</div>
+   </div>
+   <section class="admin-pagebar" aria-label="Страницы списка">
+    <div id="admin-page-summary" class="admin-page-summary"></div>
+    <nav id="admin-pagination" class="admin-pagination" aria-label="Пагинация"></nav>
+    <label class="admin-page-size"> <span>На странице</span><select id="page-size" aria-label="Количество записей на странице"><option value="5">По 5 на странице</option><option value="7" selected>По 7 на странице</option><option value="10">По 10 на странице</option><option value="20">По 20 на странице</option></select></label>
+   </section>
+   <div class="admin-legacy-pagination" hidden><button id="previous" type="button">Назад</button><button id="next" type="button">Вперёд</button></div>
+   <section id="editor-panel" class="admin-editor-backdrop" hidden aria-label="Редактор записи"><div class="admin-editor" role="dialog" aria-modal="true" aria-labelledby="editor-title"><header><h2 id="editor-title">Редактирование</h2><button type="button" id="admin-editor-close" aria-label="Закрыть редактор">×</button></header><form id="editor" class="admin-editor-form"></form><div id="additional" class="admin-extra"></div></div></section>
+  </main>
+ </div>
+</div>
+</body></html>

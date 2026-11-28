@@ -1,4 +1,3 @@
-/* Адаптация оформления D:/project для экранов текущего API. */
 :root{color-scheme:dark;--accent:#4285f4;--muted:#a6afc1;--surface:#141820;--border:#2a303d}
 body{background:#080a0e;line-height:1.6;font-family:Montserrat,Arial,sans-serif}
 .container,.header .container{width:min(1240px,100%);padding:0 24px}

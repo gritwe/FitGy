@@ -10,7 +10,6 @@ public class MealPlanGenerationRequest
     public int DurationDays { get; set; } = 7;
     public DateOnly StartDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
 
-    // Старые клиенты могут прислать цель, совпадающую с сохранённой.
     public string? Goal { get; set; }
     public string? DietaryRestrictions { get; set; }
     public string? FoodPreferences { get; set; }

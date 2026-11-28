@@ -1,4 +1,3 @@
-
 using FitGy.Data;
 using FitGy.Models;
 using FitGy.Services;
@@ -8,7 +7,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
-
 
 namespace FitGy.Controllers;
 
@@ -27,7 +25,6 @@ public class ProfileController : ControllerBase
         _users = users;
     }
 
-
     public record CreateProfileRequest(
         decimal Height,
         decimal Weight,
@@ -38,7 +35,6 @@ public class ProfileController : ControllerBase
         string Preferences,
         string? TrainingGoal = null
     );
-
 
     [HttpGet("me")]
     public async Task<IActionResult> GetMyProfile()
@@ -88,7 +84,6 @@ public class ProfileController : ControllerBase
         });
     }
 
-
     [HttpPost]
     public async Task<IActionResult> CreateProfile(
         [FromBody] CreateProfileRequest request)
@@ -100,7 +95,6 @@ public class ProfileController : ControllerBase
             return Unauthorized();
         }
 
-
         if (!IsTrainingGoalValid(request.TrainingGoal) ||
             request.Height <= 0 ||
             request.Weight <= 0 ||
@@ -109,7 +103,6 @@ public class ProfileController : ControllerBase
         {
             return BadRequest("Некорректные параметры профиля.");
         }
-
 
         var existingProfile = await _context.ProfileUsers
             .AnyAsync(p => p.UserId == userId);
@@ -140,7 +133,6 @@ public class ProfileController : ControllerBase
             new { },
             new { message = "Профиль успешно создан" });
     }
-
 
     [HttpPut]
     public async Task<IActionResult> UpdateProfile(
@@ -187,8 +179,6 @@ public class ProfileController : ControllerBase
         });
     }
 
-
-
     public record UpdateProfileRequest(
         decimal Height,
         decimal Weight,
@@ -199,8 +189,6 @@ public class ProfileController : ControllerBase
         string Preferences,
         string? TrainingGoal = null
     );
-
-
 
     public record PersonalDetailsRequest(
         [Required, StringLength(120)] string FullName,

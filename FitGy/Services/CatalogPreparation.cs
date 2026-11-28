@@ -1,4 +1,4 @@
-using FitGy.Models;
+using FitGy.Models.Nutrition;
 
 namespace FitGy.Services;
 
@@ -9,7 +9,6 @@ public static class CatalogPreparation
 
     public static PlanningRecipe? Prepare(Recept recipe, RecipeNutritionResult result, NutritionSettings settings)
     {
-        // Неизвестный аллерген и непроверенное ограничение закрывают допуск.
         if (RecipePlanningService.NormalizeTags(settings.Allergens).Length > 0 ||
             RecipePlanningService.NormalizeTags(settings.Restrictions).Length > 0)
             return null;

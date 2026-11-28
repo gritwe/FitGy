@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#06111a">
+    <title>Питание — FitGy</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/nutrition-redesign.css">
+    <script type="module" src="/js/app.js"></script>
+<link rel="stylesheet" href="/css/navigation.css"><script type="module" src="/js/navigation.js"></script>
+</head>
+<body data-page="nutrition" class="fitgy-shell dashboard-page nutrition-app">
+<svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/></symbol>
+    <symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M2 9v6m3-9v12m3-7h8m0-5v12m3-9v6m3-6v6M5 9h3m8 0h3M5 15h3m8 0h3"/></symbol>
+    <symbol id="i-food" viewBox="0 0 24 24"><path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M17 21V3c-5 3-5 11 0 11h3"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M7 16v-4m5 4V8m5 8V5"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1zm0 0v15"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 22c0-9 16-9 16 0"/></symbol>
+</svg>
+<aside id="fitgy-navigation"></aside>
+<div class="app-area">
+    <header class="topbar nutrition-topbar">
+        <a class="mobile-brand brand" href="/">Fit<span>Gy</span></a>
+        <h1>Питание</h1>
+        <div class="user-actions">
+            <a class="avatar" id="nutrition-account" href="/html/profile.html" aria-label="Профиль"><svg aria-hidden="true"><use href="#i-user"/></svg></a>
+        </div>
+    </header>
+    <main class="nutrition-shell">
+        <nav class="nutrition-tabs" aria-label="Разделы питания">
+            <a href="#myday" data-tab="myday" aria-current="page">Мой день</a>
+            <a href="#plan" data-tab="plan">План</a>
+            <a href="#recipes" data-tab="recipes">Рецепты</a>
+            <a href="#shopping" data-tab="shopping">Покупки</a>
+            <a href="#statistics" data-tab="statistics">Статистика</a>
+        </nav>
+        <div id="message" class="notice nutrition-message" role="status" aria-live="polite" hidden></div>
+        <p id="nutrition-loading" class="notice" role="status">Загружаем рацион…</p>
+        <div id="nutrition-guest" class="surface empty-state" hidden>
+            <h2>Войдите в FitGy</h2>
+            <p class="muted">Ваш рацион, рецепты и список покупок доступны в аккаунте.</p>
+            <a class="button primary" href="/html/login.html">Войти</a>
+        </div>
+        <div id="nutrition-workspace" hidden>
+            <section class="nutrition-panel" data-panel="myday" aria-labelledby="today-title">
+                <div class="section-heading">
+                    <div><h2 id="today-title">Сегодня</h2><p class="muted" id="today-date-label"></p></div>
+                    <a class="button secondary" href="#plan">Открыть план</a>
+                </div>
+                <section class="surface day-card" id="today-content" aria-label="Дневная норма и потребление">
+                    <div class="day-photo"></div>
+                    <div class="day-content">
+                        <div class="calorie-row">
+                            <div class="calorie-ring" id="today-ring" aria-hidden="true"><strong id="today-percentage">—</strong></div>
+                            <div class="day-energy">
+                                <span class="muted">Потреблено</span>
+                                <h3 id="today-consumed">—</h3>
+                                <p id="today-remaining" class="muted"></p>
+                                <div class="bar" aria-hidden="true"><div id="today-calories-bar" class="bar-fill green"></div></div>
+                            </div>
+                        </div>
+                        <div class="macro-row" id="today-macros"></div>
+                    </div>
+                </section>
+                <div id="today-empty" class="surface empty-state" hidden></div>
+                <div id="today-meals" class="meals-board" aria-label="Приёмы пищи сегодня"></div>
+            </section>
+            <section class="nutrition-panel" data-panel="plan" aria-labelledby="plan-title" hidden>
+                <div class="section-heading"><h2 id="plan-title">План питания</h2><button class="primary open-generate" type="button">Создать план</button></div>
+                <div id="plan-empty" class="surface empty-state" hidden><h3 id="plan-empty-title">У вас пока нет плана</h3><p class="muted">Создайте рацион с учётом цели и пищевых ограничений.</p></div>
+                <div id="plan-content" hidden>
+                    <div class="plan-toolbar surface">
+                        <label>План<select id="plans"></select></label>
+                        <div class="day-control">
+                            <button id="prev-day" type="button" class="secondary icon-button" aria-label="Предыдущий день">‹</button>
+                            <label>День<select id="days"></select></label>
+                            <button id="next-day" type="button" class="secondary icon-button" aria-label="Следующий день">›</button>
+                        </div>
+                    </div>
+                    <section class="daily-summary surface" aria-label="Сводка плана на день">
+                        <div><span class="muted">Цель на день</span><strong id="target-calories">—</strong><small id="target-macros"></small></div>
+                        <div><span class="muted">Запланировано</span><strong id="total-calories">—</strong><small id="daily-total"></small></div>
+                    </section>
+                    <p id="target" class="muted plan-warning" hidden></p>
+                    <div id="meals" class="meals-board"></div>
+                </div>
+            </section>
+            <section class="nutrition-panel" data-panel="recipes" aria-labelledby="recipes-title" hidden>
+                <div class="section-heading"><h2 id="recipes-title">Рецепты</h2></div>
+                <div id="recipe-catalog" class="surface panel"></div>
+            </section>
+            <section class="nutrition-panel" data-panel="shopping" aria-labelledby="shopping-title" hidden>
+                <div class="section-heading"><h2 id="shopping-title">Список покупок</h2><a id="download" class="button secondary" hidden>Скачать CSV</a></div>
+                <label class="report-picker">План для покупок<select id="shopping-plan-select"></select></label>
+                <p id="shopping-warning" class="muted"></p>
+                <div id="shopping" class="surface panel"></div>
+            </section>
+            <section class="nutrition-panel" data-panel="statistics" aria-labelledby="statistics-title" hidden>
+                <div class="section-heading"><h2 id="statistics-title">Статистика питания</h2></div>
+                <label class="report-picker">План для статистики<select id="statistics-plan-select"></select></label>
+                <div id="stats" class="stats-board"></div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<dialog id="generate-dialog" aria-labelledby="generate-title">
+    <div class="dialog-heading"><h2 id="generate-title">Создать план</h2><button type="button" class="secondary icon-button close-generate" aria-label="Закрыть">×</button></div>
+    <p class="muted">Учитываются <a href="/html/profile.html#nutrition-settings">цель и пищевые ограничения из профиля</a>.</p>
+    <p class="notice dialog-message" role="status" hidden></p>
+    <form id="generate">
+        <label>Дата начала<input name="startDate" type="date" required></label>
+        <label>Продолжительность<select name="durationDays"><option value="7" selected>7 дней</option><option value="14">14 дней</option><option value="28">28 дней</option></select></label>
+        <label>Приёмов пищи в день<select name="mealsPerDay"><option value="4">4, включая перекус</option><option value="3">3 основных</option></select></label>
+        <button class="primary" type="submit">Сгенерировать план</button>
+    </form>
+</dialog>
+<dialog id="dialog" aria-label="Действия с блюдом">
+    <div class="dialog-heading"><button id="dialog-close" type="button" class="secondary icon-button" aria-label="Закрыть">×</button></div>
+    <p class="notice dialog-message" role="status" hidden></p>
+    <div id="dialog-body"></div>
+</dialog>
+</body>
+</html>

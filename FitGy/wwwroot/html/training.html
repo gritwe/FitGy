@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#06111a">
+    <title>Тренировки — FitGy</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/fitgy.css">
+    <link rel="stylesheet" href="/css/training.css">
+    <link rel="stylesheet" href="/css/navigation.css">
+    <script type="module" src="/js/training-design.js"></script>
+    <script type="module" src="/js/training.js"></script>
+    <script type="module" src="/js/navigation.js"></script>
+</head>
+<body class="fitgy-shell dashboard-page training-redesign">
+    <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M2 9v6m3-9v12m3-7h8m0-5v12m3-9v6m3-6v6M5 9h3m8 0h3M5 15h3m8 0h3"/></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="9"/><path d="M12 7v6l4 2M9 2h6"/></symbol>
+        <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7zm-10 10 10 5 10-5M2 17l10 5 10-5"/></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8z" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="17" rx="2"/><path d="M7 2v6m10-6v6M3 10h18m-11 5h5m-3-2v5"/></symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24"><path d="m10 2-.6 2.4-2.1.9-2.1-1.2-2 3.5 1.8 1.7v2.4l-1.8 1.7 2 3.5 2.1-1.2 2.1.9L10 19h4l.6-2.4 2.1-.9 2.1 1.2 2-3.5-1.8-1.7V9.3l1.8-1.7-2-3.5-2.1 1.2-2.1-.9L14 2z" transform="translate(0 1)"/><circle cx="12" cy="11.5" r="3"/></symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+        <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 22c0-9 16-9 16 0"/></symbol>
+    </svg>
+    <aside id="fitgy-navigation"></aside>
+    <div class="app-area">
+        <header class="topbar">
+            <a class="mobile-brand brand" href="/">Fit<span>Gy</span></a>
+            <h1>Тренировки</h1>
+            <div class="user-actions">
+                <a href="/html/profile.html" class="avatar" aria-label="Профиль"><svg aria-hidden="true"><use href="#i-user"/></svg></a>
+                <a href="/html/profile.html" id="account-name" class="account-name">Профиль</a>
+            </div>
+        </header>
+        <main class="main-content training-main">
+            <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+            <section class="training-program surface" aria-labelledby="new-program-name">
+                <div class="program-title">
+                    <h2 id="new-program-name">Моя программа тренировок</h2>
+                    <p><svg aria-hidden="true"><use href="#i-calendar"/></svg><span id="new-program-dates">Составьте программу под свою цель</span></p>
+                </div>
+                <button type="button" class="outline-button program-settings" id="open-settings">
+                    <svg aria-hidden="true"><use href="#i-settings"/></svg><span>Настроить план</span>
+                </button>
+            </section>
+
+            <div class="training-tabs" role="tablist" aria-label="Разделы тренировок">
+                <button id="tab-calendar" type="button" role="tab" aria-controls="calendar-design-content" aria-selected="true">
+                    <svg aria-hidden="true"><use href="#i-calendar"/></svg>Календарь
+                </button>
+                <button id="tab-builder" type="button" role="tab" aria-controls="training-content" aria-selected="false" tabindex="-1">
+                    <svg aria-hidden="true"><use href="#i-settings"/></svg>Создать план
+                </button>
+                <button id="tab-templates" type="button" role="tab" aria-controls="templates-design" aria-selected="false" tabindex="-1">
+                    <svg aria-hidden="true"><use href="#i-layers"/></svg>Шаблоны
+                </button>
+            </div>
+
+            <div id="calendar-design-content" class="training-workspace" tabindex="0" role="tabpanel" aria-labelledby="tab-calendar">
+                <div class="calendar-column">
+                    <section class="training-calendar surface" id="calendar">
+                        <header class="calendar-header">
+                            <h2>Календарь тренировок</h2>
+                            <div class="calendar-filters" id="calendar-filters" hidden>
+                                <label>Программа <select id="programs"></select></label>
+                                <label id="calendar-date-field" hidden>Перейти к дате <input id="calendar-date" type="date"></label>
+                            </div>
+                            <p id="calendar-summary" class="muted" hidden></p>
+                        </header>
+                        <div id="calendar-state-legend" class="state-legend" hidden>
+                            <span><i class="state-icon finished" aria-hidden="true">✓</i>Завершена</span>
+                            <span><i class="state-icon planned" aria-hidden="true">•</i>Запланирована</span>
+                            <span><i class="state-icon skipped" aria-hidden="true">×</i>Пропущена</span>
+                            <span><i class="state-icon active" aria-hidden="true">›</i>В процессе</span>
+                            <span><i class="state-icon rest" aria-hidden="true"></i>Отдых</span>
+                        </div>
+                        <div class="mobile-week-switch" id="mobile-week-switch" hidden>
+                            <button type="button" class="outline-button" id="prev-week" aria-label="Предыдущая неделя">‹</button>
+                            <div><strong id="mobile-week-label"></strong><small id="mobile-week-dates"></small></div>
+                            <button type="button" class="outline-button" id="next-week" aria-label="Следующая неделя">›</button>
+                        </div>
+                        <div id="new-calendar-weeks" class="new-calendar-weeks"></div>
+                        <div id="no-program" class="empty-program" hidden>
+                            <p>После сохранения программы здесь появятся тренировки и дни отдыха.</p>
+                            <button class="training-primary" id="calendar-create-program" type="button">Создать план</button>
+                        </div>
+                    </section>
+                    <details class="training-secondary-section surface" id="missed-training">
+                        <summary>Пропущенные тренировки</summary>
+                        <div id="missed"></div>
+                    </details>
+                </div>
+                <div class="detail-column">
+                    <section class="training-detail surface" id="training-day" hidden aria-labelledby="new-selected-title">
+                        <header class="detail-head"><h2 id="new-selected-title" tabindex="-1"></h2><span class="detail-status" id="new-selected-status"></span></header>
+                        <div id="new-workout-summary" class="training-info">
+                            <h3 id="new-workout-name">Тренировка</h3>
+                            <small id="recovery-label" hidden>Разгрузочная тренировка</small>
+                            <p>
+                                <span><svg aria-hidden="true"><use href="#i-clock"/></svg><span id="new-duration"></span></span>
+                                <span><svg aria-hidden="true"><use href="#i-layers"/></svg><span id="new-exercises-count"></span></span>
+                            </p>
+                        </div>
+                        <div id="training-action-status" role="status"></div>
+                        <a id="new-start-workout" class="primary-button" href="/html/training.html"><svg aria-hidden="true"><use href="#i-play"/></svg><span>Начать тренировку</span></a>
+                        <h3 class="exercise-subhead">Упражнения</h3>
+                        <div id="new-exercises" class="new-exercises"></div>
+                        <div id="day-rest-message" hidden class="rest-description">На эту дату тренировка не запланирована.</div>
+                        <div class="training-actions" id="training-actions">
+                            <a id="new-edit-workout" class="outline-button" href="/html/training.html">Редактировать</a>
+                            <button id="new-complete-workout" class="complete-button" type="button">Отметить выполненной</button>
+                        </div>
+                    </section>
+                    <p id="next-training" class="surface" hidden></p>
+                </div>
+            </div>
+
+            <section id="training-content" class="training-builder" tabindex="0" role="tabpanel" aria-labelledby="tab-builder" hidden>
+                <div class="builder-layout">
+                    <section class="builder-card surface" id="settings" aria-labelledby="settings-heading">
+                        <header class="builder-card-header">
+                            <span class="builder-symbol"><svg aria-hidden="true"><use href="#i-settings"/></svg></span>
+                            <div>
+                                <h2 id="settings-heading" tabindex="-1">Анкета тренировок</h2>
+                                <p>Эти параметры определяют расписание и подбор упражнений.</p>
+                            </div>
+                        </header>
+                        <form id="settings-form" class="training-form">
+                            <fieldset id="settings-fields" disabled>
+                                <div class="training-fields">
+                                    <label>Цель
+                                        <select name="goal">
+                                            <option value="general-fitness">Общая физическая форма</option>
+                                            <option value="muscle-gain">Набор мышц</option>
+                                            <option value="strength">Сила</option>
+                                            <option value="weight-loss">Снижение веса</option>
+                                            <option value="endurance">Выносливость</option>
+                                        </select>
+                                    </label>
+                                    <label>Уровень подготовки
+                                        <select name="fitnessLevel">
+                                            <option value="beginner">Начальный</option>
+                                            <option value="intermediate">Средний</option>
+                                            <option value="advanced">Продвинутый</option>
+                                        </select>
+                                    </label>
+                                    <label>Место занятий
+                                        <select name="trainingLocation">
+                                            <option value="home">Дома</option>
+                                            <option value="gym">В зале</option>
+                                        </select>
+                                    </label>
+                                    <label>Длительность занятия, мин.
+                                        <input name="sessionDurationMinutes" type="number" min="15" max="180" value="45" inputmode="numeric" required>
+                                    </label>
+                                </div>
+                                <fieldset class="builder-group">
+                                    <legend>Дни недели</legend>
+                                    <div id="training-days" class="weekday-options" aria-describedby="weekday-count"></div>
+                                    <p id="weekday-count" class="field-hint" aria-live="polite"></p>
+                                </fieldset>
+                                <fieldset class="builder-group">
+                                    <legend>Доступное оборудование</legend>
+                                    <p class="field-hint">Выберите всё, чем можете пользоваться. Для занятий без инвентаря оставьте список пустым.</p>
+                                    <div id="equipment" class="equipment-options"></div>
+                                </fieldset>
+                                <label class="restriction-field">Физические ограничения
+                                    <textarea name="restrictions" rows="3" aria-describedby="restriction-hint"></textarea>
+                                </label>
+                                <p class="field-hint" id="restriction-hint">Чтобы убрать упражнение из подбора, введите «Исключить: название из справочника». Каждое упражнение укажите с новой строки. Другие ограничения потребуют ручного подбора.</p>
+                            </fieldset>
+                            <div class="builder-actions">
+                                <button class="training-primary" type="submit" id="save-settings" disabled>Сохранить анкету</button>
+                                <p class="local-status" id="settings-status" role="status" hidden></p>
+                                <a id="jump-to-builder" class="builder-jump" href="#program-builder" hidden>К формированию плана <svg aria-hidden="true"><use href="#i-chevron"/></svg></a>
+                            </div>
+                        </form>
+                    </section>
+
+                    <section class="builder-card builder-launch surface" id="program-builder" aria-labelledby="builder-heading">
+                        <header class="builder-card-header">
+                            <span class="builder-symbol"><svg aria-hidden="true"><use href="#i-calendar"/></svg></span>
+                            <div>
+                                <h2 id="builder-heading">Новая программа</h2>
+                                <p>Выберите схему и проверьте нагрузку до сохранения в календарь.</p>
+                            </div>
+                        </header>
+                        <form id="generate-form" class="training-form" aria-describedby="builder-readiness">
+                            <label>Схема тренировок
+                                <select name="scheme" aria-describedby="scheme-hint">
+                                    <option value="auto" selected>Подобрать автоматически</option>
+                                    <option value="full-body">Фулбади · всё тело</option>
+                                    <option value="upper-lower">Верх / низ</option>
+                                    <option value="push-pull-legs">Жим / тяга / ноги</option>
+                                </select>
+                                <small class="field-hint" id="scheme-hint">По выбранным дням, уровню и оборудованию.</small>
+                            </label>
+                            <label>Дата начала <input name="startDate" type="date" required></label>
+                            <label>Длительность программы
+                                <select name="weeks">
+                                    <option value="1">1 неделя</option>
+                                    <option value="2">2 недели</option>
+                                    <option value="3">3 недели</option>
+                                    <option value="4" selected>4 недели</option>
+                                    <option value="5">5 недель</option>
+                                    <option value="6">6 недель</option>
+                                    <option value="7">7 недель</option>
+                                    <option value="8">8 недель</option>
+                                </select>
+                            </label>
+                            <label class="training-option"><input name="deload" type="checkbox"> Разгрузочная неделя в конце</label>
+                            <button class="training-primary" type="submit" id="preview-program" disabled>Сформировать план</button>
+                        </form>
+                        <p class="field-hint" id="builder-readiness">Загружаем анкету…</p>
+                        <p class="local-status" id="builder-status" role="status" hidden></p>
+                    </section>
+                </div>
+
+                <section id="preview" class="builder-card surface program-preview" aria-labelledby="preview-heading" hidden>
+                    <header class="builder-card-header preview-header">
+                        <span class="builder-symbol"><svg aria-hidden="true"><use href="#i-layers"/></svg></span>
+                        <div>
+                            <h2 id="preview-heading" tabindex="-1">Предпросмотр программы</h2>
+                            <p id="preview-summary"></p>
+                        </div>
+                    </header>
+                    <div id="preview-warnings" class="preview-warnings" hidden>
+                        <h3>Что учесть в этом плане</h3>
+                        <ul id="preview-warning-list"></ul>
+                    </div>
+                    <div id="preview-days" class="preview-weeks"></div>
+                    <details id="preview-volume" class="preview-volume training-secondary-section" hidden>
+                        <summary>Нагрузка по мышечным группам</summary>
+                        <div id="preview-volume-weeks" class="volume-weeks"></div>
+                    </details>
+                    <div class="builder-actions">
+                        <button id="save-program" class="training-primary" type="button">Сохранить в календарь</button>
+                        <button id="regenerate-program" class="outline-button" type="button">Другой вариант</button>
+                        <p class="local-status" id="save-program-status" role="status" hidden></p>
+                    </div>
+                </section>
+            </section>
+
+            <section id="templates-design" class="builder-card surface" tabindex="0" role="tabpanel" aria-labelledby="tab-templates" hidden>
+                <div id="templates">
+                    <header class="builder-card-header">
+                        <span class="builder-symbol"><svg aria-hidden="true"><use href="#i-layers"/></svg></span>
+                        <div>
+                            <h2>Мои шаблоны тренировок</h2>
+                            <p>Создавайте свои тренировки и добавляйте их в свободные дни программы.</p>
+                        </div>
+                    </header>
+                    <div id="template-list"></div>
+                    <form id="schedule-template" class="training-form" hidden>
+                        <div class="training-fields">
+                            <label>Шаблон <select name="template" required></select></label>
+                            <label>Свободная дата выбранной программы <select name="date" required></select></label>
+                            <label>Продолжительность, мин. <input name="duration" type="number" min="15" max="180" value="30" required></label>
+                        </div>
+                        <button class="training-primary" type="submit">Добавить занятие в календарь</button>
+                    </form>
+                    <details id="custom-template" class="training-secondary-section">
+                        <summary>Создать свою тренировку</summary>
+                        <form id="custom-form" class="training-form">
+                            <label>Название <input name="name" maxlength="120" required></label>
+                            <div id="custom-exercises" class="training-stack"></div>
+                            <div class="builder-actions">
+                                <button id="add-exercise" class="outline-button" type="button">Добавить упражнение</button>
+                                <button class="training-primary" type="submit">Сохранить шаблон</button>
+                            </div>
+                        </form>
+                    </details>
+                </div>
+            </section>
+        </main>
+    </div>
+</body>
+</html>
