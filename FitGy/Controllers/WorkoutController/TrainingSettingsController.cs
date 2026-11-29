@@ -1,3 +1,4 @@
+using FitGy.DTOs;
 using System.Security.Claims;
 using FitGy.Data;
 using FitGy.Models;
@@ -21,16 +22,6 @@ public sealed class TrainingSettingsController(FitGyDbContext context) : Control
     {
         "beginner", "intermediate", "advanced"
     };
-
-    public sealed record SaveTrainingSettingsRequest(
-        string? Goal,
-        string? FitnessLevel,
-        int DaysPerWeek,
-        int SessionDurationMinutes,
-        int[]? TrainingDays,
-        int[]? EquipmentIds,
-        string[]? Restrictions,
-        string? TrainingLocation = null);
 
     [HttpGet]
     public async Task<IActionResult> Get(CancellationToken cancellationToken)

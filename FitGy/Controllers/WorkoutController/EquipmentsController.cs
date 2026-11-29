@@ -1,3 +1,4 @@
+using FitGy.DTOs;
 using FitGy.Data;
 using FitGy.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -43,12 +44,6 @@ public class EquipmentsController : ControllerBase
 
         return Ok(equipment);
     }
-
-    public record CreateEquipmentRequest(
-        string Name,
-        string Description,
-        string Type
-    );
 
     [HttpPost]
     [Authorize(Roles = "Admin")]

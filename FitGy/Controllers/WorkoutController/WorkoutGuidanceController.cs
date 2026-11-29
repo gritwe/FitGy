@@ -1,3 +1,4 @@
+using FitGy.DTOs;
 using System.Security.Claims;
 using FitGy.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -38,8 +39,6 @@ public sealed class WorkoutGuidanceController(
         if (date == default) return BadRequest("Некорректная дата.");
         return Ok(await recovery.GetMissedAsync(UserId, date, ct));
     }
-
-    public sealed record RecoverRequest(DateOnly Date);
 
     [HttpPost("workouts/{workoutId:int}/recover")]
     public async Task<IActionResult> Recover(int workoutId,

@@ -1,8 +1,8 @@
+using FitGy.DTOs;
 using FitGy.Data;
 using FitGy.Models;
 using FitGy.Services;
 using Microsoft.AspNetCore.Identity;
-using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -24,15 +24,6 @@ public class ProfileController : ControllerBase
         _context = context;
         _users = users;
     }
-
-    public record CreateProfileRequest(
-        decimal Height,
-        decimal Weight,
-        string FitnessLevel,
-        int TrainingFrequency,
-        string AvailableEquipment,
-        string? TrainingGoal = null
-    );
 
     [HttpGet("me")]
     public async Task<IActionResult> GetMyProfile()
@@ -173,21 +164,6 @@ public class ProfileController : ControllerBase
             message = "Профиль успешно обновлён"
         });
     }
-
-    public record UpdateProfileRequest(
-        decimal Height,
-        decimal Weight,
-        string FitnessLevel,
-        int TrainingFrequency,
-        string AvailableEquipment,
-        string? TrainingGoal = null
-    );
-
-    public record PersonalDetailsRequest(
-        [Required, StringLength(120)] string FullName,
-        [Required, StringLength(100)] string Login,
-        DateOnly BirthDate,
-        [Required, StringLength(20)] string Gender);
 
     [HttpPut("personal")]
     public async Task<IActionResult> UpdatePersonalDetails(

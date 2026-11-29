@@ -84,61 +84,43 @@ public class MealPlanGenerationController(
             return Conflict(new
             {
                 code = "insufficient_recipes",
-                message = "Для некоторых приёмов пищи нет проверенных рецептов с учётом ваших ограничений.",
+                message = "Для некоторых приёмов пищи нет подходящих рецептов с учётом ваших ограничений.",
                 missingMealTypes = result.MissingMealTypes
             });
 
+        var newEndDate = request.StartDate.AddDays(request.DurationDays - 1);
+        var oldPlans = await context.MealPlans
+            .Where(plan => plan.UserId == userId && plan.StartDate <= newEndDate && plan.EndDate >= request.StartDate)
+            .ToListAsync(cancellationToken);
 
-        var newEndDate = request.StartDate
-            .AddDays(request.DurationDays - 1);
-
-                var oldPlans = await context.MealPlans
-                    .Where(p => p.UserId == userId &&
-                                p.StartDate <= newEndDate &&
-                                p.EndDate >= request.StartDate)
-                    .ToListAsync(cancellationToken);
-
-                foreach (var oldPlan in oldPlans)
-                {
-                    await context.Database.ExecuteSqlInterpolatedAsync($"""
+        foreach (var oldPlan in oldPlans)
+        {
+            await context.Database.ExecuteSqlInterpolatedAsync($"""
                 SELECT "Id" FROM "Meals"
-                WHERE "MealPlanId" = {oldPlan.Id}
-                AND "Date" >= {request.StartDate}
+                WHERE "MealPlanId" = {oldPlan.Id} AND "Date" >= {request.StartDate}
                 FOR UPDATE
                 """, cancellationToken);
 
-            var oldMeals = context.Meals.Where(m =>
-                m.MealPlanId == oldPlan.Id &&
-                m.Date >= request.StartDate);
+            var oldMeals = context.Meals.Where(meal =>
+                meal.MealPlanId == oldPlan.Id && meal.Date >= request.StartDate);
+            if (await oldMeals.AnyAsync(meal => meal.ConsumptionStatus != "planned", cancellationToken))
+                return Conflict("Новый план пересекается с отмеченными приёмами пищи.");
 
-            if (await oldMeals.AnyAsync(
-                        m => m.ConsumptionStatus != "planned",
-                        cancellationToken))
-                    {
-                        return Conflict(
-                            "Новый план пересекается с отмеченными приёмами пищи.");
-                    }
-
-                    var items = context.MealItems.Where(i =>
-                        oldMeals.Any(m => m.Id == i.MealId));
-
+            var items = context.MealItems.Where(item => oldMeals.Any(meal => meal.Id == item.MealId));
             await context.MealItemIngredients
-                        .Where(i => items.Any(m => m.Id == i.MealItemId))
-                        .ExecuteDeleteAsync(cancellationToken);
-
-                    await items.ExecuteDeleteAsync(cancellationToken);
-                    await oldMeals.ExecuteDeleteAsync(cancellationToken);
+                .Where(ingredient => items.Any(item => item.Id == ingredient.MealItemId))
+                .ExecuteDeleteAsync(cancellationToken);
+            await items.ExecuteDeleteAsync(cancellationToken);
+            await oldMeals.ExecuteDeleteAsync(cancellationToken);
 
             if (oldPlan.StartDate >= request.StartDate)
-                    {
-                        context.MealPlans.Remove(oldPlan);
-                    }
-                    else
-                    {
-                        oldPlan.EndDate = request.StartDate.AddDays(-1);
-                        oldPlan.GenerationKey = null;
-                    }
-                }
+                context.MealPlans.Remove(oldPlan);
+            else
+            {
+                oldPlan.EndDate = request.StartDate.AddDays(-1);
+                oldPlan.GenerationKey = null;
+            }
+        }
 
         var plan = new MealPlan
         {
@@ -150,7 +132,7 @@ public class MealPlanGenerationController(
             Fats = settings.Fats,
             Carbohydrates = settings.Carbohydrates,
             StartDate = request.StartDate,
-            EndDate = request.StartDate.AddDays(request.DurationDays - 1),
+            EndDate = newEndDate,
             Status = "generated"
         };
 
@@ -189,7 +171,7 @@ public class MealPlanGenerationController(
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return CreatedAtAction(nameof(GetDays), new { id = plan.Id }, MealPlanDaysResponse.From(plan, meals, snapshots));
+        return CreatedAtAction(nameof(GetDays), new { id = plan.Id }, MealPlanResponseService.From(plan, meals, snapshots));
     }
 
     [HttpGet("{id:int}/days")]
@@ -204,6 +186,30 @@ public class MealPlanGenerationController(
             .Where(meal => meal.MealPlanId == id)
             .ToListAsync(cancellationToken);
         var items = await hydrator.LoadPlanItemsAsync(id, cancellationToken);
-        return Ok(MealPlanDaysResponse.From(plan, meals, items));
+        return Ok(MealPlanResponseService.From(plan, meals, items));
+    }
+
+    [HttpGet("recipe-candidates")]
+    [HttpGet("recipe-candidates/{recipeId:int}")]
+    public async Task<IActionResult> GetCandidates(CancellationToken cancellationToken, int? recipeId = null)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId == null)
+            return Unauthorized();
+
+        var settings = await context.NutritionSettings.AsNoTracking()
+            .SingleOrDefaultAsync(settings => settings.UserId == userId, cancellationToken);
+        if (settings == null)
+            return Conflict("Сначала сохраните настройки питания.");
+
+        if (recipeId == null)
+            return Ok(await recipePlanning.GetCandidatesAsync(settings, cancellationToken));
+
+        var recipe = await recipePlanning.GetCandidateAsync(recipeId.Value, settings, cancellationToken);
+        return recipe == null ? NotFound() : Ok(new
+        {
+            recipe.RecipeId, recipe.Name, recipe.PortionGrams, recipe.NutritionPerPortion,
+            recipe.Ingredients, recipe.CookingMethod
+        });
     }
 }

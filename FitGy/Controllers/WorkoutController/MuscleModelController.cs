@@ -1,3 +1,4 @@
+using FitGy.DTOs;
 using FitGy.Data;
 using FitGy.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -18,8 +19,6 @@ public sealed class MuscleModelController : ControllerBase
         _db = db;
         _environment = environment;
     }
-
-    public sealed record SaveMappingRequest(int? MuscleId);
 
     private Task<List<MuscleModelCatalog.Part>> LoadCatalogAsync(CancellationToken ct)
     {

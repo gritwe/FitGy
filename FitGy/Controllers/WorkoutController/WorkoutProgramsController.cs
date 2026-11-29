@@ -1,3 +1,4 @@
+using FitGy.DTOs;
 using FitGy.Data;
 using FitGy.Models;
 using FitGy.Services;
@@ -26,26 +27,6 @@ public class WorkoutProgramsController : ControllerBase
 
     private string? CurrentUserId =>
         _userManager.GetUserId(User);
-
-    public record WorkoutProgramResponse(
-        int Id,
-        string Name,
-        string Goal,
-        DateOnly StartDate,
-        DateOnly EndDate,
-        int WorkoutsPerWeek,
-        string Status,
-        bool IsArchived
-    );
-
-    public record CreateWorkoutProgramRequest(
-        string Name,
-        string Goal,
-        DateOnly StartDate,
-        DateOnly EndDate,
-        int WorkoutsPerWeek,
-        string Status
-    );
 
     private static WorkoutProgramResponse ToResponse(
         WorkoutProgram program)
@@ -88,18 +69,8 @@ public class WorkoutProgramsController : ControllerBase
         return null;
     }
 
-    [HttpGet]
-    public async Task<IActionResult> GetWorkoutPrograms()
-    {
-        var userId = CurrentUserId;
-
-        if (string.IsNullOrEmpty(userId))
-            return Unauthorized();
-
-        var programs = await _context.WorkoutPrograms
-            .AsNoTracking()
-            .Where(p => p.UserId == userId)
-            .OrderByDescending(p => p.StartDate)
+    private static IQueryable<WorkoutProgramResponse> Project(IQueryable<WorkoutProgram> query) =>
+        query
             .Select(p => new WorkoutProgramResponse(
                 p.Id,
                 p.Name,
@@ -108,8 +79,22 @@ public class WorkoutProgramsController : ControllerBase
                 p.EndDate,
                 p.WorkoutsPerWeek,
                 p.Status,
-                p.IsArchived))
-            .ToListAsync();
+                p.IsArchived));
+
+    [HttpGet]
+    public async Task<IActionResult> GetWorkoutPrograms()
+    {
+        var userId = CurrentUserId;
+
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        var query = _context.WorkoutPrograms
+            .AsNoTracking()
+            .Where(p => p.UserId == userId)
+            .OrderByDescending(p => p.StartDate);
+
+        var programs = await Project(query).ToListAsync();
 
         return Ok(programs);
     }
@@ -122,19 +107,11 @@ public class WorkoutProgramsController : ControllerBase
         if (string.IsNullOrEmpty(userId))
             return Unauthorized();
 
-        var program = await _context.WorkoutPrograms
+        var query = _context.WorkoutPrograms
             .AsNoTracking()
-            .Where(p => p.Id == id && p.UserId == userId)
-            .Select(p => new WorkoutProgramResponse(
-                p.Id,
-                p.Name,
-                p.Goal,
-                p.StartDate,
-                p.EndDate,
-                p.WorkoutsPerWeek,
-                p.Status,
-                p.IsArchived))
-            .FirstOrDefaultAsync();
+            .Where(p => p.Id == id && p.UserId == userId);
+
+        var program = await Project(query).FirstOrDefaultAsync();
 
         if (program == null)
             return NotFound("Тренировочная программа не найдена");

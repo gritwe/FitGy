@@ -656,41 +656,6 @@ namespace FitGy.Migrations
                     b.ToTable("RecipeIngredients");
                 });
 
-            modelBuilder.Entity("FitGy.Models.Nutrition.RecipePlanningReview", b =>
-                {
-                    b.Property<int>("ReceptId")
-                        .HasColumnType("integer");
-
-                    b.Property<decimal>("CookedYieldGrams")
-                        .HasColumnType("numeric");
-
-                    b.Property<string>("Evidence")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Fingerprint")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.PrimitiveCollection<string[]>("MealTypes")
-                        .IsRequired()
-                        .HasColumnType("text[]");
-
-                    b.Property<DateTime>("ReviewedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("ReviewedBy")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.HasKey("ReceptId");
-
-                    b.ToTable("RecipePlanningReviews", t =>
-                        {
-                            t.HasCheckConstraint("CK_RecipePlanningReviews_PositiveYield", "\"CookedYieldGrams\" > 0");
-                        });
-                });
-
             modelBuilder.Entity("FitGy.Models.PlanWorkout", b =>
                 {
                     b.Property<int>("Id")
@@ -1530,15 +1495,6 @@ namespace FitGy.Migrations
                     b.HasOne("FitGy.Models.Nutrition.Recept", null)
                         .WithMany()
                         .HasForeignKey("ReceptId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("FitGy.Models.Nutrition.RecipePlanningReview", b =>
-                {
-                    b.HasOne("FitGy.Models.Nutrition.Recept", null)
-                        .WithOne()
-                        .HasForeignKey("FitGy.Models.Nutrition.RecipePlanningReview", "ReceptId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

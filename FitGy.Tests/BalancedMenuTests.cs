@@ -24,7 +24,7 @@ public class BalancedMenuTests
     public void InfeasibleNutritionIsVisibleInThePlanResponse()
     {
         var plan = new MealPlan { StartDate = new(2026, 11, 17), DailyCalories = 2000, Proteins = 100, Fats = 60, Carbohydrates = 250 };
-        var response = FitGy.DTOs.MealPlanDaysResponse.From(plan,
+        var response = MealPlanResponseService.From(plan,
             [new Meal { Id = 1, Date = plan.StartDate }],
             [new(new MealItem { MealId = 1, Quantity = 1, CaloriesPerPortion = 500,
                 ProteinsPerPortion = 20, FatsPerPortion = 10, CarbohydratesPerPortion = 50 }, [])]);
@@ -50,6 +50,16 @@ public class BalancedMenuTests
             Proteins = Math.Round(calories * 0.25m / 4), Fats = Math.Round(calories * 0.30m / 9),
             Carbohydrates = Math.Round(calories * 0.45m / 4) };
         var candidates = await service.GetCandidatesAsync(settings);
+        foreach (var candidate in candidates.GroupBy(recipe => recipe.RecipeId < 0).Select(group => group.First()))
+        {
+            var single = await service.GetCandidateAsync(candidate.RecipeId, settings, default);
+            Assert.That(single, Is.Not.Null);
+            Assert.That(single!.NutritionPerPortion, Is.EqualTo(candidate.NutritionPerPortion));
+            Assert.That(single.Ingredients, Is.EqualTo(candidate.Ingredients));
+
+            var excluded = new NutritionSettings { ExcludedProductIds = [candidate.Ingredients.First().ProductId] };
+            Assert.That(await service.GetCandidateAsync(candidate.RecipeId, excluded, default), Is.Null);
+        }
         var watch = System.Diagnostics.Stopwatch.StartNew();
         var result = new MealPlanBuilder().Build(candidates, settings, new(2026, 11, 17), 28, mealsPerDay);
         var breakfasts = result.Selections.Where(s => s.Type == "breakfast" && s.Recipe.MealRole != "drink").ToArray();

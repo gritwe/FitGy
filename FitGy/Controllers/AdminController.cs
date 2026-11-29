@@ -1,3 +1,4 @@
+using FitGy.DTOs;
 using System.ComponentModel.DataAnnotations;
 using FitGy.Data;
 using FitGy.Models;
@@ -44,8 +45,6 @@ public sealed class AdminController(UserManager<User> users, FitGyDbContext db, 
             }).ToArrayAsync(cancellationToken);
         return Ok(new { Items = items, Total = await query.CountAsync(cancellationToken), PageSize = pageSize });
     }
-
-    public sealed record AccessRequest([Required] bool? Locked);
 
     [HttpPut("/api/admin/users/{id}/access")]
     public async Task<IActionResult> SetAccess(string id, AccessRequest request)

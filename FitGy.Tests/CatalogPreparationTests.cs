@@ -19,7 +19,7 @@ public class CatalogPreparationTests
     [Test]
     public void ImportedRecipeUsesExplicitlyEstimatedMassAndScaledNutrition()
     {
-        var candidate = CatalogPreparation.Prepare(Recipe(), Result(), new NutritionSettings())!;
+        var candidate = RecipePlanningService.Prepare(Recipe(), Result(), new NutritionSettings())!;
         Assert.That(candidate.PortionGrams, Is.EqualTo(350));
         Assert.That(candidate.NutritionPerPortion.Calories, Is.EqualTo(350));
         Assert.That(candidate.Ingredients.Single().GramsPerPortion, Is.EqualTo(350));
@@ -29,8 +29,8 @@ public class CatalogPreparationTests
     [Test]
     public void ExcludedProductsAndPartialNutritionBlockImportedRecipes()
     {
-        Assert.That(CatalogPreparation.Prepare(Recipe(), Result(), new() { ExcludedProductIds = [7] }), Is.Null);
-        Assert.That(CatalogPreparation.Prepare(Recipe(), Result() with { Status = "Partial" }, new()), Is.Null);
+        Assert.That(RecipePlanningService.Prepare(Recipe(), Result(), new() { ExcludedProductIds = [7] }), Is.Null);
+        Assert.That(RecipePlanningService.Prepare(Recipe(), Result() with { Status = "Partial" }, new()), Is.Null);
     }
 
     [Test]
@@ -38,6 +38,6 @@ public class CatalogPreparationTests
     {
         var recipe = Recipe();
         recipe.Recipe.SourceCategory = "sauces";
-        Assert.That(CatalogPreparation.Prepare(recipe, Result(), new()), Is.Null);
+        Assert.That(RecipePlanningService.Prepare(recipe, Result(), new()), Is.Null);
     }
 }

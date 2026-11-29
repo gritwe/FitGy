@@ -42,7 +42,8 @@ public class MealAccessTests
     }
 
     [TestCase(typeof(MealPlansController))]
-    [TestCase(typeof(MealsController))]
+    [TestCase(typeof(MealPlanGenerationController))]
+    [TestCase(typeof(NutritionController))]
     [TestCase(typeof(MealItemsController))]
     public void ControllerRequiresAuthentication(Type controller)
     {

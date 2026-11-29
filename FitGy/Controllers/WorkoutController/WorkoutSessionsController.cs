@@ -1,3 +1,4 @@
+using FitGy.DTOs;
 using FitGy.Data;
 using FitGy.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -26,31 +27,6 @@ public class WorkoutSessionsController : ControllerBase
 
     private string? CurrentUserId =>
         _userManager.GetUserId(User);
-
-    public record StartWorkoutRequest(int WorkoutId);
-
-    public record WorkoutSessionResponse(
-        int Id,
-        int WorkoutId,
-        DateTime StartedAtUtc,
-        DateTime? CompletedAtUtc,
-        string Status,
-        string? CompletionMode
-    );
-
-    public record SaveWorkoutSetRequest(
-        int SetNumber,
-        int Repetitions,
-        decimal? Weight,
-        int? DurationSeconds,
-        bool IsCompleted,
-        int? RepsInReserve = null
-    );
-
-    public record SaveExerciseResultRequest(
-        int ExerciseId,
-        List<SaveWorkoutSetRequest> Sets
-    );
 
     private static WorkoutSessionResponse ToResponse(
         WorkoutSession session)

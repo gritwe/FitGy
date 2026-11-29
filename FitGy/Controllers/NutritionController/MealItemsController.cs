@@ -1,3 +1,4 @@
+using FitGy.DTOs;
 using FitGy.Data;
 using FitGy.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -47,13 +48,6 @@ public class MealItemsController : ControllerBase
 
         return Ok(mealItem);
     }
-
-    public record CreateMealItemRequest(
-        decimal Quantity,
-        int MealId,
-        int? ProductFoodId,
-        int? ReceptId = null
-    );
 
     [HttpPost]
     [Authorize(Roles = "Admin")]

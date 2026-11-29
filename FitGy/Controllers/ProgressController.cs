@@ -1,3 +1,4 @@
+using FitGy.DTOs;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using FitGy.Data;
@@ -18,23 +19,6 @@ public sealed class ProgressController(
     WorkoutStatisticsService workoutStatistics,
     NutritionProgressService nutritionProgress) : ControllerBase
 {
-    public sealed record SaveMeasurementRequest(
-        DateOnly Date,
-        decimal? WeightKg,
-        decimal? ChestCm,
-        decimal? WaistCm,
-        decimal? HipsCm,
-        decimal? BicepsCm,
-        decimal? ThighCm,
-        decimal? NeckCm,
-        [MaxLength(500)] string? Notes);
-
-    public sealed record MeasurementResponse(
-        int Id, DateOnly Date, decimal? WeightKg,
-        decimal? ChestCm, decimal? WaistCm, decimal? HipsCm,
-        decimal? BicepsCm, decimal? ThighCm, decimal? NeckCm,
-        string? Notes, DateTime UpdatedAtUtc);
-
     private string? UserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
     private static MeasurementResponse ToResponse(BodyMeasurement m) => new(

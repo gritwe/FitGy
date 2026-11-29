@@ -1,3 +1,4 @@
+using FitGy.DTOs;
 using FitGy.Data;
 using FitGy.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -12,19 +13,6 @@ public class ExercisesController : ControllerBase
 {
     private readonly FitGyDbContext _context;
     public ExercisesController(FitGyDbContext context) => _context = context;
-
-    public record CreateExerciseRequest(
-        string Name,
-        string Description,
-        string ExecutionTechnique,
-        string DifficultyLevel,
-        string Status,
-        string? MovementType = null,
-        string? LoadType = null,
-        bool IsBodyweight = false,
-        List<int>? PrimaryMuscleIds = null,
-        List<int>? SecondaryMuscleIds = null,
-        List<int>? EquipmentIds = null);
 
     private IQueryable<object> Responses(IQueryable<Exercise> query) => query.AsSplitQuery().Select(e => new
     {
