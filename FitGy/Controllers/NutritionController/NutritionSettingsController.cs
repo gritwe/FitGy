@@ -1,10 +1,10 @@
+using FitGy.DTOs;
 using FitGy.Data;
 using FitGy.Models.Nutrition;
 using FitGy.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 
 namespace FitGy.Controllers;
@@ -14,13 +14,6 @@ namespace FitGy.Controllers;
 [Route("api/nutrition-settings")]
 public class NutritionSettingsController(FitGyDbContext context, CalorieCalculationService calculator) : ControllerBase
 {
-    public record SettingsRequest(
-        [Required, StringLength(32)] string Goal,
-        [Required, StringLength(32)] string ActivityLevel,
-        [MaxLength(200)] int[]? PreferredProductIds,
-        [MaxLength(200)] int[]? ExcludedProductIds
-    );
-
 
     [HttpGet]
     public async Task<IActionResult> Get(CancellationToken cancellationToken)
@@ -36,7 +29,7 @@ public class NutritionSettingsController(FitGyDbContext context, CalorieCalculat
     }
 
     [HttpPut]
-    public async Task<IActionResult> Save(SettingsRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Save(NutritionSettingsRequest request, CancellationToken cancellationToken)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId == null)

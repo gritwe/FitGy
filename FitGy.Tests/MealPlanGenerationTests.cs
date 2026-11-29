@@ -90,7 +90,7 @@ public class MealPlanGenerationTests
         };
 
         var snapshot = MealSnapshotService.CreateSnapshot(item, [new(7, "Яблоко", 140m)]);
-        var response = MealPlanDaysResponse.From(plan, meals, [snapshot, new(second, [])]);
+        var response = MealPlanResponseService.From(plan, meals, [snapshot, new(second, [])]);
         var day = response.Days.Single();
         var dish = day.Meals[0].Dishes.Single();
 
@@ -111,7 +111,7 @@ public class MealPlanGenerationTests
     {
         var plan = new MealPlan { StartDate = Start };
         var meal = new Meal { Id = 1, Date = Start };
-        var response = MealPlanDaysResponse.From(plan, [meal], [new(new MealItem { MealId = 1, ReceptId = 7 }, [])]);
+        var response = MealPlanResponseService.From(plan, [meal], [new(new MealItem { MealId = 1, ReceptId = 7 }, [])]);
 
         Assert.That(response.Days.Single().Nutrition, Is.Null);
     }

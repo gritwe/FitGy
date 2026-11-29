@@ -401,110 +401,14 @@ GET {{FitGy_HostAddress}}/api/meal-plans/1
 
 
 
-### Создание плана питания
-POST {{FitGy_HostAddress}}/api/meal-plans
-Content-Type: application/json
-
-{
-  "goal": "Набор мышечной массы",
-  "dailyCalories": 2800,
-  "proteins": 160,
-  "fats": 85,
-  "carbohydrates": 350,
-  "startDate": "2026-11-16",
-  "endDate": "2027-01-16",
-  "status": "Активен"
-}
-
-### Изменение плана питания
-PUT {{FitGy_HostAddress}}/api/meal-plans/1
-Content-Type: application/json
-
-{
-  "goal": "Поддержание мышечной массы",
-  "dailyCalories": 2600,
-  "proteins": 150,
-  "fats": 80,
-  "carbohydrates": 320,
-  "startDate": "2026-11-16",
-  "endDate": "2027-02-16",
-  "status": "Активен"
-}
-
 ### Проверка изменения плана питания
 GET {{FitGy_HostAddress}}/api/meal-plans/1
-
-### Создание тестового плана питания
-POST {{FitGy_HostAddress}}/api/meal-plans
-Content-Type: application/json
-
-{
-  "goal": "Тестовый план питания",
-  "dailyCalories": 2000,
-  "proteins": 120,
-  "fats": 70,
-  "carbohydrates": 220,
-  "startDate": "2026-11-16",
-  "endDate": "2026-12-16",
-  "status": "Тестовый"
-}
 
 ### Удаление тестового плана питания
 DELETE {{FitGy_HostAddress}}/api/meal-plans/2
 
 ### Проверка удаления тестового плана
 GET {{FitGy_HostAddress}}/api/meal-plans/2
-
-
-
-### Получение всех приёмов пищи
-GET {{FitGy_HostAddress}}/api/meals
-
-### Получение приёма пищи по ID
-GET {{FitGy_HostAddress}}/api/meals/1
-
-
-### Создание приёма пищи
-POST {{FitGy_HostAddress}}/api/meals
-Content-Type: application/json
-
-{
-  "mealType": "Завтрак",
-  "time": "08:00:00",
-  "mealPlanId": 4
-}
-
-### Изменение приёма пищи
-PUT {{FitGy_HostAddress}}/api/meals/1
-Content-Type: application/json
-
-{
-  "mealType": "Поздний завтрак",
-  "time": "09:30:00",
-  "mealPlanId": 4
-}
-
-### Проверка изменения приёма пищи
-GET {{FitGy_HostAddress}}/api/meals/1
-
-
-
-### Создание тестового приёма пищи
-POST {{FitGy_HostAddress}}/api/meals
-Content-Type: application/json
-
-{
-  "mealType": "Тестовый перекус",
-  "time": "16:00:00",
-  "mealPlanId": 4
-}
-
-### Удаление тестового приёма пищи
-DELETE {{FitGy_HostAddress}}/api/meals/2
-
-### Проверка удаления приёма пищи
-GET {{FitGy_HostAddress}}/api/meals/2
-
 
 
 
@@ -628,22 +532,6 @@ GET {{FitGy_HostAddress}}/api/recepts
 ### Получение рецепта по ID
 GET {{FitGy_HostAddress}}/api/recepts/1
 
-### Создание рецепта
-POST {{FitGy_HostAddress}}/api/recepts
-Content-Type: application/json
-
-{
-  "name": "Омлет с овощами",
-  "description": "Белковый завтрак с овощами",
-  "cookingMethod": "Взбить яйца, добавить нарезанные овощи и готовить на сковороде под крышкой",
-  "cookingTimeMinutes": 15,
-  "calories": 250,
-  "proteins": 18,
-  "fats": 17,
-  "carbohydrates": 7
-}
-
-
 ### Проверка созданного рецепта
 GET {{FitGy_HostAddress}}/api/recepts
 
@@ -665,22 +553,6 @@ Content-Type: application/json
 
 ### Проверка изменения рецепта
 GET {{FitGy_HostAddress}}/api/recepts/1
-
-### Создание тестового рецепта
-POST {{FitGy_HostAddress}}/api/recepts
-Content-Type: application/json
-
-{
-  "name": "Тестовый рецепт",
-  "description": "Рецепт для проверки удаления",
-  "cookingMethod": "Смешать ингредиенты",
-  "cookingTimeMinutes": 5,
-  "calories": 100,
-  "proteins": 5,
-  "fats": 3,
-  "carbohydrates": 12
-}
-
 
 ### Удаление тестового рецепта
 DELETE {{FitGy_HostAddress}}/api/recepts/2
@@ -952,49 +824,11 @@ DELETE {{FitGy_HostAddress}}/api/meal-plans/4
 ### Проверка сохранности плана питания
 GET {{FitGy_HostAddress}}/api/meal-plans/4
 
-### Создание тестового плана питания для удаления
-POST {{FitGy_HostAddress}}/api/meal-plans
-Content-Type: application/json
-
-{
-  "goal": "Тест удаления пустого плана",
-  "dailyCalories": 2000,
-  "proteins": 120,
-  "fats": 70,
-  "carbohydrates": 220,
-  "startDate": "2026-12-01",
-  "endDate": "2026-12-31",
-  "status": "Тест"
-}
 ### Удаление тестового плана питания
 DELETE {{FitGy_HostAddress}}/api/meal-plans/7
 
 ### Проверка удаления плана питания
 GET {{FitGy_HostAddress}}/api/meal-plans/7
-
-### Попытка удалить приём пищи с продуктами
-DELETE {{FitGy_HostAddress}}/api/meals/1
-
-### Проверка сохранности приёма пищи
-GET {{FitGy_HostAddress}}/api/meals/1
-
-### Создание тестового приёма пищи
-POST {{FitGy_HostAddress}}/api/meals
-Content-Type: application/json
-
-{
-  "mealType": "Тест удаления пустого приёма пищи",
-  "time": "15:30:00",
-  "mealPlanId": 4
-}
-
-### Удаление тестового приёма пищи
-DELETE {{FitGy_HostAddress}}/api/meals/6
-
-### Проверка удаления приёма пищи
-GET {{FitGy_HostAddress}}/api/meals/6
-
-
 
 ### Удаление продукта, используемого в приёме пищи
 DELETE {{FitGy_HostAddress}}/api/product-foods/1
@@ -1022,21 +856,6 @@ DELETE {{FitGy_HostAddress}}/api/product-foods/5
 GET {{FitGy_HostAddress}}/api/product-foods/5
 
 
-
-### Создание тестового рецепта
-POST {{FitGy_HostAddress}}/api/recepts
-Content-Type: application/json
-
-{
-  "name": "Тестовый рецепт для удаления",
-  "description": "Проверка удаления рецепта",
-  "cookingMethod": "Смешать ингредиенты",
-  "cookingTimeMinutes": 10,
-  "calories": 250,
-  "proteins": 15,
-  "fats": 10,
-  "carbohydrates": 25
-}
 
 ### Удаление тестового рецепта
 DELETE {{FitGy_HostAddress}}/api/recepts/4
@@ -1538,110 +1357,14 @@ GET {{FitGy_HostAddress}}/api/meal-plans/1
 
 
 
-### Создание плана питания
-POST {{FitGy_HostAddress}}/api/meal-plans
-Content-Type: application/json
-
-{
-  "goal": "Набор мышечной массы",
-  "dailyCalories": 2800,
-  "proteins": 160,
-  "fats": 85,
-  "carbohydrates": 350,
-  "startDate": "2026-11-16",
-  "endDate": "2027-01-16",
-  "status": "Активен"
-}
-
-### Изменение плана питания
-PUT {{FitGy_HostAddress}}/api/meal-plans/1
-Content-Type: application/json
-
-{
-  "goal": "Поддержание мышечной массы",
-  "dailyCalories": 2600,
-  "proteins": 150,
-  "fats": 80,
-  "carbohydrates": 320,
-  "startDate": "2026-11-16",
-  "endDate": "2027-02-16",
-  "status": "Активен"
-}
-
 ### Проверка изменения плана питания
 GET {{FitGy_HostAddress}}/api/meal-plans/1
-
-### Создание тестового плана питания
-POST {{FitGy_HostAddress}}/api/meal-plans
-Content-Type: application/json
-
-{
-  "goal": "Тестовый план питания",
-  "dailyCalories": 2000,
-  "proteins": 120,
-  "fats": 70,
-  "carbohydrates": 220,
-  "startDate": "2026-11-16",
-  "endDate": "2026-12-16",
-  "status": "Тестовый"
-}
 
 ### Удаление тестового плана питания
 DELETE {{FitGy_HostAddress}}/api/meal-plans/2
 
 ### Проверка удаления тестового плана
 GET {{FitGy_HostAddress}}/api/meal-plans/2
-
-
-
-### Получение всех приёмов пищи
-GET {{FitGy_HostAddress}}/api/meals
-
-### Получение приёма пищи по ID
-GET {{FitGy_HostAddress}}/api/meals/1
-
-
-### Создание приёма пищи
-POST {{FitGy_HostAddress}}/api/meals
-Content-Type: application/json
-
-{
-  "mealType": "Завтрак",
-  "time": "08:00:00",
-  "mealPlanId": 4
-}
-
-### Изменение приёма пищи
-PUT {{FitGy_HostAddress}}/api/meals/1
-Content-Type: application/json
-
-{
-  "mealType": "Поздний завтрак",
-  "time": "09:30:00",
-  "mealPlanId": 4
-}
-
-### Проверка изменения приёма пищи
-GET {{FitGy_HostAddress}}/api/meals/1
-
-
-
-### Создание тестового приёма пищи
-POST {{FitGy_HostAddress}}/api/meals
-Content-Type: application/json
-
-{
-  "mealType": "Тестовый перекус",
-  "time": "16:00:00",
-  "mealPlanId": 4
-}
-
-### Удаление тестового приёма пищи
-DELETE {{FitGy_HostAddress}}/api/meals/2
-
-### Проверка удаления приёма пищи
-GET {{FitGy_HostAddress}}/api/meals/2
-
 
 
 
@@ -1765,22 +1488,6 @@ GET {{FitGy_HostAddress}}/api/recepts
 ### Получение рецепта по ID
 GET {{FitGy_HostAddress}}/api/recepts/1
 
-### Создание рецепта
-POST {{FitGy_HostAddress}}/api/recepts
-Content-Type: application/json
-
-{
-  "name": "Омлет с овощами",
-  "description": "Белковый завтрак с овощами",
-  "cookingMethod": "Взбить яйца, добавить нарезанные овощи и готовить на сковороде под крышкой",
-  "cookingTimeMinutes": 15,
-  "calories": 250,
-  "proteins": 18,
-  "fats": 17,
-  "carbohydrates": 7
-}
-
-
 ### Проверка созданного рецепта
 GET {{FitGy_HostAddress}}/api/recepts
 
@@ -1802,22 +1509,6 @@ Content-Type: application/json
 
 ### Проверка изменения рецепта
 GET {{FitGy_HostAddress}}/api/recepts/1
-
-### Создание тестового рецепта
-POST {{FitGy_HostAddress}}/api/recepts
-Content-Type: application/json
-
-{
-  "name": "Тестовый рецепт",
-  "description": "Рецепт для проверки удаления",
-  "cookingMethod": "Смешать ингредиенты",
-  "cookingTimeMinutes": 5,
-  "calories": 100,
-  "proteins": 5,
-  "fats": 3,
-  "carbohydrates": 12
-}
-
 
 ### Удаление тестового рецепта
 DELETE {{FitGy_HostAddress}}/api/recepts/2
@@ -2089,49 +1780,11 @@ DELETE {{FitGy_HostAddress}}/api/meal-plans/4
 ### Проверка сохранности плана питания
 GET {{FitGy_HostAddress}}/api/meal-plans/4
 
-### Создание тестового плана питания для удаления
-POST {{FitGy_HostAddress}}/api/meal-plans
-Content-Type: application/json
-
-{
-  "goal": "Тест удаления пустого плана",
-  "dailyCalories": 2000,
-  "proteins": 120,
-  "fats": 70,
-  "carbohydrates": 220,
-  "startDate": "2026-12-01",
-  "endDate": "2026-12-31",
-  "status": "Тест"
-}
 ### Удаление тестового плана питания
 DELETE {{FitGy_HostAddress}}/api/meal-plans/7
 
 ### Проверка удаления плана питания
 GET {{FitGy_HostAddress}}/api/meal-plans/7
-
-### Попытка удалить приём пищи с продуктами
-DELETE {{FitGy_HostAddress}}/api/meals/1
-
-### Проверка сохранности приёма пищи
-GET {{FitGy_HostAddress}}/api/meals/1
-
-### Создание тестового приёма пищи
-POST {{FitGy_HostAddress}}/api/meals
-Content-Type: application/json
-
-{
-  "mealType": "Тест удаления пустого приёма пищи",
-  "time": "15:30:00",
-  "mealPlanId": 4
-}
-
-### Удаление тестового приёма пищи
-DELETE {{FitGy_HostAddress}}/api/meals/6
-
-### Проверка удаления приёма пищи
-GET {{FitGy_HostAddress}}/api/meals/6
-
-
 
 ### Удаление продукта, используемого в приёме пищи
 DELETE {{FitGy_HostAddress}}/api/product-foods/1
@@ -2159,21 +1812,6 @@ DELETE {{FitGy_HostAddress}}/api/product-foods/5
 GET {{FitGy_HostAddress}}/api/product-foods/5
 
 
-
-### Создание тестового рецепта
-POST {{FitGy_HostAddress}}/api/recepts
-Content-Type: application/json
-
-{
-  "name": "Тестовый рецепт для удаления",
-  "description": "Проверка удаления рецепта",
-  "cookingMethod": "Смешать ингредиенты",
-  "cookingTimeMinutes": 10,
-  "calories": 250,
-  "proteins": 15,
-  "fats": 10,
-  "carbohydrates": 25
-}
 
 ### Удаление тестового рецепта
 DELETE {{FitGy_HostAddress}}/api/recepts/4

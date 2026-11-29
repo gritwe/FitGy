@@ -1,3 +1,4 @@
+using FitGy.DTOs;
 using FitGy.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -36,35 +37,11 @@ public class ReceptsController : ControllerBase
             query = query.Where(r => r.Name.ToLower().Contains(name));
         }
 
-        var recepts = await query.OrderBy(r => r.Name).ThenBy(r => r.Id)
+        query = query.OrderBy(r => r.Name).ThenBy(r => r.Id)
             .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .Select(r => new ReceptResponse(
-                r.Id,
-                r.Name,
-                r.Description,
-                r.CookingMethod,
-                r.CookingTimeMinutes,
-                r.Calories,
-                r.Proteins,
-                r.Fats,
-                r.Carbohydrates,
-                _context.RecipeIngredients.Where(i => i.ReceptId == r.Id)
-                    .OrderBy(i => i.Id)
-                    .Select(i => new RecipeIngredientResponse(
-                        i.Id,
-                        i.Name,
-                        i.Quantity,
-                        i.Unit,
-                        i.ProductFoodId,
-                        _context.ProductFoods.Where(product => product.Id == i.ProductFoodId)
-                            .Select(product => product.Name).FirstOrDefault(),
-                        i.QuantityMax
-                    ))
-                    .ToList(),
-                r.SourceCategory, r.Servings
-            ))
-            .ToListAsync();
+            .Take(pageSize);
+
+        var recepts = await ProjectRecepts(query).ToListAsync();
 
         return Ok(recepts);
     }
@@ -72,35 +49,11 @@ public class ReceptsController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetReceptById(int id)
     {
-        var recept = await _context.Recepts
+        var query = _context.Recepts
             .AsNoTracking()
-            .Where(r => r.Id == id)
-            .Select(r => new ReceptResponse(
-                r.Id,
-                r.Name,
-                r.Description,
-                r.CookingMethod,
-                r.CookingTimeMinutes,
-                r.Calories,
-                r.Proteins,
-                r.Fats,
-                r.Carbohydrates,
-                _context.RecipeIngredients.Where(i => i.ReceptId == r.Id)
-                    .OrderBy(i => i.Id)
-                    .Select(i => new RecipeIngredientResponse(
-                        i.Id,
-                        i.Name,
-                        i.Quantity,
-                        i.Unit,
-                        i.ProductFoodId,
-                        _context.ProductFoods.Where(product => product.Id == i.ProductFoodId)
-                            .Select(product => product.Name).FirstOrDefault(),
-                        i.QuantityMax
-                    ))
-                    .ToList(),
-                r.SourceCategory, r.Servings
-            ))
-            .FirstOrDefaultAsync();
+            .Where(r => r.Id == id);
+
+        var recept = await ProjectRecepts(query).FirstOrDefaultAsync();
 
         if (recept == null)
             return NotFound("Рецепт не найден");
@@ -108,29 +61,38 @@ public class ReceptsController : ControllerBase
         return Ok(recept);
     }
 
-    public record CreateRecipeIngredientRequest(
-        string OriginalName,
-        decimal? Quantity,
-        string? Unit,
-        int? ProductFoodId,
-        decimal? QuantityMax = null
-    );
+    private IQueryable<ReceptResponse> ProjectRecepts(IQueryable<Recept> query) =>
+        query
+            .Select(r => new ReceptResponse
+            {
+                Id = r.Id,
+                Name = r.Name,
+                Description = r.Description,
+                CookingMethod = r.CookingMethod,
+                CookingTimeMinutes = r.CookingTimeMinutes,
+                Calories = r.Calories,
+                Proteins = r.Proteins,
+                Fats = r.Fats,
+                Carbohydrates = r.Carbohydrates,
+                Ingredients = _context.RecipeIngredients.Where(i => i.ReceptId == r.Id)
+                    .OrderBy(i => i.Id)
+                    .Select(i => new RecipeIngredientResponse
+                    {
+                        Id = i.Id,
+                        Name = i.Name,
+                        Quantity = i.Quantity,
+                        Unit = i.Unit,
+                        ProductFoodId = i.ProductFoodId,
+                        ProductName = _context.ProductFoods.Where(product => product.Id == i.ProductFoodId)
+                            .Select(product => product.Name).FirstOrDefault(),
+                        QuantityMax = i.QuantityMax
+                    })
+                    .ToList(),
+                SourceCategory = r.SourceCategory,
+                Servings = r.Servings
+            });
 
-    public record CreateReceptRequest(
-        string Name,
-        string Description,
-        string CookingMethod,
-        int CookingTimeMinutes,
-        decimal Calories,
-        decimal Proteins,
-        decimal Fats,
-        decimal Carbohydrates,
-        List<CreateRecipeIngredientRequest>? Ingredients,
-        string? SourceCategory = null,
-        [Range(1, 1000)] int? Servings = null
-    );
-
-    private static string? ValidateRecipe(CreateReceptRequest request)
+    private static string? ValidateRecipe(UpdateReceptRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Name)) return "Укажите название рецепта";
         if (string.IsNullOrWhiteSpace(request.Description)) return "Укажите описание рецепта";
@@ -141,7 +103,7 @@ public class ReceptsController : ControllerBase
         return null;
     }
 
-    private async Task<Dictionary<int, string>?> FindIngredientProducts(List<CreateRecipeIngredientRequest> ingredients)
+    private async Task<Dictionary<int, string>?> FindIngredientProducts(List<RecipeIngredientRequest> ingredients)
     {
         var ids = ingredients.Where(i => i.ProductFoodId.HasValue)
             .Select(i => i.ProductFoodId!.Value).Distinct().ToArray();
@@ -151,18 +113,18 @@ public class ReceptsController : ControllerBase
         return ids.Length == products.Count ? products : null;
     }
 
-    private static bool InvalidIngredients(List<CreateRecipeIngredientRequest> ingredients) =>
-        ingredients.Any(i => i == null || string.IsNullOrWhiteSpace(i.OriginalName) || i.Quantity is <= 0 ||
+    private static bool InvalidIngredients(List<RecipeIngredientRequest> ingredients) =>
+        ingredients.Any(i => i == null || string.IsNullOrWhiteSpace(i.Name) || i.Quantity is <= 0 ||
             i.QuantityMax.HasValue && (i.Quantity == null || i.QuantityMax < i.Quantity));
 
-    private static List<RecipeIngredient> BuildIngredients(int recipeId, List<CreateRecipeIngredientRequest> ingredients) =>
+    private static List<RecipeIngredient> BuildIngredients(int recipeId, List<RecipeIngredientRequest> ingredients) =>
         ingredients.Select(i => new RecipeIngredient
         {
-            ReceptId = recipeId, Name = i.OriginalName.Trim(), Quantity = i.Quantity, QuantityMax = i.QuantityMax,
+            ReceptId = recipeId, Name = i.Name.Trim(), Quantity = i.Quantity, QuantityMax = i.QuantityMax,
             Unit = i.Unit, ProductFoodId = i.ProductFoodId
         }).ToList();
 
-    private static void ApplyRecipe(Recept recipe, CreateReceptRequest request)
+    private static void ApplyRecipe(Recept recipe, UpdateReceptRequest request)
     {
         recipe.Name = request.Name.Trim();
         recipe.Description = request.Description;
@@ -176,39 +138,9 @@ public class ReceptsController : ControllerBase
         recipe.Servings = request.Servings ?? recipe.Servings;
     }
 
-    [HttpPost]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> CreateRecept([FromBody] CreateReceptRequest request)
-    {
-        if (ValidateRecipe(request) is { } error) return BadRequest(error);
-        var ingredients = request.Ingredients ?? [];
-        if (InvalidIngredients(ingredients)) return BadRequest("Проверьте названия и количество ингредиентов");
-        var products = await FindIngredientProducts(ingredients);
-        if (products == null) return BadRequest("Один или несколько продуктов не найдены");
-
-        await using var transaction = await _context.Database.BeginTransactionAsync();
-        var recept = new Recept();
-        ApplyRecipe(recept, request);
-        _context.Recepts.Add(recept);
-        await _context.SaveChangesAsync();
-
-        var ingredientRows = BuildIngredients(recept.Id, ingredients);
-        _context.RecipeIngredients.AddRange(ingredientRows);
-        await _context.SaveChangesAsync();
-        await transaction.CommitAsync();
-
-        return CreatedAtAction(nameof(GetReceptById), new { id = recept.Id }, new ReceptResponse(
-            recept.Id, recept.Name, recept.Description, recept.CookingMethod,
-            recept.CookingTimeMinutes, recept.Calories, recept.Proteins, recept.Fats, recept.Carbohydrates,
-            ingredientRows.Select(i => new RecipeIngredientResponse(
-                i.Id, i.Name, i.Quantity, i.Unit, i.ProductFoodId,
-                i.ProductFoodId is int productId ? products.GetValueOrDefault(productId) : null,
-                i.QuantityMax)).ToList(), recept.SourceCategory, recept.Servings));
-    }
-
     [HttpPut("{id:int}")]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> UpdateRecept(int id, [FromBody] CreateReceptRequest request)
+    public async Task<IActionResult> UpdateRecept(int id, [FromBody] UpdateReceptRequest request)
     {
         if (ValidateRecipe(request) is { } error) return BadRequest(error);
         var recept = await _context.Recepts.FirstOrDefaultAsync(r => r.Id == id);
@@ -254,31 +186,6 @@ public class ReceptsController : ControllerBase
 
         return NoContent();
     }
-
-    public record RecipeIngredientResponse(
-    int Id,
-    string OriginalName,
-    decimal? Quantity,
-    string? Unit,
-    int? ProductFoodId,
-    string? ProductName,
-    decimal? QuantityMax
-);
-
-    public record ReceptResponse(
-        int Id,
-        string Name,
-        string Description,
-        string CookingMethod,
-        int CookingTimeMinutes,
-        decimal Calories,
-        decimal Proteins,
-        decimal Fats,
-        decimal Carbohydrates,
-        List<RecipeIngredientResponse> Ingredients,
-        string? SourceCategory,
-        int? Servings
-    );
 
     [HttpGet("{id:int}/nutrition")]
     public async Task<IActionResult> GetRecipeNutrition(

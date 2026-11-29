@@ -40,7 +40,6 @@ public class FitGyDbContext : IdentityDbContext<User>
 
     public DbSet<ProductUnitConversion> ProductUnitConversions => Set<ProductUnitConversion>();
 
-    public DbSet<RecipePlanningReview> RecipePlanningReviews => Set<RecipePlanningReview>();
     public DbSet<Recept> Recepts => Set<Recept>();
 
     public DbSet<NutritionSettings> NutritionSettings => Set<NutritionSettings>();
@@ -220,16 +219,6 @@ public class FitGyDbContext : IdentityDbContext<User>
             "\"ConsumptionStatus\" IN ('planned', 'eaten', 'skipped') AND " +
             "((\"ConsumptionStatus\" = 'planned' AND \"MarkedTime\" IS NULL) OR " +
             "(\"ConsumptionStatus\" <> 'planned' AND \"MarkedTime\" IS NOT NULL))"));
-
-        modelBuilder.Entity<RecipePlanningReview>(entity =>
-        {
-            entity.HasKey(review => review.ReceptId);
-            entity.HasOne<Recept>()
-                .WithOne()
-                .HasForeignKey<RecipePlanningReview>(review => review.ReceptId);
-            entity.ToTable(table => table.HasCheckConstraint(
-                "CK_RecipePlanningReviews_PositiveYield", "\"CookedYieldGrams\" > 0"));
-        });
 
         modelBuilder.Entity<TrainingSettings>(entity =>
         {

@@ -1,3 +1,4 @@
+using FitGy.DTOs;
 using FitGy.Data;
 using FitGy.Models;
 using FitGy.Services;
@@ -26,33 +27,6 @@ public class PlanWorkoutsController : ControllerBase
 
     private string? CurrentUserId =>
         _userManager.GetUserId(User);
-
-    public record SavePlanWorkoutRequest(
-        int Sets,
-        int Repetitions,
-        decimal? Weight,
-        int WorkoutId,
-        int ExerciseId,
-        int Order = 0,
-        int RestSeconds = 90,
-        bool IsWarmup = false,
-        string? Notes = null
-    );
-
-    public record PlanWorkoutResponse(
-        int Id,
-        int Sets,
-        int Repetitions,
-        decimal? Weight,
-        int WorkoutId,
-        int ExerciseId,
-        int Order,
-        int RestSeconds,
-        bool IsWarmup,
-        string? Notes,
-        int? RepetitionsMax = null,
-        int? RepsInReserve = null
-    );
 
     private static PlanWorkoutResponse ToResponse(PlanWorkout p)
     {

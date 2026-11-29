@@ -1,3 +1,4 @@
+using FitGy.DTOs;
 using FitGy.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -26,15 +27,6 @@ public class AuthController : ControllerBase
         _signInManager = signInManager;
         _antiforgery = antiforgery;
     }
-
-    public record RegisterRequest(
-        string FullName,
-        DateOnly BirthDate,
-        string Gender,
-        string Login,
-        string Email,
-        string Password
-    );
 
     [HttpPost("register")]
     public async Task<IActionResult> Register(
@@ -88,11 +80,6 @@ public class AuthController : ControllerBase
             userId = user.Id
         });
     }
-
-    public record LoginRequest(
-        string Login,
-        string Password
-    );
 
     [HttpPost("login")]
     public async Task<IActionResult> Login(

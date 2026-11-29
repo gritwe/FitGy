@@ -1,3 +1,4 @@
+using FitGy.DTOs;
 using System.Security.Claims;
 using FitGy.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -10,9 +11,6 @@ namespace FitGy.Controllers;
 [Route("api/workout-generation")]
 public sealed class WorkoutGenerationController(WorkoutGenerationService generation) : ControllerBase
 {
-    public sealed record GenerateRequest(DateOnly StartDate, int Weeks = WorkoutSchedulingService.DefaultProgramWeeks,
-        int Variant = 0, string? PreviewToken = null, bool Deload = false, string? Scheme = null);
-
     [HttpGet("preview")]
     public async Task<IActionResult> Preview([FromQuery] DateOnly? startDate, CancellationToken ct,
         [FromQuery] int weeks = WorkoutSchedulingService.DefaultProgramWeeks, [FromQuery] int variant = 0,
