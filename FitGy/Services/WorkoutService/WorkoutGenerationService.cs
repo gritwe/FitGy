@@ -81,24 +81,27 @@ public sealed class WorkoutGenerationService(
             Status = "Planned"
         };
         context.WorkoutPrograms.Add(program);
-        foreach (var day in preview.Days.Where(x => x.Type == "Training"))
-        {
-            var workout = new Workout
+        await context.SaveChangesAsync(ct);
+        var workouts = preview.Days.Where(day => day.Type == "Training")
+            .Select(day => (Day: day, Workout: new Workout
             {
-                WorkoutProgram = program,
+                WorkoutProgramId = program.Id,
                 Date = day.Date,
                 DurationMinutes = day.DurationMinutes!.Value,
                 SequenceNumber = day.SequenceNumber!.Value,
                 Title = day.Title,
                 IsRecovery = day.Phase is "Восстановление" or "Сниженный объём",
                 Status = "Planned"
-            };
-            context.Workouts.Add(workout);
+            })).ToArray();
+        context.Workouts.AddRange(workouts.Select(row => row.Workout));
+        await context.SaveChangesAsync(ct);
+        foreach (var (day, workout) in workouts)
+        {
             foreach (var exercise in day.Exercises)
             {
                 context.PlanWorkouts.Add(new PlanWorkout
                 {
-                    Workout = workout,
+                    WorkoutId = workout.Id,
                     ExerciseId = exercise.ExerciseId,
                     Sets = exercise.Sets,
                     Repetitions = exercise.Repetitions,

@@ -32,7 +32,7 @@ public sealed class WorkoutTemplateService(FitGyDbContext db)
             .Where(t => t.UserId == userId)
             .OrderByDescending(t => t.CreatedAtUtc)
             .Select(t => new { t.Id, t.Name, t.Goal, t.CreatedAtUtc,
-                ExerciseCount = t.Exercises.Count })
+                ExerciseCount = db.WorkoutTemplateExercises.Count(item => item.WorkoutTemplateId == t.Id) })
             .ToListAsync(ct);
         return rows.Cast<object>().ToArray();
     }
@@ -47,7 +47,7 @@ public sealed class WorkoutTemplateService(FitGyDbContext db)
         var items = await db.WorkoutTemplateExercises.AsNoTracking()
             .Where(e => e.WorkoutTemplateId == templateId)
             .OrderBy(e => e.Order).ThenBy(e => e.Id)
-            .Select(e => new TemplateItem(e.ExerciseId, e.Exercise.Name, e.Order,
+            .Select(e => new TemplateItem(e.ExerciseId, db.Exercises.Where(exercise => exercise.Id == e.ExerciseId).Select(exercise => exercise.Name).First(), e.Order,
                 e.Sets, e.Repetitions, e.Weight, e.RestSeconds, e.IsWarmup, e.Notes, e.RepetitionsMax, e.RepsInReserve))
             .ToListAsync(ct);
         return new(template.Id, template.Name, template.Goal, template.CreatedAtUtc, items);
@@ -70,16 +70,16 @@ public sealed class WorkoutTemplateService(FitGyDbContext db)
             .Where(p => p.Id == workout.WorkoutProgramId).Select(p => p.Goal).SingleAsync(ct);
         var template = new WorkoutTemplate
         {
-            UserId = userId, Name = request.Name.Trim(), Goal = goal, CreatedAtUtc = DateTime.UtcNow,
-            Exercises = plans.Select((p, index) => new WorkoutTemplateExercise
-            {
-                ExerciseId = p.ExerciseId, Order = index + 1, Sets = p.Sets,
-                Repetitions = p.Repetitions, RepetitionsMax = p.RepetitionsMax, RepsInReserve = p.RepsInReserve,
-                Weight = p.Weight, RestSeconds = p.RestSeconds,
-                IsWarmup = p.IsWarmup, Notes = p.Notes
-            }).ToList()
+            UserId = userId, Name = request.Name.Trim(), Goal = goal, CreatedAtUtc = DateTime.UtcNow
         };
         db.WorkoutTemplates.Add(template);
+        await db.SaveChangesAsync(ct);
+        db.WorkoutTemplateExercises.AddRange(plans.Select((p, index) => new WorkoutTemplateExercise
+        {
+            WorkoutTemplateId = template.Id, ExerciseId = p.ExerciseId, Order = index + 1, Sets = p.Sets,
+            Repetitions = p.Repetitions, RepetitionsMax = p.RepetitionsMax, RepsInReserve = p.RepsInReserve,
+            Weight = p.Weight, RestSeconds = p.RestSeconds, IsWarmup = p.IsWarmup, Notes = p.Notes
+        }));
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return (await GetAsync(userId, template.Id, ct))!;
@@ -111,19 +111,23 @@ public sealed class WorkoutTemplateService(FitGyDbContext db)
         if (exercises.Count != ids.Length)
             throw Invalid("Некоторые упражнения отсутствуют или недоступны.");
 
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         var template = new WorkoutTemplate
         {
-            UserId = userId, Name = request.Name.Trim(), CreatedAtUtc = DateTime.UtcNow,
-            Exercises = request.Exercises.Select((e, index) => new WorkoutTemplateExercise
-            {
-                ExerciseId = e.ExerciseId, Order = index + 1, Sets = e.Sets, Repetitions = e.Repetitions,
-                Weight = e.Weight, RestSeconds = e.RestSeconds, IsWarmup = e.IsWarmup,
-                Notes = string.IsNullOrWhiteSpace(e.Notes) ? null : e.Notes.Trim()
-            }).ToList()
+            UserId = userId, Name = request.Name.Trim(), CreatedAtUtc = DateTime.UtcNow
         };
         db.WorkoutTemplates.Add(template);
         await db.SaveChangesAsync(ct);
-        var items = template.Exercises.Select(e => new TemplateItem(e.ExerciseId, exercises[e.ExerciseId], e.Order,
+        var templateExercises = request.Exercises.Select((e, index) => new WorkoutTemplateExercise
+        {
+            WorkoutTemplateId = template.Id, ExerciseId = e.ExerciseId, Order = index + 1, Sets = e.Sets,
+            Repetitions = e.Repetitions, Weight = e.Weight, RestSeconds = e.RestSeconds, IsWarmup = e.IsWarmup,
+            Notes = string.IsNullOrWhiteSpace(e.Notes) ? null : e.Notes.Trim()
+        }).ToArray();
+        db.WorkoutTemplateExercises.AddRange(templateExercises);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        var items = templateExercises.Select(e => new TemplateItem(e.ExerciseId, exercises[e.ExerciseId], e.Order,
             e.Sets, e.Repetitions, e.Weight, e.RestSeconds, e.IsWarmup, e.Notes)).ToArray();
         return new(template.Id, template.Name, template.Goal, template.CreatedAtUtc, items);
     }
@@ -181,11 +185,11 @@ public sealed class WorkoutTemplateService(FitGyDbContext db)
     private async Task<WorkoutTemplateExercise[]> GetApplicableItemsAsync(string userId, int templateId,
         CancellationToken ct)
     {
-        var template = await db.WorkoutTemplates.AsNoTracking()
-            .Where(t => t.Id == templateId && t.UserId == userId)
-            .Include(t => t.Exercises)
-            .SingleOrDefaultAsync(ct) ?? throw NotFound();
-        var items = template.Exercises.OrderBy(e => e.Order).ThenBy(e => e.Id).ToArray();
+        if (!await db.WorkoutTemplates.AnyAsync(t => t.Id == templateId && t.UserId == userId, ct))
+            throw NotFound();
+        var items = await db.WorkoutTemplateExercises.AsNoTracking()
+            .Where(item => item.WorkoutTemplateId == templateId)
+            .OrderBy(item => item.Order).ThenBy(item => item.Id).ToArrayAsync(ct);
         if (items.Length == 0 || items.Select(x => x.ExerciseId).Distinct().Count() != items.Length)
             throw Conflict("Шаблон пуст или содержит повторяющиеся упражнения.");
         var settings = await db.TrainingSettings.AsNoTracking()
@@ -196,14 +200,18 @@ public sealed class WorkoutTemplateService(FitGyDbContext db)
         catch (GenerationException error) { throw Conflict(error.Message); }
         var allowedEquipment = (settings.EquipmentIds ?? []).ToHashSet();
         var ids = items.Select(i => i.ExerciseId).ToArray();
-        var exercises = await db.Exercises.AsNoTracking()
-            .Include(e => e.ExerciseEquipments)
-            .Where(e => ids.Contains(e.Id)).ToListAsync(ct);
+        var exercises = await db.Exercises.AsNoTracking().Where(e => ids.Contains(e.Id))
+            .Select(e => new
+            {
+                e.Name, e.Status, e.IsBodyweight,
+                EquipmentIds = db.ExerciseEquipments.Where(link => link.ExerciseId == e.Id)
+                    .Select(link => link.EquipmentId).ToArray()
+            }).ToListAsync(ct);
         if (exercises.Count != items.Length || exercises.Any(e =>
             !string.Equals(e.Status, "active", StringComparison.OrdinalIgnoreCase) ||
             exclusions.Contains(ExerciseSelectionService.Normalize(e.Name)) ||
             !ExerciseSelectionService.HasEquipment(e.IsBodyweight,
-                e.ExerciseEquipments.Select(eq => eq.EquipmentId).ToArray(), allowedEquipment)))
+                e.EquipmentIds, allowedEquipment)))
             throw Conflict("В шаблоне есть недоступные упражнения или оборудование.");
         return items;
     }

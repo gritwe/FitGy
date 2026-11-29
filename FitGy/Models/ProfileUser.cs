@@ -9,8 +9,5 @@ public class ProfileUser
     public string? TrainingGoal { get; set; }
     public int TrainingFrequency { get; set; }
     public string AvailableEquipment { get; set; } = string.Empty;
-    public string Restrictions { get; set; } = string.Empty;
-    public string Preferences { get; set; } = string.Empty;
     public string UserId { get; set; } = string.Empty;
-    public User User { get; set; } = null!;
 }

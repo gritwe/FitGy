@@ -204,151 +204,6 @@ namespace FitGy.Migrations
                     b.ToTable("ExerciseMuscles");
                 });
 
-            modelBuilder.Entity("FitGy.Models.Meal", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("ConsumptionStatus")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<DateOnly>("Date")
-                        .HasColumnType("date");
-
-                    b.Property<DateTime?>("MarkedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("MealPlanId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("MealType")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<TimeOnly>("Time")
-                        .HasColumnType("time without time zone");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("MealPlanId", "Date", "MealType", "Time")
-                        .IsUnique();
-
-                    b.ToTable("Meals", t =>
-                        {
-                            t.HasCheckConstraint("CK_Meals_ConsumptionStatus", "\"ConsumptionStatus\" IN ('planned', 'eaten', 'skipped') AND ((\"ConsumptionStatus\" = 'planned' AND \"MarkedAtUtc\" IS NULL) OR (\"ConsumptionStatus\" <> 'planned' AND \"MarkedAtUtc\" IS NOT NULL))");
-                        });
-                });
-
-            modelBuilder.Entity("FitGy.Models.MealItem", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal?>("CaloriesPerPortion")
-                        .HasColumnType("numeric");
-
-                    b.Property<decimal?>("CarbohydratesPerPortion")
-                        .HasColumnType("numeric");
-
-                    b.Property<decimal?>("FatsPerPortion")
-                        .HasColumnType("numeric");
-
-                    b.Property<decimal?>("GramsPerPortion")
-                        .HasColumnType("numeric");
-
-                    b.Property<int>("MealId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("PlannedCookingMethod")
-                        .HasColumnType("text");
-
-                    b.Property<string>("PlannedIngredientsJson")
-                        .HasColumnType("text");
-
-                    b.Property<string>("PlannedRecipeName")
-                        .HasColumnType("text");
-
-                    b.Property<int?>("ProductFoodId")
-                        .HasColumnType("integer");
-
-                    b.Property<decimal?>("ProteinsPerPortion")
-                        .HasColumnType("numeric");
-
-                    b.Property<decimal>("Quantity")
-                        .HasColumnType("numeric");
-
-                    b.Property<int?>("ReceptId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("MealId");
-
-                    b.HasIndex("ProductFoodId");
-
-                    b.HasIndex("ReceptId");
-
-                    b.ToTable("MealItems", t =>
-                        {
-                            t.HasCheckConstraint("CK_MealItems_ExactlyOneSource", "(\"ProductFoodId\" IS NOT NULL AND \"ReceptId\" IS NULL)\r\nOR\r\n(\"ProductFoodId\" IS NULL AND \"ReceptId\" IS NOT NULL)");
-                        });
-                });
-
-            modelBuilder.Entity("FitGy.Models.MealPlan", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal>("Carbohydrates")
-                        .HasColumnType("numeric");
-
-                    b.Property<int>("DailyCalories")
-                        .HasColumnType("integer");
-
-                    b.Property<DateOnly>("EndDate")
-                        .HasColumnType("date");
-
-                    b.Property<decimal>("Fats")
-                        .HasColumnType("numeric");
-
-                    b.Property<string>("GenerationKey")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Goal")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<decimal>("Proteins")
-                        .HasColumnType("numeric");
-
-                    b.Property<DateOnly>("StartDate")
-                        .HasColumnType("date");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("UserId")
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId", "GenerationKey")
-                        .IsUnique();
-
-                    b.ToTable("MealPlans");
-                });
-
             modelBuilder.Entity("FitGy.Models.Muscle", b =>
                 {
                     b.Property<int>("Id")
@@ -420,7 +275,192 @@ namespace FitGy.Migrations
                     b.ToTable("MuscleModelMappings");
                 });
 
-            modelBuilder.Entity("FitGy.Models.NutritionSettings", b =>
+            modelBuilder.Entity("FitGy.Models.Nutrition.Meal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ConsumptionStatus")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("MarkedTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("MealPlanId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("MealType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<TimeOnly>("Time")
+                        .HasColumnType("time without time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MealPlanId", "Date", "MealType", "Time")
+                        .IsUnique();
+
+                    b.ToTable("Meals", t =>
+                        {
+                            t.HasCheckConstraint("CK_Meals_ConsumptionStatus", "\"ConsumptionStatus\" IN ('planned', 'eaten', 'skipped') AND ((\"ConsumptionStatus\" = 'planned' AND \"MarkedTime\" IS NULL) OR (\"ConsumptionStatus\" <> 'planned' AND \"MarkedTime\" IS NOT NULL))");
+                        });
+                });
+
+            modelBuilder.Entity("FitGy.Models.Nutrition.MealItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("CaloriesPerPortion")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("CarbohydratesPerPortion")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("FatsPerPortion")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("GramsPerPortion")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("MealId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PlannedCookingMethod")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PlannedRecipeName")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("ProductFoodId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("ProteinsPerPortion")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("numeric");
+
+                    b.Property<int?>("ReceptId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MealId");
+
+                    b.HasIndex("ProductFoodId");
+
+                    b.HasIndex("ReceptId");
+
+                    b.ToTable("MealItems", t =>
+                        {
+                            t.HasCheckConstraint("CK_MealItems_ExactlyOneSource", "(\"ProductFoodId\" IS NOT NULL AND \"ReceptId\" IS NULL)\r\nOR\r\n(\"ProductFoodId\" IS NULL AND \"ReceptId\" IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("FitGy.Models.Nutrition.MealItemIngredient", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("CaloriesPer100Grams")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("CarbohydratesPer100Grams")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("FatsPer100Grams")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("GramsPerPortion")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("MealItemId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("ProteinsPer100Grams")
+                        .HasColumnType("numeric");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MealItemId");
+
+                    b.ToTable("MealItemIngredients");
+                });
+
+            modelBuilder.Entity("FitGy.Models.Nutrition.MealPlan", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Carbohydrates")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("DailyCalories")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("Fats")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("GenerationKey")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Goal")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("Proteins")
+                        .HasColumnType("numeric");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "GenerationKey")
+                        .IsUnique();
+
+                    b.ToTable("MealPlans");
+                });
+
+            modelBuilder.Entity("FitGy.Models.Nutrition.NutritionSettings", b =>
                 {
                     b.Property<string>("UserId")
                         .HasColumnType("text");
@@ -429,11 +469,7 @@ namespace FitGy.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.PrimitiveCollection<string[]>("Allergens")
-                        .IsRequired()
-                        .HasColumnType("text[]");
-
-                    b.Property<DateTime>("CalculatedAtUtc")
+                    b.Property<DateTime>("CalculatedTime")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<decimal>("Carbohydrates")
@@ -453,20 +489,206 @@ namespace FitGy.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.PrimitiveCollection<string[]>("Preferences")
+                    b.PrimitiveCollection<int[]>("PreferredProductIds")
                         .IsRequired()
-                        .HasColumnType("text[]");
+                        .HasColumnType("integer[]");
 
                     b.Property<decimal>("Proteins")
                         .HasColumnType("numeric");
 
-                    b.PrimitiveCollection<string[]>("Restrictions")
-                        .IsRequired()
-                        .HasColumnType("text[]");
-
                     b.HasKey("UserId");
 
                     b.ToTable("NutritionSettings");
+                });
+
+            modelBuilder.Entity("FitGy.Models.Nutrition.ProductFood", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Calories")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("Carbohydrates")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("Fats")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("Proteins")
+                        .HasColumnType("numeric");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ProductFoods");
+                });
+
+            modelBuilder.Entity("FitGy.Models.Nutrition.ProductUnitConversion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("GramsPerUnit")
+                        .HasPrecision(12, 4)
+                        .HasColumnType("numeric(12,4)");
+
+                    b.Property<int>("ProductFoodId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductFoodId", "Unit")
+                        .IsUnique();
+
+                    b.ToTable("ProductUnitConversions", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductUnitConversions_GramsPerUnit_Positive", "\"GramsPerUnit\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("FitGy.Models.Nutrition.Recept", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Calories")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("Carbohydrates")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("CookingMethod")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("CookingTimeMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("Fats")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("Proteins")
+                        .HasColumnType("numeric");
+
+                    b.Property<int?>("Servings")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SourceCategory")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SourceLink")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceLink")
+                        .IsUnique();
+
+                    b.ToTable("Recepts", t =>
+                        {
+                            t.HasCheckConstraint("CK_Recepts_Servings_Positive", "\"Servings\" IS NULL OR \"Servings\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("FitGy.Models.Nutrition.RecipeIngredient", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("ProductFoodId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("Quantity")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("QuantityMax")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("ReceptId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Unit")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductFoodId");
+
+                    b.HasIndex("ReceptId");
+
+                    b.ToTable("RecipeIngredients");
+                });
+
+            modelBuilder.Entity("FitGy.Models.Nutrition.RecipePlanningReview", b =>
+                {
+                    b.Property<int>("ReceptId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("CookedYieldGrams")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Evidence")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.PrimitiveCollection<string[]>("MealTypes")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<DateTime>("ReviewedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReviewedBy")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("ReceptId");
+
+                    b.ToTable("RecipePlanningReviews", t =>
+                        {
+                            t.HasCheckConstraint("CK_RecipePlanningReviews_PositiveYield", "\"CookedYieldGrams\" > 0");
+                        });
                 });
 
             modelBuilder.Entity("FitGy.Models.PlanWorkout", b =>
@@ -532,79 +754,6 @@ namespace FitGy.Migrations
                         });
                 });
 
-            modelBuilder.Entity("FitGy.Models.ProductFood", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal>("Calories")
-                        .HasColumnType("numeric");
-
-                    b.Property<decimal>("Carbohydrates")
-                        .HasColumnType("numeric");
-
-                    b.Property<string>("Category")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<decimal>("Fats")
-                        .HasColumnType("numeric");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<decimal>("Proteins")
-                        .HasColumnType("numeric");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("ProductFoods");
-                });
-
-            modelBuilder.Entity("FitGy.Models.ProductUnitConversion", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal>("GramsPerUnit")
-                        .HasPrecision(12, 4)
-                        .HasColumnType("numeric(12,4)");
-
-                    b.Property<bool>("IsApproximate")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("Notes")
-                        .HasColumnType("text");
-
-                    b.Property<int>("ProductFoodId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Source")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Unit")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ProductFoodId", "Unit")
-                        .IsUnique();
-
-                    b.ToTable("ProductUnitConversions", t =>
-                        {
-                            t.HasCheckConstraint("CK_ProductUnitConversions_GramsPerUnit_Positive", "\"GramsPerUnit\" > 0");
-                        });
-                });
-
             modelBuilder.Entity("FitGy.Models.ProfileUser", b =>
                 {
                     b.Property<int>("Id")
@@ -624,14 +773,6 @@ namespace FitGy.Migrations
                     b.Property<decimal>("Height")
                         .HasPrecision(6, 2)
                         .HasColumnType("numeric(6,2)");
-
-                    b.Property<string>("Preferences")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Restrictions")
-                        .IsRequired()
-                        .HasColumnType("text");
 
                     b.Property<int>("TrainingFrequency")
                         .HasColumnType("integer");
@@ -653,213 +794,6 @@ namespace FitGy.Migrations
                         .IsUnique();
 
                     b.ToTable("ProfileUsers");
-                });
-
-            modelBuilder.Entity("FitGy.Models.Recept", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal>("Calories")
-                        .HasColumnType("numeric");
-
-                    b.Property<decimal>("Carbohydrates")
-                        .HasColumnType("numeric");
-
-                    b.Property<string>("CookingMethod")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<int>("CookingTimeMinutes")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<decimal>("Fats")
-                        .HasColumnType("numeric");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<decimal>("Proteins")
-                        .HasColumnType("numeric");
-
-                    b.Property<int?>("Servings")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("SourceCategory")
-                        .HasColumnType("text");
-
-                    b.Property<string>("SourceLink")
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("SourceLink")
-                        .IsUnique();
-
-                    b.ToTable("Recepts", t =>
-                        {
-                            t.HasCheckConstraint("CK_Recepts_Servings_Positive", "\"Servings\" IS NULL OR \"Servings\" > 0");
-                        });
-                });
-
-            modelBuilder.Entity("FitGy.Models.RecipeIngredient", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Name")
-                        .HasColumnType("text");
-
-                    b.Property<string>("OriginalName")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("OriginalUnit")
-                        .HasColumnType("text");
-
-                    b.Property<int?>("ProductFoodId")
-                        .HasColumnType("integer");
-
-                    b.Property<decimal?>("Quantity")
-                        .HasColumnType("numeric");
-
-                    b.Property<decimal?>("QuantityMax")
-                        .HasColumnType("numeric");
-
-                    b.Property<int>("ReceptId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("SortOrder")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Unit")
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ProductFoodId");
-
-                    b.HasIndex("ReceptId");
-
-                    b.ToTable("RecipeIngredients");
-                });
-
-            modelBuilder.Entity("FitGy.Models.RecipeNutritionCalculation", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CalculatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("CalculatedIngredients")
-                        .HasColumnType("integer");
-
-                    b.Property<decimal>("Calories")
-                        .HasPrecision(12, 4)
-                        .HasColumnType("numeric(12,4)");
-
-                    b.Property<decimal>("Carbohydrates")
-                        .HasPrecision(12, 4)
-                        .HasColumnType("numeric(12,4)");
-
-                    b.Property<decimal>("Fats")
-                        .HasPrecision(12, 4)
-                        .HasColumnType("numeric(12,4)");
-
-                    b.Property<bool>("IsStale")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("MissingIngredientsJson")
-                        .HasColumnType("text");
-
-                    b.Property<decimal>("Proteins")
-                        .HasPrecision(12, 4)
-                        .HasColumnType("numeric(12,4)");
-
-                    b.Property<int>("ReceptId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<int>("TotalIngredients")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ReceptId")
-                        .IsUnique();
-
-                    b.ToTable("RecipeNutritionCalculations", t =>
-                        {
-                            t.HasCheckConstraint("CK_RecipeNutritionCalculations_IngredientCounts", "\"TotalIngredients\" >= 0 AND \"CalculatedIngredients\" >= 0 AND \"CalculatedIngredients\" <= \"TotalIngredients\"");
-
-                            t.HasCheckConstraint("CK_RecipeNutritionCalculations_Status", "\"Status\" IN ('Complete', 'Partial', 'Unavailable')");
-                        });
-                });
-
-            modelBuilder.Entity("FitGy.Models.RecipePlanningReview", b =>
-                {
-                    b.Property<int>("ReceptId")
-                        .HasColumnType("integer");
-
-                    b.Property<decimal>("CookedYieldGrams")
-                        .HasColumnType("numeric");
-
-                    b.Property<string>("Evidence")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Fingerprint")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.PrimitiveCollection<string[]>("MealTypes")
-                        .IsRequired()
-                        .HasColumnType("text[]");
-
-                    b.PrimitiveCollection<string[]>("PresentAllergens")
-                        .IsRequired()
-                        .HasColumnType("text[]");
-
-                    b.Property<DateTime>("ReviewedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("ReviewedBy")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.PrimitiveCollection<string[]>("VerifiedAbsentAllergens")
-                        .IsRequired()
-                        .HasColumnType("text[]");
-
-                    b.PrimitiveCollection<string[]>("VerifiedRestrictions")
-                        .IsRequired()
-                        .HasColumnType("text[]");
-
-                    b.HasKey("ReceptId");
-
-                    b.ToTable("RecipePlanningReviews", t =>
-                        {
-                            t.HasCheckConstraint("CK_RecipePlanningReviews_PositiveYield", "\"CookedYieldGrams\" > 0");
-                        });
                 });
 
             modelBuilder.Entity("FitGy.Models.TrainingSettings", b =>
@@ -1468,323 +1402,259 @@ namespace FitGy.Migrations
 
             modelBuilder.Entity("FitGy.Models.BodyMeasurement", b =>
                 {
-                    b.HasOne("FitGy.Models.User", "User")
+                    b.HasOne("FitGy.Models.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("FitGy.Models.ExerciseEquipment", b =>
                 {
-                    b.HasOne("FitGy.Models.Equipment", "Equipment")
+                    b.HasOne("FitGy.Models.Equipment", null)
                         .WithMany()
                         .HasForeignKey("EquipmentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("FitGy.Models.Exercise", "Exercise")
-                        .WithMany("ExerciseEquipments")
+                    b.HasOne("FitGy.Models.Exercise", null)
+                        .WithMany()
                         .HasForeignKey("ExerciseId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("Equipment");
-
-                    b.Navigation("Exercise");
                 });
 
             modelBuilder.Entity("FitGy.Models.ExerciseMuscle", b =>
                 {
-                    b.HasOne("FitGy.Models.Exercise", "Exercise")
-                        .WithMany("ExerciseMuscles")
+                    b.HasOne("FitGy.Models.Exercise", null)
+                        .WithMany()
                         .HasForeignKey("ExerciseId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("FitGy.Models.Muscle", "Muscle")
+                    b.HasOne("FitGy.Models.Muscle", null)
                         .WithMany()
                         .HasForeignKey("MuscleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("Exercise");
-
-                    b.Navigation("Muscle");
                 });
 
-            modelBuilder.Entity("FitGy.Models.Meal", b =>
+            modelBuilder.Entity("FitGy.Models.Muscle", b =>
                 {
-                    b.HasOne("FitGy.Models.MealPlan", "MealPlan")
+                    b.HasOne("FitGy.Models.MuscleGroup", null)
+                        .WithMany()
+                        .HasForeignKey("MuscleGroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FitGy.Models.MuscleModelMapping", b =>
+                {
+                    b.HasOne("FitGy.Models.Muscle", null)
+                        .WithMany()
+                        .HasForeignKey("MuscleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FitGy.Models.Nutrition.Meal", b =>
+                {
+                    b.HasOne("FitGy.Models.Nutrition.MealPlan", null)
                         .WithMany()
                         .HasForeignKey("MealPlanId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("MealPlan");
                 });
 
-            modelBuilder.Entity("FitGy.Models.MealItem", b =>
+            modelBuilder.Entity("FitGy.Models.Nutrition.MealItem", b =>
                 {
-                    b.HasOne("FitGy.Models.Meal", "Meal")
+                    b.HasOne("FitGy.Models.Nutrition.Meal", null)
                         .WithMany()
                         .HasForeignKey("MealId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("FitGy.Models.ProductFood", "ProductFood")
+                    b.HasOne("FitGy.Models.Nutrition.ProductFood", null)
                         .WithMany()
                         .HasForeignKey("ProductFoodId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("FitGy.Models.Recept", "Recept")
+                    b.HasOne("FitGy.Models.Nutrition.Recept", null)
                         .WithMany()
                         .HasForeignKey("ReceptId")
                         .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("Meal");
-
-                    b.Navigation("ProductFood");
-
-                    b.Navigation("Recept");
                 });
 
-            modelBuilder.Entity("FitGy.Models.MealPlan", b =>
+            modelBuilder.Entity("FitGy.Models.Nutrition.MealItemIngredient", b =>
                 {
-                    b.HasOne("FitGy.Models.User", "User")
+                    b.HasOne("FitGy.Models.Nutrition.MealItem", null)
+                        .WithMany()
+                        .HasForeignKey("MealItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FitGy.Models.Nutrition.MealPlan", b =>
+                {
+                    b.HasOne("FitGy.Models.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("User");
                 });
 
-            modelBuilder.Entity("FitGy.Models.Muscle", b =>
+            modelBuilder.Entity("FitGy.Models.Nutrition.NutritionSettings", b =>
                 {
-                    b.HasOne("FitGy.Models.MuscleGroup", "MuscleGroup")
-                        .WithMany()
-                        .HasForeignKey("MuscleGroupId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("MuscleGroup");
-                });
-
-            modelBuilder.Entity("FitGy.Models.MuscleModelMapping", b =>
-                {
-                    b.HasOne("FitGy.Models.Muscle", "Muscle")
-                        .WithMany()
-                        .HasForeignKey("MuscleId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Muscle");
-                });
-
-            modelBuilder.Entity("FitGy.Models.NutritionSettings", b =>
-                {
-                    b.HasOne("FitGy.Models.User", "User")
+                    b.HasOne("FitGy.Models.User", null)
                         .WithOne()
-                        .HasForeignKey("FitGy.Models.NutritionSettings", "UserId")
+                        .HasForeignKey("FitGy.Models.Nutrition.NutritionSettings", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
 
-                    b.Navigation("User");
+            modelBuilder.Entity("FitGy.Models.Nutrition.ProductUnitConversion", b =>
+                {
+                    b.HasOne("FitGy.Models.Nutrition.ProductFood", null)
+                        .WithMany()
+                        .HasForeignKey("ProductFoodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FitGy.Models.Nutrition.RecipeIngredient", b =>
+                {
+                    b.HasOne("FitGy.Models.Nutrition.ProductFood", null)
+                        .WithMany()
+                        .HasForeignKey("ProductFoodId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FitGy.Models.Nutrition.Recept", null)
+                        .WithMany()
+                        .HasForeignKey("ReceptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FitGy.Models.Nutrition.RecipePlanningReview", b =>
+                {
+                    b.HasOne("FitGy.Models.Nutrition.Recept", null)
+                        .WithOne()
+                        .HasForeignKey("FitGy.Models.Nutrition.RecipePlanningReview", "ReceptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("FitGy.Models.PlanWorkout", b =>
                 {
-                    b.HasOne("FitGy.Models.Exercise", "Exercise")
+                    b.HasOne("FitGy.Models.Exercise", null)
                         .WithMany()
                         .HasForeignKey("ExerciseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("FitGy.Models.Workout", "Workout")
+                    b.HasOne("FitGy.Models.Workout", null)
                         .WithMany()
                         .HasForeignKey("WorkoutId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("Exercise");
-
-                    b.Navigation("Workout");
-                });
-
-            modelBuilder.Entity("FitGy.Models.ProductUnitConversion", b =>
-                {
-                    b.HasOne("FitGy.Models.ProductFood", "ProductFood")
-                        .WithMany()
-                        .HasForeignKey("ProductFoodId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("ProductFood");
                 });
 
             modelBuilder.Entity("FitGy.Models.ProfileUser", b =>
                 {
-                    b.HasOne("FitGy.Models.User", "User")
+                    b.HasOne("FitGy.Models.User", null)
                         .WithOne()
                         .HasForeignKey("FitGy.Models.ProfileUser", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("FitGy.Models.RecipeIngredient", b =>
-                {
-                    b.HasOne("FitGy.Models.ProductFood", "ProductFood")
-                        .WithMany()
-                        .HasForeignKey("ProductFoodId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("FitGy.Models.Recept", "Recept")
-                        .WithMany("Ingredients")
-                        .HasForeignKey("ReceptId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("ProductFood");
-
-                    b.Navigation("Recept");
-                });
-
-            modelBuilder.Entity("FitGy.Models.RecipeNutritionCalculation", b =>
-                {
-                    b.HasOne("FitGy.Models.Recept", "Recept")
-                        .WithOne()
-                        .HasForeignKey("FitGy.Models.RecipeNutritionCalculation", "ReceptId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Recept");
-                });
-
-            modelBuilder.Entity("FitGy.Models.RecipePlanningReview", b =>
-                {
-                    b.HasOne("FitGy.Models.Recept", "Recept")
-                        .WithOne()
-                        .HasForeignKey("FitGy.Models.RecipePlanningReview", "ReceptId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Recept");
                 });
 
             modelBuilder.Entity("FitGy.Models.TrainingSettings", b =>
                 {
-                    b.HasOne("FitGy.Models.User", "User")
+                    b.HasOne("FitGy.Models.User", null)
                         .WithOne()
                         .HasForeignKey("FitGy.Models.TrainingSettings", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("FitGy.Models.Workout", b =>
                 {
-                    b.HasOne("FitGy.Models.WorkoutProgram", "WorkoutProgram")
+                    b.HasOne("FitGy.Models.WorkoutProgram", null)
                         .WithMany()
                         .HasForeignKey("WorkoutProgramId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("WorkoutProgram");
                 });
 
             modelBuilder.Entity("FitGy.Models.WorkoutProgram", b =>
                 {
-                    b.HasOne("FitGy.Models.User", "User")
+                    b.HasOne("FitGy.Models.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("FitGy.Models.WorkoutResult", b =>
                 {
-                    b.HasOne("FitGy.Models.Exercise", "Exercise")
+                    b.HasOne("FitGy.Models.Exercise", null)
                         .WithMany()
                         .HasForeignKey("ExerciseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("FitGy.Models.Workout", "Workout")
+                    b.HasOne("FitGy.Models.Workout", null)
                         .WithMany()
                         .HasForeignKey("WorkoutId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("FitGy.Models.WorkoutSession", "WorkoutSession")
+                    b.HasOne("FitGy.Models.WorkoutSession", null)
                         .WithMany()
                         .HasForeignKey("WorkoutSessionId", "WorkoutId")
                         .HasPrincipalKey("Id", "WorkoutId")
                         .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("Exercise");
-
-                    b.Navigation("Workout");
-
-                    b.Navigation("WorkoutSession");
                 });
 
             modelBuilder.Entity("FitGy.Models.WorkoutSession", b =>
                 {
-                    b.HasOne("FitGy.Models.Workout", "Workout")
+                    b.HasOne("FitGy.Models.Workout", null)
                         .WithOne()
                         .HasForeignKey("FitGy.Models.WorkoutSession", "WorkoutId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("Workout");
                 });
 
             modelBuilder.Entity("FitGy.Models.WorkoutSet", b =>
                 {
-                    b.HasOne("FitGy.Models.WorkoutResult", "WorkoutResult")
+                    b.HasOne("FitGy.Models.WorkoutResult", null)
                         .WithMany()
                         .HasForeignKey("WorkoutResultId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("WorkoutResult");
                 });
 
             modelBuilder.Entity("FitGy.Models.WorkoutTemplate", b =>
                 {
-                    b.HasOne("FitGy.Models.User", "User")
+                    b.HasOne("FitGy.Models.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("FitGy.Models.WorkoutTemplateExercise", b =>
                 {
-                    b.HasOne("FitGy.Models.Exercise", "Exercise")
+                    b.HasOne("FitGy.Models.Exercise", null)
                         .WithMany()
                         .HasForeignKey("ExerciseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("FitGy.Models.WorkoutTemplate", "WorkoutTemplate")
-                        .WithMany("Exercises")
+                    b.HasOne("FitGy.Models.WorkoutTemplate", null)
+                        .WithMany()
                         .HasForeignKey("WorkoutTemplateId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("Exercise");
-
-                    b.Navigation("WorkoutTemplate");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -1836,23 +1706,6 @@ namespace FitGy.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-                });
-
-            modelBuilder.Entity("FitGy.Models.Exercise", b =>
-                {
-                    b.Navigation("ExerciseEquipments");
-
-                    b.Navigation("ExerciseMuscles");
-                });
-
-            modelBuilder.Entity("FitGy.Models.Recept", b =>
-                {
-                    b.Navigation("Ingredients");
-                });
-
-            modelBuilder.Entity("FitGy.Models.WorkoutTemplate", b =>
-                {
-                    b.Navigation("Exercises");
                 });
 #pragma warning restore 612, 618
         }

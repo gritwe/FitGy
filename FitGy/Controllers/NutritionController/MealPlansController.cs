@@ -167,6 +167,13 @@ public class MealPlansController : ControllerBase
             return NotFound("План питания не найден");
         }
 
+        if (mealPlan.UserId != null &&
+            (mealPlan.StartDate != request.StartDate ||
+             mealPlan.EndDate != request.EndDate))
+                {
+                    return Conflict("Даты пользовательского плана изменяются при генерации нового плана.");
+                }
+
         if (await _context.Meals.AnyAsync(meal => meal.MealPlanId == id &&
             (meal.ConsumptionStatus != "planned" || meal.Date < request.StartDate || meal.Date > request.EndDate)))
             return Conflict("Изменение затрагивает отмеченные приёмы пищи или исключает часть дней.");

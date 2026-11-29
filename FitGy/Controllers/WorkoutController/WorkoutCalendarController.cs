@@ -64,10 +64,10 @@ public sealed class WorkoutCalendarController : ControllerBase
             .OrderBy(x => x.Date)
             .ToListAsync(ct);
         var sessions = await _context.WorkoutSessions.AsNoTracking()
-            .Where(s => s.Workout.WorkoutProgramId == programId)
+            .Where(s => _context.Workouts.Any(workout => workout.Id == s.WorkoutId && workout.WorkoutProgramId == programId))
             .ToDictionaryAsync(s => s.WorkoutId, s => s.Status, ct);
         var withResults = await _context.WorkoutResults.AsNoTracking()
-            .Where(r => r.Workout.WorkoutProgramId == programId)
+            .Where(r => _context.Workouts.Any(workout => workout.Id == r.WorkoutId && workout.WorkoutProgramId == programId))
             .Select(r => r.WorkoutId).Distinct().ToListAsync(ct);
         var completed = withResults.ToHashSet();
         var today = asOf ?? DateOnly.FromDateTime(DateTime.UtcNow);

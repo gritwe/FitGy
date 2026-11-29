@@ -26,8 +26,8 @@ public class BalancedMenuTests
         var plan = new MealPlan { StartDate = new(2026, 11, 17), DailyCalories = 2000, Proteins = 100, Fats = 60, Carbohydrates = 250 };
         var response = FitGy.DTOs.MealPlanDaysResponse.From(plan,
             [new Meal { Id = 1, Date = plan.StartDate }],
-            [new MealItem { MealId = 1, Quantity = 1, CaloriesPerPortion = 500,
-                ProteinsPerPortion = 20, FatsPerPortion = 10, CarbohydratesPerPortion = 50 }]);
+            [new(new MealItem { MealId = 1, Quantity = 1, CaloriesPerPortion = 500,
+                ProteinsPerPortion = 20, FatsPerPortion = 10, CarbohydratesPerPortion = 50 }, [])]);
         Assert.That(response.BalanceWarnings.Count, Is.EqualTo(1));
     }
 

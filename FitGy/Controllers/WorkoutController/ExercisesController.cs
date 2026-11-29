@@ -26,19 +26,14 @@ public class ExercisesController : ControllerBase
         List<int>? SecondaryMuscleIds = null,
         List<int>? EquipmentIds = null);
 
-    private static object ToResponse(Exercise e) => new
+    private IQueryable<object> Responses(IQueryable<Exercise> query) => query.AsSplitQuery().Select(e => new
     {
         e.Id, e.Name, e.Description, e.ExecutionTechnique,
         e.DifficultyLevel, e.Status, e.MovementType, e.LoadType, e.IsBodyweight,
-        PrimaryMuscleIds = e.ExerciseMuscles.Where(m => m.IsPrimary).Select(m => m.MuscleId).OrderBy(x => x).ToArray(),
-        SecondaryMuscleIds = e.ExerciseMuscles.Where(m => !m.IsPrimary).Select(m => m.MuscleId).OrderBy(x => x).ToArray(),
-        EquipmentIds = e.ExerciseEquipments.Select(x => x.EquipmentId).OrderBy(x => x).ToArray()
-    };
-
-    private IQueryable<Exercise> WithReferences() => _context.Exercises
-        .Include(e => e.ExerciseMuscles)
-        .Include(e => e.ExerciseEquipments)
-        .AsSplitQuery();
+        PrimaryMuscleIds = _context.ExerciseMuscles.Where(m => m.ExerciseId == e.Id && m.IsPrimary).Select(m => m.MuscleId).OrderBy(x => x).ToArray(),
+        SecondaryMuscleIds = _context.ExerciseMuscles.Where(m => m.ExerciseId == e.Id && !m.IsPrimary).Select(m => m.MuscleId).OrderBy(x => x).ToArray(),
+        EquipmentIds = _context.ExerciseEquipments.Where(link => link.ExerciseId == e.Id).Select(x => x.EquipmentId).OrderBy(x => x).ToArray()
+    });
 
     [HttpGet]
     public async Task<IActionResult> GetExercises(
@@ -51,33 +46,34 @@ public class ExercisesController : ControllerBase
         [FromQuery] bool? isBodyweight = null,
         [FromQuery] bool primaryOnly = false)
     {
-        var query = WithReferences().AsNoTracking();
+        var query = _context.Exercises.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim();
             query = query.Where(e => EF.Functions.ILike(e.Name, $"%{term}%"));
         }
         if (muscleId is > 0)
-            query = query.Where(e => e.ExerciseMuscles.Any(m => m.MuscleId == muscleId && (!primaryOnly || m.IsPrimary)));
+            query = query.Where(e => _context.ExerciseMuscles.Any(m => m.ExerciseId == e.Id && m.MuscleId == muscleId && (!primaryOnly || m.IsPrimary)));
         if (muscleGroupId is > 0)
-            query = query.Where(e => e.ExerciseMuscles.Any(m => m.Muscle.MuscleGroupId == muscleGroupId && (!primaryOnly || m.IsPrimary)));
+            query = query.Where(e => _context.ExerciseMuscles.Any(m => m.ExerciseId == e.Id &&
+                _context.Muscles.Any(muscle => muscle.Id == m.MuscleId && muscle.MuscleGroupId == muscleGroupId) && (!primaryOnly || m.IsPrimary)));
         if (equipmentId is > 0)
-            query = query.Where(e => e.ExerciseEquipments.Any(x => x.EquipmentId == equipmentId));
+            query = query.Where(e => _context.ExerciseEquipments.Any(link => link.ExerciseId == e.Id && link.EquipmentId == equipmentId));
         if (!string.IsNullOrWhiteSpace(difficultyLevel))
             query = query.Where(e => e.DifficultyLevel == difficultyLevel.Trim());
         if (!string.IsNullOrWhiteSpace(status))
             query = query.Where(e => e.Status == status.Trim());
         if (isBodyweight.HasValue)
             query = query.Where(e => e.IsBodyweight == isBodyweight.Value);
-        var exercises = await query.OrderBy(e => e.Name).ThenBy(e => e.Id).ToListAsync();
-        return Ok(exercises.Select(ToResponse).ToList());
+        var exercises = await Responses(query.OrderBy(e => e.Name).ThenBy(e => e.Id)).ToListAsync();
+        return Ok(exercises);
     }
 
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetExerciseById(int id)
     {
-        var exercise = await WithReferences().AsNoTracking().FirstOrDefaultAsync(e => e.Id == id);
-        return exercise is null ? NotFound("Упражнение не найдено") : Ok(ToResponse(exercise));
+        var exercise = await Responses(_context.Exercises.AsNoTracking().Where(e => e.Id == id)).FirstOrDefaultAsync();
+        return exercise is null ? NotFound("Упражнение не найдено") : Ok(exercise);
     }
 
     private async Task<string?> ValidateAsync(CreateExerciseRequest request)
@@ -134,16 +130,14 @@ public class ExercisesController : ControllerBase
         e.IsBodyweight = r.IsBodyweight;
     }
 
-    private static void ApplyReferences(Exercise e, CreateExerciseRequest r)
+    private void AddReferences(int exerciseId, CreateExerciseRequest request)
     {
-        e.ExerciseMuscles.Clear();
-        foreach (var id in r.PrimaryMuscleIds ?? new())
-            e.ExerciseMuscles.Add(new ExerciseMuscle { MuscleId = id, IsPrimary = true });
-        foreach (var id in r.SecondaryMuscleIds ?? new())
-            e.ExerciseMuscles.Add(new ExerciseMuscle { MuscleId = id, IsPrimary = false });
-        e.ExerciseEquipments.Clear();
-        foreach (var id in r.EquipmentIds ?? new())
-            e.ExerciseEquipments.Add(new ExerciseEquipment { EquipmentId = id });
+        foreach (var id in request.PrimaryMuscleIds ?? [])
+            _context.ExerciseMuscles.Add(new ExerciseMuscle { ExerciseId = exerciseId, MuscleId = id, IsPrimary = true });
+        foreach (var id in request.SecondaryMuscleIds ?? [])
+            _context.ExerciseMuscles.Add(new ExerciseMuscle { ExerciseId = exerciseId, MuscleId = id, IsPrimary = false });
+        foreach (var id in request.EquipmentIds ?? [])
+            _context.ExerciseEquipments.Add(new ExerciseEquipment { ExerciseId = exerciseId, EquipmentId = id });
     }
 
     [HttpPost]
@@ -152,12 +146,16 @@ public class ExercisesController : ControllerBase
     {
         var error = await ValidateAsync(request);
         if (error is not null) return BadRequest(error);
+        await using var transaction = await _context.Database.BeginTransactionAsync();
         var exercise = new Exercise();
         ApplyFields(exercise, request);
-        ApplyReferences(exercise, request);
         _context.Exercises.Add(exercise);
         await _context.SaveChangesAsync();
-        return CreatedAtAction(nameof(GetExerciseById), new { id = exercise.Id }, ToResponse(exercise));
+        AddReferences(exercise.Id, request);
+        await _context.SaveChangesAsync();
+        var response = await Responses(_context.Exercises.AsNoTracking().Where(e => e.Id == exercise.Id)).SingleAsync();
+        await transaction.CommitAsync();
+        return CreatedAtAction(nameof(GetExerciseById), new { id = exercise.Id }, response);
     }
 
     [HttpPut("{id:int}")]
@@ -167,18 +165,16 @@ public class ExercisesController : ControllerBase
         var error = await ValidateAsync(request);
         if (error is not null) return BadRequest(error);
         await using var transaction = await _context.Database.BeginTransactionAsync();
-        var exercise = await WithReferences().FirstOrDefaultAsync(e => e.Id == id);
+        var exercise = await _context.Exercises.FirstOrDefaultAsync(e => e.Id == id);
         if (exercise is null) return NotFound("Упражнение не найдено");
         ApplyFields(exercise, request);
-        _context.ExerciseMuscles.RemoveRange(exercise.ExerciseMuscles);
-        _context.ExerciseEquipments.RemoveRange(exercise.ExerciseEquipments);
+        await _context.ExerciseMuscles.Where(link => link.ExerciseId == id).ExecuteDeleteAsync();
+        await _context.ExerciseEquipments.Where(link => link.ExerciseId == id).ExecuteDeleteAsync();
+        AddReferences(id, request);
         await _context.SaveChangesAsync();
-        exercise.ExerciseMuscles.Clear();
-        exercise.ExerciseEquipments.Clear();
-        ApplyReferences(exercise, request);
-        await _context.SaveChangesAsync();
+        var response = await Responses(_context.Exercises.AsNoTracking().Where(e => e.Id == id)).SingleAsync();
         await transaction.CommitAsync();
-        return Ok(ToResponse(exercise));
+        return Ok(response);
     }
 
     [HttpDelete("{id:int}")]

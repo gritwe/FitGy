@@ -49,18 +49,16 @@ public class ReceptsController : ControllerBase
                 r.Proteins,
                 r.Fats,
                 r.Carbohydrates,
-                r.Ingredients
-                    .OrderBy(i => i.SortOrder)
+                _context.RecipeIngredients.Where(i => i.ReceptId == r.Id)
+                    .OrderBy(i => i.Id)
                     .Select(i => new RecipeIngredientResponse(
                         i.Id,
-                        i.OriginalName,
+                        i.Name,
                         i.Quantity,
                         i.Unit,
-                        i.SortOrder,
                         i.ProductFoodId,
-                        i.ProductFood != null
-                            ? i.ProductFood.Name
-                            : null,
+                        _context.ProductFoods.Where(product => product.Id == i.ProductFoodId)
+                            .Select(product => product.Name).FirstOrDefault(),
                         i.QuantityMax
                     ))
                     .ToList(),
@@ -87,18 +85,16 @@ public class ReceptsController : ControllerBase
                 r.Proteins,
                 r.Fats,
                 r.Carbohydrates,
-                r.Ingredients
-                    .OrderBy(i => i.SortOrder)
+                _context.RecipeIngredients.Where(i => i.ReceptId == r.Id)
+                    .OrderBy(i => i.Id)
                     .Select(i => new RecipeIngredientResponse(
                         i.Id,
-                        i.OriginalName,
+                        i.Name,
                         i.Quantity,
                         i.Unit,
-                        i.SortOrder,
                         i.ProductFoodId,
-                        i.ProductFood != null
-                            ? i.ProductFood.Name
-                            : null,
+                        _context.ProductFoods.Where(product => product.Id == i.ProductFoodId)
+                            .Select(product => product.Name).FirstOrDefault(),
                         i.QuantityMax
                     ))
                     .ToList(),
@@ -159,11 +155,11 @@ public class ReceptsController : ControllerBase
         ingredients.Any(i => i == null || string.IsNullOrWhiteSpace(i.OriginalName) || i.Quantity is <= 0 ||
             i.QuantityMax.HasValue && (i.Quantity == null || i.QuantityMax < i.Quantity));
 
-    private static List<RecipeIngredient> BuildIngredients(List<CreateRecipeIngredientRequest> ingredients) =>
-        ingredients.Select((i, index) => new RecipeIngredient
+    private static List<RecipeIngredient> BuildIngredients(int recipeId, List<CreateRecipeIngredientRequest> ingredients) =>
+        ingredients.Select(i => new RecipeIngredient
         {
-            OriginalName = i.OriginalName.Trim(), Quantity = i.Quantity, QuantityMax = i.QuantityMax,
-            Unit = i.Unit, ProductFoodId = i.ProductFoodId, SortOrder = index + 1
+            ReceptId = recipeId, Name = i.OriginalName.Trim(), Quantity = i.Quantity, QuantityMax = i.QuantityMax,
+            Unit = i.Unit, ProductFoodId = i.ProductFoodId
         }).ToList();
 
     private static void ApplyRecipe(Recept recipe, CreateReceptRequest request)
@@ -190,16 +186,22 @@ public class ReceptsController : ControllerBase
         var products = await FindIngredientProducts(ingredients);
         if (products == null) return BadRequest("Один или несколько продуктов не найдены");
 
-        var recept = new Recept { Ingredients = BuildIngredients(ingredients) };
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        var recept = new Recept();
         ApplyRecipe(recept, request);
         _context.Recepts.Add(recept);
         await _context.SaveChangesAsync();
 
+        var ingredientRows = BuildIngredients(recept.Id, ingredients);
+        _context.RecipeIngredients.AddRange(ingredientRows);
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+
         return CreatedAtAction(nameof(GetReceptById), new { id = recept.Id }, new ReceptResponse(
             recept.Id, recept.Name, recept.Description, recept.CookingMethod,
             recept.CookingTimeMinutes, recept.Calories, recept.Proteins, recept.Fats, recept.Carbohydrates,
-            recept.Ingredients.Select(i => new RecipeIngredientResponse(
-                i.Id, i.OriginalName, i.Quantity, i.Unit, i.SortOrder, i.ProductFoodId,
+            ingredientRows.Select(i => new RecipeIngredientResponse(
+                i.Id, i.Name, i.Quantity, i.Unit, i.ProductFoodId,
                 i.ProductFoodId is int productId ? products.GetValueOrDefault(productId) : null,
                 i.QuantityMax)).ToList(), recept.SourceCategory, recept.Servings));
     }
@@ -209,21 +211,24 @@ public class ReceptsController : ControllerBase
     public async Task<IActionResult> UpdateRecept(int id, [FromBody] CreateReceptRequest request)
     {
         if (ValidateRecipe(request) is { } error) return BadRequest(error);
-        var recept = await _context.Recepts.Include(r => r.Ingredients).FirstOrDefaultAsync(r => r.Id == id);
+        var recept = await _context.Recepts.FirstOrDefaultAsync(r => r.Id == id);
         if (recept == null) return NotFound("Рецепт не найден");
 
+        var storedIngredients = await _context.RecipeIngredients.Where(i => i.ReceptId == id).ToListAsync();
+        var ingredientsCount = storedIngredients.Count;
         if (request.Ingredients is { } ingredients)
         {
             if (InvalidIngredients(ingredients)) return BadRequest("Проверьте названия и количество ингредиентов");
             if (await FindIngredientProducts(ingredients) == null)
                 return BadRequest("Один или несколько продуктов не найдены");
-            _context.RecipeIngredients.RemoveRange(recept.Ingredients);
-            recept.Ingredients = BuildIngredients(ingredients);
+            _context.RecipeIngredients.RemoveRange(storedIngredients);
+            _context.RecipeIngredients.AddRange(BuildIngredients(id, ingredients));
+            ingredientsCount = ingredients.Count;
         }
 
         ApplyRecipe(recept, request);
         await _context.SaveChangesAsync();
-        return Ok(new { message = "Рецепт успешно обновлён", recept.Id, recept.Name, IngredientsCount = recept.Ingredients.Count });
+        return Ok(new { message = "Рецепт успешно обновлён", recept.Id, recept.Name, IngredientsCount = ingredientsCount });
     }
 
     [HttpDelete("{id:int}")]
@@ -255,7 +260,6 @@ public class ReceptsController : ControllerBase
     string OriginalName,
     decimal? Quantity,
     string? Unit,
-    int SortOrder,
     int? ProductFoodId,
     string? ProductName,
     decimal? QuantityMax

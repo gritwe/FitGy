@@ -47,15 +47,12 @@ public sealed class MuscleModelController : ControllerBase
             .FirstOrDefault(x => x.ObjectName == objectName);
         if (part is null) return NotFound("Объект отсутствует в модели.");
 
-        var muscle = await _db.MuscleModelMappings.AsNoTracking()
-            .Where(mapping => mapping.ObjectName == objectName)
-            .Select(mapping => new
-            {
-                mapping.Muscle.Id, mapping.Muscle.Name, mapping.Muscle.Description, mapping.Muscle.Location,
-                mapping.Muscle.MuscleGroupId,
-                MuscleGroupName = mapping.Muscle.MuscleGroup.Name
-            })
-            .SingleOrDefaultAsync(ct);
+        var muscle = await (from mapping in _db.MuscleModelMappings.AsNoTracking()
+                            join row in _db.Muscles on mapping.MuscleId equals row.Id
+                            join muscleGroup in _db.MuscleGroups on row.MuscleGroupId equals muscleGroup.Id
+                            where mapping.ObjectName == objectName
+                            select new { row.Id, row.Name, row.Description, row.Location, row.MuscleGroupId,
+                                MuscleGroupName = muscleGroup.Name }).SingleOrDefaultAsync(ct);
         if (muscle is null)
             return Ok(new { Part = part, Muscle = (object?)null, Exercises = Array.Empty<object>() });
 

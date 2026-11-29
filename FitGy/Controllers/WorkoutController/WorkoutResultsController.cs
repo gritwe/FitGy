@@ -111,29 +111,4 @@ public class WorkoutResultsController : ControllerBase
 
         return Ok(ToResponse(result));
     }
-
-    [HttpPost]
-    public IActionResult CreateWorkoutResult()
-    {
-        return StatusCode(
-            StatusCodes.Status410Gone,
-            "Создание результатов перенесено " +
-            "в API тренировочных сессий.");
-    }
-
-    [HttpPut("{id:int}")]
-    public IActionResult UpdateWorkoutResult(int id)
-    {
-        return StatusCode(
-            StatusCodes.Status410Gone,
-            "Изменение результатов через этот API отключено.");
-    }
-
-    [HttpDelete("{id:int}")]
-    public IActionResult DeleteWorkoutResult(int id)
-    {
-        return StatusCode(
-            StatusCodes.Status410Gone,
-            "Удаление результатов через этот API отключено.");
-    }
 }

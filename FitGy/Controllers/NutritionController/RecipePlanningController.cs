@@ -18,18 +18,14 @@ public class RecipePlanningController(
     public record ReviewRequest(
         [MinLength(1), MaxLength(4)] string[] MealTypes,
         [Range(typeof(decimal), "0.001", "1000000", ParseLimitsInInvariantCulture = true)] decimal CookedYieldGrams,
-        [Required, StringLength(2000)] string Evidence,
-        [MaxLength(100)] string[]? PresentAllergens,
-        [MaxLength(100)] string[]? VerifiedAbsentAllergens,
-        [MaxLength(100)] string[]? VerifiedRestrictions);
+        [Required, StringLength(2000)] string Evidence);
 
     [HttpGet("recepts/{id:int}/planning-review")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetReview(int id, CancellationToken cancellationToken)
     {
         var review = await context.RecipePlanningReviews.AsNoTracking().Where(r => r.ReceptId == id)
-            .Select(r => new ReviewRequest(r.MealTypes, r.CookedYieldGrams, r.Evidence,
-                r.PresentAllergens, r.VerifiedAbsentAllergens, r.VerifiedRestrictions))
+            .Select(r => new ReviewRequest(r.MealTypes, r.CookedYieldGrams, r.Evidence))
             .SingleOrDefaultAsync(cancellationToken);
         return review is null ? NotFound() : Ok(review);
     }
@@ -43,20 +39,11 @@ public class RecipePlanningController(
             return Unauthorized();
 
         var mealTypes = RecipePlanningService.NormalizeTags(request.MealTypes);
-        var present = RecipePlanningService.NormalizeTags(request.PresentAllergens);
-        var absent = RecipePlanningService.NormalizeTags(request.VerifiedAbsentAllergens);
-        var restrictions = RecipePlanningService.NormalizeTags(request.VerifiedRestrictions);
 
         if (mealTypes.Length == 0 || !mealTypes.All(RecipePlanningService.IsMealType))
             return BadRequest("Укажите типы приёмов пищи: breakfast, lunch, dinner, snack.");
 
-        if (present.Intersect(absent, StringComparer.Ordinal).Any() ||
-            present.Concat(absent).Concat(restrictions).Any(tag => tag.Length > 100))
-            return BadRequest("Проверьте разметку аллергенов и ограничений.");
-
-        var recipe = await context.Recepts.AsNoTracking()
-            .Include(recipe => recipe.Ingredients).ThenInclude(ingredient => ingredient.ProductFood)
-            .SingleOrDefaultAsync(recipe => recipe.Id == id, cancellationToken);
+        var recipe = await nutrition.LoadAsync(id, cancellationToken);
         if (recipe == null)
             return NotFound();
 
@@ -67,17 +54,17 @@ public class RecipePlanningController(
         var fingerprint = RecipePlanningService.Fingerprint(recipe, result);
         var reviewedAt = DateTime.UtcNow;
         await context.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO "RecipePlanningReviews" ("ReceptId", "MealTypes", "PresentAllergens",
-                "VerifiedAbsentAllergens", "VerifiedRestrictions", "CookedYieldGrams", "Evidence",
-                "Fingerprint", "ReviewedAtUtc", "ReviewedBy")
-            VALUES ({id}, {mealTypes}, {present}, {absent}, {restrictions}, {request.CookedYieldGrams},
+            INSERT INTO "RecipePlanningReviews" (
+                "ReceptId", "MealTypes", "CookedYieldGrams",
+                "Evidence", "Fingerprint", "ReviewedAtUtc", "ReviewedBy")
+            VALUES ({id}, {mealTypes}, {request.CookedYieldGrams},
                 {request.Evidence.Trim()}, {fingerprint}, {reviewedAt}, {reviewer})
             ON CONFLICT ("ReceptId") DO UPDATE SET
-                "MealTypes" = EXCLUDED."MealTypes", "PresentAllergens" = EXCLUDED."PresentAllergens",
-                "VerifiedAbsentAllergens" = EXCLUDED."VerifiedAbsentAllergens",
-                "VerifiedRestrictions" = EXCLUDED."VerifiedRestrictions",
-                "CookedYieldGrams" = EXCLUDED."CookedYieldGrams", "Evidence" = EXCLUDED."Evidence",
-                "Fingerprint" = EXCLUDED."Fingerprint", "ReviewedAtUtc" = EXCLUDED."ReviewedAtUtc",
+                "MealTypes" = EXCLUDED."MealTypes",
+                "CookedYieldGrams" = EXCLUDED."CookedYieldGrams",
+                "Evidence" = EXCLUDED."Evidence",
+                "Fingerprint" = EXCLUDED."Fingerprint",
+                "ReviewedAtUtc" = EXCLUDED."ReviewedAtUtc",
                 "ReviewedBy" = EXCLUDED."ReviewedBy"
             """, cancellationToken);
         return NoContent();

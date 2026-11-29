@@ -35,17 +35,21 @@ public class FitGyDbContext : IdentityDbContext<User>
     public DbSet<MealPlan> MealPlans => Set<MealPlan>();
     public DbSet<Meal> Meals => Set<Meal>();
     public DbSet<MealItem> MealItems => Set<MealItem>();
+    public DbSet<MealItemIngredient> MealItemIngredients => Set<MealItemIngredient>();
     public DbSet<ProductFood> ProductFoods => Set<ProductFood>();
 
     public DbSet<ProductUnitConversion> ProductUnitConversions => Set<ProductUnitConversion>();
 
-    public DbSet<RecipeNutritionCalculation> RecipeNutritionCalculations => Set<RecipeNutritionCalculation>();
     public DbSet<RecipePlanningReview> RecipePlanningReviews => Set<RecipePlanningReview>();
     public DbSet<Recept> Recepts => Set<Recept>();
 
     public DbSet<NutritionSettings> NutritionSettings => Set<NutritionSettings>();
     public DbSet<TrainingSettings> TrainingSettings => Set<TrainingSettings>();
     public DbSet<ProfileUser> ProfileUsers => Set<ProfileUser>();
+
+    public IQueryable<Workout> WorkoutsForUser(string userId) =>
+        Workouts.Where(workout => WorkoutPrograms.Any(program =>
+            program.Id == workout.WorkoutProgramId && program.UserId == userId));
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -90,9 +94,9 @@ public class FitGyDbContext : IdentityDbContext<User>
         modelBuilder.Entity<WorkoutTemplateExercise>(entity =>
         {
             entity.Property(x => x.Weight).HasPrecision(8, 2);
-            entity.HasOne<WorkoutTemplate>().WithMany(t => t.Exercises)
+            entity.HasOne<WorkoutTemplate>().WithMany()
                 .HasForeignKey(e => e.WorkoutTemplateId).OnDelete(DeleteBehavior.Cascade);
-            entity.HasOne(e => e.Exercise).WithMany()
+            entity.HasOne<Exercise>().WithMany()
                 .HasForeignKey(e => e.ExerciseId).OnDelete(DeleteBehavior.Restrict);
             entity.Property(e => e.Notes).HasMaxLength(1000);
             entity.HasIndex(e => new { e.WorkoutTemplateId, e.Order }).IsUnique();
@@ -168,7 +172,7 @@ public class FitGyDbContext : IdentityDbContext<User>
         modelBuilder.Entity<WorkoutSession>(entity =>
         {
 
-            entity.HasOne(s => s.Workout)
+            entity.HasOne<Workout>()
                 .WithOne()
                 .HasForeignKey<WorkoutSession>(s => s.WorkoutId)
                 .OnDelete(DeleteBehavior.Restrict);
@@ -214,13 +218,13 @@ public class FitGyDbContext : IdentityDbContext<User>
         modelBuilder.Entity<Meal>().ToTable(table => table.HasCheckConstraint(
             "CK_Meals_ConsumptionStatus",
             "\"ConsumptionStatus\" IN ('planned', 'eaten', 'skipped') AND " +
-            "((\"ConsumptionStatus\" = 'planned' AND \"MarkedAtUtc\" IS NULL) OR " +
-            "(\"ConsumptionStatus\" <> 'planned' AND \"MarkedAtUtc\" IS NOT NULL))"));
+            "((\"ConsumptionStatus\" = 'planned' AND \"MarkedTime\" IS NULL) OR " +
+            "(\"ConsumptionStatus\" <> 'planned' AND \"MarkedTime\" IS NOT NULL))"));
 
         modelBuilder.Entity<RecipePlanningReview>(entity =>
         {
             entity.HasKey(review => review.ReceptId);
-            entity.HasOne(review => review.Recept)
+            entity.HasOne<Recept>()
                 .WithOne()
                 .HasForeignKey<RecipePlanningReview>(review => review.ReceptId);
             entity.ToTable(table => table.HasCheckConstraint(
@@ -278,36 +282,6 @@ public class FitGyDbContext : IdentityDbContext<User>
                 "\"GramsPerUnit\" > 0"));
         });
 
-        modelBuilder.Entity<RecipeNutritionCalculation>(entity =>
-        {
-
-            entity.HasOne<Recept>()
-                .WithOne()
-                .HasForeignKey<RecipeNutritionCalculation>(x => x.ReceptId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            entity.Property(x => x.Calories).HasPrecision(12, 4);
-            entity.Property(x => x.Proteins).HasPrecision(12, 4);
-            entity.Property(x => x.Fats).HasPrecision(12, 4);
-            entity.Property(x => x.Carbohydrates).HasPrecision(12, 4);
-
-            entity.Property(x => x.Status)
-                .HasMaxLength(20);
-
-            entity.ToTable(t =>
-            {
-                t.HasCheckConstraint(
-                    "CK_RecipeNutritionCalculations_Status",
-                    "\"Status\" IN ('Complete', 'Partial', 'Unavailable')");
-
-                t.HasCheckConstraint(
-                    "CK_RecipeNutritionCalculations_IngredientCounts",
-                    "\"TotalIngredients\" >= 0 AND " +
-                    "\"CalculatedIngredients\" >= 0 AND " +
-                    "\"CalculatedIngredients\" <= \"TotalIngredients\"");
-            });
-        });
-
         modelBuilder.Entity<Recept>()
         .ToTable(t => t.HasCheckConstraint(
             "CK_Recepts_Servings_Positive",
@@ -327,13 +301,13 @@ public class FitGyDbContext : IdentityDbContext<User>
         """));
 
         modelBuilder.Entity<RecipeIngredient>()
-            .HasOne(i => i.Recept)
-            .WithMany(r => r.Ingredients)
+            .HasOne<Recept>()
+            .WithMany()
             .HasForeignKey(i => i.ReceptId)
             .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<RecipeIngredient>()
-            .HasOne(i => i.ProductFood)
+            .HasOne<ProductFood>()
             .WithMany()
             .HasForeignKey(i => i.ProductFoodId)
             .OnDelete(DeleteBehavior.Restrict);
@@ -361,25 +335,30 @@ public class FitGyDbContext : IdentityDbContext<User>
         {
             entity.HasKey(x => x.ObjectName);
             entity.Property(x => x.ObjectName).HasMaxLength(80);
-            entity.HasOne(x => x.Muscle).WithMany()
+            entity.HasOne<Muscle>().WithMany()
                 .HasForeignKey(x => x.MuscleId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Muscle>()
-            .HasOne(m => m.MuscleGroup)
+            .HasOne<MuscleGroup>()
             .WithMany()
             .HasForeignKey(m => m.MuscleGroupId)
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<MealItem>()
-            .HasOne(i => i.ProductFood)
+            .HasOne<ProductFood>()
             .WithMany()
             .HasForeignKey(i => i.ProductFoodId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        modelBuilder.Entity<MealItemIngredient>()
+            .HasOne<MealItem>()
+            .WithMany()
+            .HasForeignKey(ingredient => ingredient.MealItemId);
+
         modelBuilder.Entity<MealItem>()
-            .HasOne(i => i.Recept)
+            .HasOne<Recept>()
             .WithMany()
             .HasForeignKey(i => i.ReceptId)
             .OnDelete(DeleteBehavior.Restrict);
@@ -400,7 +379,7 @@ public class FitGyDbContext : IdentityDbContext<User>
             .HasIndex(m => new { m.MealPlanId, m.Date, m.MealType, m.Time }).IsUnique();
 
         modelBuilder.Entity<Workout>()
-            .HasOne(w => w.WorkoutProgram)
+            .HasOne<WorkoutProgram>()
             .WithMany()
             .HasForeignKey(w => w.WorkoutProgramId)
             .OnDelete(DeleteBehavior.Restrict);
@@ -422,12 +401,12 @@ public class FitGyDbContext : IdentityDbContext<User>
                     """);
             });
             entity.HasIndex(p => new { p.WorkoutId, p.ExerciseId }).IsUnique();
-            entity.HasOne(p => p.Workout)
+            entity.HasOne<Workout>()
                 .WithMany()
                 .HasForeignKey(p => p.WorkoutId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            entity.HasOne(p => p.Exercise)
+            entity.HasOne<Exercise>()
                 .WithMany()
                 .HasForeignKey(p => p.ExerciseId)
                 .OnDelete(DeleteBehavior.Restrict);
@@ -446,13 +425,13 @@ public class FitGyDbContext : IdentityDbContext<User>
         });
 
         modelBuilder.Entity<WorkoutResult>()
-            .HasOne(r => r.Workout)
+            .HasOne<Workout>()
             .WithMany()
             .HasForeignKey(r => r.WorkoutId)
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<WorkoutResult>()
-            .HasOne(r => r.Exercise)
+            .HasOne<Exercise>()
             .WithMany()
             .HasForeignKey(r => r.ExerciseId)
             .OnDelete(DeleteBehavior.Restrict);
@@ -470,9 +449,9 @@ public class FitGyDbContext : IdentityDbContext<User>
         modelBuilder.Entity<ExerciseMuscle>(entity =>
         {
             entity.HasKey(x => new { x.ExerciseId, x.MuscleId });
-            entity.HasOne<Exercise>().WithMany(x => x.ExerciseMuscles)
+            entity.HasOne<Exercise>().WithMany()
                 .HasForeignKey(x => x.ExerciseId).OnDelete(DeleteBehavior.Cascade);
-            entity.HasOne(x => x.Muscle).WithMany()
+            entity.HasOne<Muscle>().WithMany()
                 .HasForeignKey(x => x.MuscleId).OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(x => new { x.MuscleId, x.IsPrimary });
         });
@@ -480,9 +459,9 @@ public class FitGyDbContext : IdentityDbContext<User>
         modelBuilder.Entity<ExerciseEquipment>(entity =>
         {
             entity.HasKey(x => new { x.ExerciseId, x.EquipmentId });
-            entity.HasOne<Exercise>().WithMany(x => x.ExerciseEquipments)
+            entity.HasOne<Exercise>().WithMany()
                 .HasForeignKey(x => x.ExerciseId).OnDelete(DeleteBehavior.Cascade);
-            entity.HasOne(x => x.Equipment).WithMany()
+            entity.HasOne<Equipment>().WithMany()
                 .HasForeignKey(x => x.EquipmentId).OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -496,7 +475,7 @@ public class FitGyDbContext : IdentityDbContext<User>
         });
 
         modelBuilder.Entity<ProfileUser>()
-            .HasOne(p => p.User)
+            .HasOne<User>()
             .WithOne()
             .HasForeignKey<ProfileUser>(p => p.UserId);
 

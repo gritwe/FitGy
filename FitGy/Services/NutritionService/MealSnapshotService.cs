@@ -1,11 +1,14 @@
+using FitGy.Data;
 using FitGy.Models.Nutrition;
-using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 
 namespace FitGy.Services;
 
+public record MealItemSnapshot(MealItem Item, List<MealItemIngredient> Ingredients, string? CatalogName = null);
+
 public static class MealSnapshotService
 {
-    public static void Apply(MealItem item, PlanningRecipe recipe, decimal portions)
+    public static MealItemSnapshot Apply(MealItem item, PlanningRecipe recipe, decimal portions)
     {
         if (recipe.ProductId is int productId)
         {
@@ -14,31 +17,57 @@ public static class MealSnapshotService
             item.Quantity = portions * recipe.PortionGrams;
             item.PlannedRecipeName = recipe.Name;
             item.PlannedCookingMethod = recipe.CookingMethod;
-            item.PlannedIngredientsJson = JsonSerializer.Serialize(recipe.Ingredients.Select(ingredient =>
-                ingredient with { GramsPerPortion = ingredient.GramsPerPortion / recipe.PortionGrams }));
             item.GramsPerPortion = 1;
             item.CaloriesPerPortion = recipe.NutritionPerPortion.Calories / recipe.PortionGrams;
             item.ProteinsPerPortion = recipe.NutritionPerPortion.Proteins / recipe.PortionGrams;
             item.FatsPerPortion = recipe.NutritionPerPortion.Fats / recipe.PortionGrams;
             item.CarbohydratesPerPortion = recipe.NutritionPerPortion.Carbohydrates / recipe.PortionGrams;
-            return;
+            return CreateSnapshot(item, recipe.Ingredients.Select(ingredient =>
+                ingredient with { GramsPerPortion = ingredient.GramsPerPortion / recipe.PortionGrams }));
         }
         item.ProductFoodId = null;
         item.ReceptId = recipe.RecipeId;
         item.Quantity = portions;
         item.PlannedRecipeName = recipe.Name;
         item.PlannedCookingMethod = recipe.CookingMethod;
-        item.PlannedIngredientsJson = JsonSerializer.Serialize(recipe.Ingredients);
         item.GramsPerPortion = recipe.PortionGrams;
         item.CaloriesPerPortion = recipe.NutritionPerPortion.Calories;
         item.ProteinsPerPortion = recipe.NutritionPerPortion.Proteins;
         item.FatsPerPortion = recipe.NutritionPerPortion.Fats;
         item.CarbohydratesPerPortion = recipe.NutritionPerPortion.Carbohydrates;
+        return CreateSnapshot(item, recipe.Ingredients);
     }
 
-    public static PlanningIngredient[] Ingredients(MealItem item) =>
-        item.PlannedIngredientsJson == null ? [] :
-        JsonSerializer.Deserialize<PlanningIngredient[]>(item.PlannedIngredientsJson) ?? [];
+    public static MealItemSnapshot CreateSnapshot(MealItem item, IEnumerable<PlanningIngredient> ingredients)
+    {
+        var rows = ingredients.Select((ingredient, position) => new MealItemIngredient
+        {
+            MealItemId = item.Id,
+            Position = position,
+            ProductId = ingredient.ProductId,
+            Name = ingredient.Name,
+            GramsPerPortion = ingredient.GramsPerPortion,
+            CaloriesPer100Grams = ingredient.NutritionPer100Grams?.Calories,
+            ProteinsPer100Grams = ingredient.NutritionPer100Grams?.Proteins,
+            FatsPer100Grams = ingredient.NutritionPer100Grams?.Fats,
+            CarbohydratesPer100Grams = ingredient.NutritionPer100Grams?.Carbohydrates
+        }).ToList();
+        return new(item, rows);
+    }
+
+    public static void AddIngredients(FitGyDbContext context, MealItemSnapshot snapshot)
+    {
+        foreach (var ingredient in snapshot.Ingredients)
+            ingredient.MealItemId = snapshot.Item.Id;
+        context.MealItemIngredients.AddRange(snapshot.Ingredients);
+    }
+
+    public static async Task ReplaceIngredientsAsync(FitGyDbContext context, MealItemSnapshot snapshot, CancellationToken ct)
+    {
+        await context.MealItemIngredients.Where(ingredient => ingredient.MealItemId == snapshot.Item.Id)
+            .ExecuteDeleteAsync(ct);
+        AddIngredients(context, snapshot);
+    }
 
     public static NutritionValues? Nutrition(MealItem item) =>
         item.CaloriesPerPortion is decimal calories && item.ProteinsPerPortion is decimal proteins &&

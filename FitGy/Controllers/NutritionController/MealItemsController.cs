@@ -166,7 +166,8 @@ public class MealItemsController : ControllerBase
         {
             mealItem.PlannedRecipeName = null;
             mealItem.PlannedCookingMethod = null;
-            mealItem.PlannedIngredientsJson = null;
+            await _context.MealItemIngredients.Where(ingredient => ingredient.MealItemId == mealItem.Id)
+                .ExecuteDeleteAsync();
             mealItem.GramsPerPortion = null;
             mealItem.CaloriesPerPortion = null;
             mealItem.ProteinsPerPortion = null;

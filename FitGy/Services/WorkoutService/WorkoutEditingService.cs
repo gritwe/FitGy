@@ -45,23 +45,26 @@ public sealed class WorkoutEditingService(FitGyDbContext db)
 
     public async Task<WorkoutCard> GetCardAsync(string userId, int workoutId, CancellationToken ct)
     {
-        var workout = await db.Workouts.AsNoTracking()
-            .Where(w => w.Id == workoutId && w.WorkoutProgram.UserId == userId)
+        var workout = await db.WorkoutsForUser(userId).AsNoTracking()
+            .Where(w => w.Id == workoutId)
             .Select(w => new { w.Id, w.WorkoutProgramId, w.Date, w.DurationMinutes, w.SequenceNumber, w.Status, w.Title })
             .SingleOrDefaultAsync(ct) ?? throw NotFound();
         var session = await db.WorkoutSessions.AsNoTracking()
             .Where(s => s.WorkoutId == workoutId).Select(s => new { s.Status, s.CompletionMode })
             .SingleOrDefaultAsync(ct);
         var hasResults = await db.WorkoutResults.AnyAsync(r => r.WorkoutId == workoutId, ct);
-        var exercises = await db.PlanWorkouts.AsNoTracking()
-            .Where(p => p.WorkoutId == workoutId)
-            .OrderBy(p => p.Order).ThenBy(p => p.Id)
-            .Select(p => new ExerciseCard(p.Id, p.ExerciseId, p.Exercise.Name, p.Order,
-                p.Sets, p.Repetitions, p.Weight, p.RestSeconds, p.IsWarmup, p.Notes,
-                p.Exercise.ExecutionTechnique, p.Exercise.ExerciseMuscles
-                    .OrderByDescending(m => m.IsPrimary).ThenBy(m => m.Muscle.Name)
-                    .Select(m => m.Muscle.Name).ToArray(), p.RepetitionsMax, p.RepsInReserve))
-            .ToListAsync(ct);
+        var exercises = await (from plan in db.PlanWorkouts.AsNoTracking()
+                               join exercise in db.Exercises on plan.ExerciseId equals exercise.Id
+                               where plan.WorkoutId == workoutId
+                               orderby plan.Order, plan.Id
+                               select new ExerciseCard(plan.Id, plan.ExerciseId, exercise.Name, plan.Order,
+                                   plan.Sets, plan.Repetitions, plan.Weight, plan.RestSeconds, plan.IsWarmup, plan.Notes,
+                                   exercise.ExecutionTechnique,
+                                   (from link in db.ExerciseMuscles
+                                    join muscle in db.Muscles on link.MuscleId equals muscle.Id
+                                    where link.ExerciseId == exercise.Id
+                                    orderby link.IsPrimary descending, muscle.Name
+                                    select muscle.Name).ToArray(), plan.RepetitionsMax, plan.RepsInReserve)).ToListAsync(ct);
         return new WorkoutCard(workout.Id, workout.WorkoutProgramId, workout.Date,
             workout.DurationMinutes, workout.SequenceNumber, workout.Status, session?.Status, exercises,
             session?.CompletionMode, hasResults, workout.Title);
@@ -71,14 +74,19 @@ public sealed class WorkoutEditingService(FitGyDbContext db)
         string userId, int workoutId, int planId, int limit, CancellationToken ct)
     {
         if (limit is < 1 or > 50) throw Invalid("limit должен быть от 1 до 50.");
+        var userWorkoutIds = db.WorkoutsForUser(userId).Select(workout => workout.Id);
         var plan = await db.PlanWorkouts.AsNoTracking()
-            .Where(p => p.Id == planId && p.WorkoutId == workoutId && p.Workout.WorkoutProgram.UserId == userId)
+            .Where(p => p.Id == planId && p.WorkoutId == workoutId && userWorkoutIds.Contains(p.WorkoutId))
             .Select(p => new { p.ExerciseId })
             .SingleOrDefaultAsync(ct) ?? throw NotFound();
         var current = await db.Exercises.AsNoTracking()
             .Where(e => e.Id == plan.ExerciseId)
-            .Select(e => new { e.DifficultyLevel, Primary = e.ExerciseMuscles.Where(m => m.IsPrimary).Select(m => m.MuscleId).ToArray(),
-                Secondary = e.ExerciseMuscles.Where(m => !m.IsPrimary).Select(m => m.MuscleId).ToArray() })
+            .Select(e => new
+            {
+                e.DifficultyLevel,
+                Primary = db.ExerciseMuscles.Where(m => m.ExerciseId == e.Id && m.IsPrimary).Select(m => m.MuscleId).ToArray(),
+                Secondary = db.ExerciseMuscles.Where(m => m.ExerciseId == e.Id && !m.IsPrimary).Select(m => m.MuscleId).ToArray()
+            })
             .SingleOrDefaultAsync(ct) ?? throw NotFound();
         var primary = current.Primary.ToHashSet();
         var secondary = current.Secondary.ToHashSet();
@@ -95,8 +103,8 @@ public sealed class WorkoutEditingService(FitGyDbContext db)
             .Select(e => new
             {
                 e.Id, e.Name, e.DifficultyLevel, e.IsBodyweight,
-                MuscleIds = e.ExerciseMuscles.Select(m => new { m.MuscleId, m.IsPrimary }).ToArray(),
-                EquipmentIds = e.ExerciseEquipments.Select(eq => eq.EquipmentId).ToArray()
+                MuscleIds = db.ExerciseMuscles.Where(m => m.ExerciseId == e.Id).Select(m => new { m.MuscleId, m.IsPrimary }).ToArray(),
+                EquipmentIds = db.ExerciseEquipments.Where(link => link.ExerciseId == e.Id).Select(eq => eq.EquipmentId).ToArray()
             }).ToListAsync(ct);
         return exercises
             .Where(e => ExerciseSelectionService.HasEquipment(e.IsBodyweight, e.EquipmentIds, allowed) &&
@@ -204,7 +212,7 @@ public sealed class WorkoutEditingService(FitGyDbContext db)
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await LockEditableWorkoutAsync(userId, workoutId, ct);
         var exercise = await db.Exercises.AsNoTracking().Where(e => e.Id == exerciseId && e.Status.ToLower() == "active")
-            .Select(e => new { e.Name, e.IsBodyweight, EquipmentIds = e.ExerciseEquipments.Select(link => link.EquipmentId).ToArray() })
+            .Select(e => new { e.Name, e.IsBodyweight, EquipmentIds = db.ExerciseEquipments.Where(link => link.ExerciseId == e.Id).Select(link => link.EquipmentId).ToArray() })
             .SingleOrDefaultAsync(ct) ?? throw NotFound();
         var settings = await db.TrainingSettings.AsNoTracking().SingleOrDefaultAsync(s => s.UserId == userId, ct);
         if (settings != null)

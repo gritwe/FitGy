@@ -35,6 +35,37 @@ public class ProductFoodsController : ControllerBase
         return Ok(products);
     }
 
+
+
+    [HttpGet("suggestions")]
+    public async Task<IActionResult> GetSuggestions(
+        [FromQuery] string? search)
+        {
+            if (string.IsNullOrWhiteSpace(search))
+                return Ok(Array.Empty<object>());
+
+            var term = search.Trim().ToLowerInvariant();
+
+            if (term.Length < 2)
+                return Ok(Array.Empty<object>());
+
+            var products = await _context.ProductFoods
+                .AsNoTracking()
+                .Where(p => p.Name.ToLower().Contains(term))
+                .OrderBy(p => p.Name)
+                .Take(15)
+                .Select(p => new
+                {
+                    p.Id,
+                    p.Name,
+                    p.Category
+                })
+                .ToListAsync();
+
+            return Ok(products);
+        }
+
+
     [HttpGet("categories")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetCategories(CancellationToken cancellationToken) =>
@@ -177,8 +208,12 @@ public class ProductFoodsController : ControllerBase
             return Conflict("Продукт используется в составе рецепта");
         }
 
-        if (await _context.NutritionSettings.AnyAsync(settings => settings.ExcludedProductIds.Contains(id)))
-            return Conflict("Продукт указан в пищевых исключениях пользователя.");
+        if (await _context.NutritionSettings.AnyAsync(settings =>
+            settings.ExcludedProductIds.Contains(id) ||
+            settings.PreferredProductIds.Contains(id)))
+                {
+                    return Conflict("Продукт используется в настройках питания пользователя.");
+                }
 
         _context.ProductFoods.Remove(product);
         try { await _context.SaveChangesAsync(); }

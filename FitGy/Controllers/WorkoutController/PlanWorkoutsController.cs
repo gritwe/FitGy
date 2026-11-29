@@ -104,7 +104,8 @@ public class PlanWorkoutsController : ControllerBase
     private IQueryable<PlanWorkout> OwnedPlans(string userId)
     {
         return _context.PlanWorkouts.Where(p =>
-            p.Workout.WorkoutProgram.UserId == userId);
+            _context.Workouts.Any(workout => workout.Id == p.WorkoutId &&
+                _context.WorkoutPrograms.Any(program => program.Id == workout.WorkoutProgramId && program.UserId == userId)));
     }
 
     private async Task<int?> AvailableOrder(SavePlanWorkoutRequest request, PlanWorkout? current = null)

@@ -4,20 +4,15 @@ namespace FitGy.Services;
 
 public static class CatalogPreparation
 {
-    public static string[] MealTypes(Recept recipe) =>
-        DishClassification.MealTypes(DishClassification.Kind(recipe.Name, recipe.SourceCategory));
-
-    public static PlanningRecipe? Prepare(Recept recipe, RecipeNutritionResult result, NutritionSettings settings)
+    public static PlanningRecipe? Prepare(RecipeComposition composition, RecipeNutritionResult result, NutritionSettings settings)
     {
-        if (RecipePlanningService.NormalizeTags(settings.Allergens).Length > 0 ||
-            RecipePlanningService.NormalizeTags(settings.Restrictions).Length > 0)
-            return null;
-        var types = MealTypes(recipe);
-        var ingredients = recipe.Ingredients.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).ToArray();
+        var recipe = composition.Recipe;
+        var kind = DishClassification.Kind(recipe.Name, recipe.SourceCategory);
+        var types = DishClassification.MealTypes(kind);
+        var ingredients = composition.Ingredients;
         if (types.Length == 0 || result.Status != "Complete" || result.CalculatedTotal.Calories <= 0 ||
-            ingredients.Any(i => i.ProductFood == null || !i.ProductFoodId.HasValue ||
-                settings.ExcludedProductIds.Contains(i.ProductFoodId.Value)) ||
-            result.IngredientWeightsInOrder.Count != ingredients.Length)
+            !RecipePlanningService.Allows(composition, settings) || ingredients.Any(i => i.Product == null) ||
+            result.IngredientWeightsInOrder.Count != ingredients.Count)
             return null;
 
         var mass = result.IngredientWeightsInOrder.Sum();
@@ -29,14 +24,14 @@ public static class CatalogPreparation
         return new PlanningRecipe(recipe.Id, recipe.Name, types, portionGrams,
             MealPlanBuilder.Scale(result.CalculatedTotal, factor), evidence)
         {
-            Kind = DishClassification.Kind(recipe.Name, recipe.SourceCategory),
-            MealRole = DishClassification.Role(DishClassification.Kind(recipe.Name, recipe.SourceCategory)),
+            Kind = kind,
+            MealRole = DishClassification.Role(kind),
             CookingMethod = evidence + "\n\n" + recipe.CookingMethod,
             Ingredients = ingredients.Select((ingredient, index) => new PlanningIngredient(
-                ingredient.ProductFoodId!.Value, ingredient.ProductFood!.Name,
+                ingredient.Row.ProductFoodId!.Value, ingredient.Product!.Name,
                 result.IngredientWeightsInOrder[index] * factor,
-                new NutritionValues(ingredient.ProductFood.Calories, ingredient.ProductFood.Proteins,
-                    ingredient.ProductFood.Fats, ingredient.ProductFood.Carbohydrates))).ToArray()
+                new NutritionValues(ingredient.Product.Calories, ingredient.Product.Proteins,
+                    ingredient.Product.Fats, ingredient.Product.Carbohydrates))).ToArray()
         };
     }
 }

@@ -85,10 +85,64 @@ body.profile-page {
 .profile-metrics > div:nth-child(4) dd { color: #ffd487; }
 .profile-message { margin-bottom: 15px; padding: 10px 13px; border: 1px solid #397f58; border-radius: 9px; background: #142e25; color: #b0f0cb; }
 .profile-message.error { border-color: #a14b53; background: #381f2b; color: #ffbcc3; }
-#excluded-picker, .profile-exclusions { width: 100%; }
-#excluded-picker > button { margin-block: 8px; }
-.profile-page :is(.product-results, #excluded) { display: flex; flex-wrap: wrap; gap: 6px; }
-#profile-tags-hint { font-size: 13px; }
+.profile-preferences,
+.profile-exclusions {
+    display: grid;
+    gap: 10px;
+    width: 100%;
+}
+
+#preferred-picker,
+#excluded-picker {
+    position: relative;
+    width: 100%;
+}
+
+#preferences-panel .product-results {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    display: grid;
+    gap: 4px;
+    max-height: 250px;
+    overflow-y: auto;
+    padding: 6px;
+    margin-top: 4px;
+    background: #172534;
+    border: 1px solid #3b5064;
+    border-radius: 8px;
+}
+
+    #preferences-panel .product-results[hidden] {
+        display: none;
+    }
+
+    #preferences-panel .product-results button {
+        width: 100%;
+        justify-content: flex-start;
+        text-align: left;
+    }
+
+#preferred,
+#excluded {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+    #preferred button.secondary {
+        background: #173b30;
+        border-color: #397f58;
+        color: #b0f0cb;
+    }
+
+    #excluded button.secondary {
+        background: #381f2b;
+        border-color: #a14b53;
+        color: #ffbcc3;
+    }
 .profile-overview a { margin-top: 13px; }
 #profile-target-summary { font-size: 18px; font-weight: 650; }
 #profile-email { margin-bottom: 12px; overflow-wrap: anywhere; }

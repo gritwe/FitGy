@@ -4,6 +4,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FitGy.Services;
 
+public record RecipeIngredientDetails(RecipeIngredient Row, ProductFood? Product);
+
+public record RecipeComposition(Recept Recipe, IReadOnlyList<RecipeIngredientDetails> Ingredients);
+
 public class RecipeNutritionService
 {
     private readonly FitGyDbContext _context;
@@ -21,21 +25,34 @@ public class RecipeNutritionService
         int receptId,
         CancellationToken cancellationToken = default)
     {
-        var recept = await _context.Recepts
-            .AsNoTracking()
-            .Include(r => r.Ingredients)
-            .ThenInclude(i => i.ProductFood)
-            .FirstOrDefaultAsync(
-                r => r.Id == receptId,
-                cancellationToken);
+        var recipe = await LoadAsync(receptId, cancellationToken);
+        return recipe == null ? null : await CalculateAsync(recipe, cancellationToken);
+    }
 
-        return recept == null ? null : await CalculateAsync(recept, cancellationToken);
+    public async Task<RecipeComposition?> LoadAsync(int id, CancellationToken ct)
+    {
+        var recipe = await _context.Recepts.AsNoTracking().SingleOrDefaultAsync(recipe => recipe.Id == id, ct);
+        if (recipe == null)
+            return null;
+        var ingredients = await LoadIngredientsAsync([id], ct);
+        return new RecipeComposition(recipe, ingredients[id].ToArray());
+    }
+
+    public async Task<ILookup<int, RecipeIngredientDetails>> LoadIngredientsAsync(int[] recipeIds, CancellationToken ct)
+    {
+        var rows = await (from ingredient in _context.RecipeIngredients.AsNoTracking()
+                          where recipeIds.Contains(ingredient.ReceptId)
+                          join product in _context.ProductFoods on ingredient.ProductFoodId equals (int?)product.Id into products
+                          from product in products.DefaultIfEmpty()
+                          orderby ingredient.Id
+                          select new RecipeIngredientDetails(ingredient, product)).ToListAsync(ct);
+        return rows.ToLookup(detail => detail.Row.ReceptId);
     }
 
     public async Task<RecipeNutritionResult> CalculateAsync(
-        Recept recept, CancellationToken cancellationToken = default)
+        RecipeComposition composition, CancellationToken cancellationToken = default)
     {
-
+        var recept = composition.Recipe;
         decimal calories = 0;
         decimal proteins = 0;
         decimal fats = 0;
@@ -43,22 +60,21 @@ public class RecipeNutritionService
 
         int calculatedIngredients = 0;
         var ingredientWeights = new List<decimal>();
-        bool isApproximate = false;
         var missingIngredients = new List<MissingIngredient>();
 
-        foreach (var ingredient in recept.Ingredients.OrderBy(i => i.SortOrder).ThenBy(i => i.Id))
+        foreach (var (ingredient, product) in composition.Ingredients)
         {
-            if (ingredient.ProductFood == null ||
+            if (product == null ||
                 !ingredient.ProductFoodId.HasValue)
             {
                 missingIngredients.Add(new MissingIngredient(
                     ingredient.Id,
-                    ingredient.OriginalName,
+                    ingredient.Name,
                     "Продукт не сопоставлен"));
                 continue;
             }
 
-            var grams = await _weightService.GetWeightRangeInGramsAsync(
+            var grams = await _weightService.GetAverageWeightInGramsAsync(
                 ingredient.ProductFoodId.Value,
                 ingredient.Quantity,
                 ingredient.QuantityMax,
@@ -69,15 +85,13 @@ public class RecipeNutritionService
             {
                 missingIngredients.Add(new MissingIngredient(
                     ingredient.Id,
-                    ingredient.OriginalName,
+                    ingredient.Name,
                     "Неизвестная масса или единица измерения"));
                 continue;
             }
 
-            isApproximate |= grams.IsApproximate || grams.MinGrams != grams.MaxGrams;
-            ingredientWeights.Add(grams.AverageGrams);
-            var factor = grams.AverageGrams / 100m;
-            var product = ingredient.ProductFood;
+            ingredientWeights.Add(grams.Value);
+            var factor = grams.Value / 100m;
 
             calories += product.Calories * factor;
             proteins += product.Proteins * factor;
@@ -87,7 +101,7 @@ public class RecipeNutritionService
             calculatedIngredients++;
         }
 
-        var totalIngredients = recept.Ingredients.Count;
+        var totalIngredients = composition.Ingredients.Count;
 
         var status = calculatedIngredients == 0
             ? "Unavailable"
@@ -123,10 +137,9 @@ public class RecipeNutritionService
                 recept.Proteins,
                 recept.Fats,
                 recept.Carbohydrates),
-            totalIngredients,
-            calculatedIngredients,
-            missingIngredients,
-            isApproximate)
+                totalIngredients,
+                calculatedIngredients,
+                missingIngredients)
         {
             IngredientWeightsInOrder = ingredientWeights
         };
@@ -153,8 +166,7 @@ public record RecipeNutritionResult(
     NutritionValues ImportedNutrition,
     int TotalIngredients,
     int CalculatedIngredients,
-    List<MissingIngredient> MissingIngredients,
-    bool IsApproximate)
+    List<MissingIngredient> MissingIngredients)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<decimal> IngredientWeightsInOrder { get; init; } = [];

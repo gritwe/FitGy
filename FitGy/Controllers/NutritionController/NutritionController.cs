@@ -7,7 +7,6 @@ using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Text;
-using System.Text.Json;
 
 namespace FitGy.Controllers;
 
@@ -29,7 +28,7 @@ public class NutritionController(FitGyDbContext context, RecipePlanningService p
         {
             if (item.ReceptId == null)
                 return Conflict("Для продукта укажите количество граммов.");
-            await hydrator.Hydrate(item, ct);
+            await hydrator.HydrateForEditAsync(item, ct);
             item.Quantity = request.Portions;
             return Ok();
         }, ct);
@@ -41,7 +40,7 @@ public class NutritionController(FitGyDbContext context, RecipePlanningService p
             if (item.ProductFoodId == null)
                 return Conflict("Для рецепта укажите количество порций.");
 
-            await hydrator.Hydrate(item, ct);
+            await hydrator.HydrateForEditAsync(item, ct);
             item.Quantity = request.Grams;
             return Ok();
         }, ct);
@@ -73,10 +72,11 @@ public class NutritionController(FitGyDbContext context, RecipePlanningService p
                     group.Sum(i => i.GramsPerPortion),
                     new NutritionValues(products[group.Key].Calories, products[group.Key].Proteins,
                         products[group.Key].Fats, products[group.Key].Carbohydrates))).ToArray();
-        var values = ingredients.Select(ingredient =>
-            MealPlanBuilder.Scale(ingredient.NutritionPer100Grams!, ingredient.GramsPerPortion / 100));
+            var values = ingredients.Select(ingredient =>
+                MealPlanBuilder.Scale(ingredient.NutritionPer100Grams!, ingredient.GramsPerPortion / 100));
             var total = MealSnapshotService.Sum(values)!;
-            item.PlannedIngredientsJson = JsonSerializer.Serialize(ingredients);
+            await MealSnapshotService.ReplaceIngredientsAsync(context,
+                MealSnapshotService.CreateSnapshot(item, ingredients), ct);
             item.GramsPerPortion = ingredients.Sum(i => i.GramsPerPortion);
             item.CaloriesPerPortion = total.Calories;
             item.ProteinsPerPortion = total.Proteins;
@@ -106,7 +106,7 @@ public class NutritionController(FitGyDbContext context, RecipePlanningService p
             }
             else
             {
-                await hydrator.Hydrate(item, ct);
+                await hydrator.HydrateForEditAsync(item, ct, persistIngredients: false);
                 var daily = new NutritionValues(settings.DailyCalories, settings.Proteins,
                     settings.Fats, settings.Carbohydrates);
                 var target = MealSnapshotService.Nutrition(item) ?? MealPlanBuilder.Scale(daily, 0.25m);
@@ -132,7 +132,8 @@ public class NutritionController(FitGyDbContext context, RecipePlanningService p
             if (replacement == null)
                 return Conflict("Нет подходящей замены для этого приёма пищи.");
 
-            MealSnapshotService.Apply(item, replacement, portions);
+            await MealSnapshotService.ReplaceIngredientsAsync(context,
+                MealSnapshotService.Apply(item, replacement, portions), ct);
             return Ok();
         }, ct);
 
@@ -150,8 +151,10 @@ public class NutritionController(FitGyDbContext context, RecipePlanningService p
                 return Conflict("Рецепт не подходит для этого приёма пищи или ваших ограничений.");
 
             var item = new MealItem { MealId = meal.Id };
-            MealSnapshotService.Apply(item, candidate, request.Portions);
+            var snapshot = MealSnapshotService.Apply(item, candidate, request.Portions);
             context.MealItems.Add(item);
+            await context.SaveChangesAsync(ct);
+            MealSnapshotService.AddIngredients(context, snapshot);
             return Ok();
         }, ct);
 
@@ -174,7 +177,7 @@ public class NutritionController(FitGyDbContext context, RecipePlanningService p
             if (meal.ConsumptionStatus != request.Status)
             {
                 meal.ConsumptionStatus = request.Status;
-                meal.MarkedAtUtc = request.Status == "planned" ? null : DateTime.UtcNow;
+                meal.MarkedTime = request.Status == "planned" ? null : DateTime.UtcNow;
             }
             return Task.FromResult<IActionResult>(Ok());
         }, ct, allowMarked: true);
@@ -207,7 +210,8 @@ public class NutritionController(FitGyDbContext context, RecipePlanningService p
     {
         var loaded = await LoadPlan(id, ct);
         return loaded == null ? NotFound() :
-            Ok(NutritionReportService.Statistics(loaded.Value.Meals, loaded.Value.Items));
+            Ok(NutritionReportService.Statistics(loaded.Value.Meals,
+                loaded.Value.Items.Select(snapshot => snapshot.Item).ToArray()));
     }
 
     private Task<NutritionSettings?> Settings(CancellationToken ct)
@@ -224,7 +228,8 @@ public class NutritionController(FitGyDbContext context, RecipePlanningService p
             return NotFound();
         return await EditMeal(mealId.Value, async meal =>
         {
-            var item = await context.MealItems.SingleOrDefaultAsync(item => item.Id == id && item.MealId == meal.Id, ct);
+            var item = await context.MealItems
+                .SingleOrDefaultAsync(item => item.Id == id && item.MealId == meal.Id, ct);
             return item == null ? NotFound() : await change(item, meal);
         }, ct);
     }
@@ -249,7 +254,7 @@ public class NutritionController(FitGyDbContext context, RecipePlanningService p
         return result;
     }
 
-    private async Task<(List<Meal> Meals, List<MealItem> Items)?> LoadPlan(int id, CancellationToken ct)
+    private async Task<(List<Meal> Meals, List<MealItemSnapshot> Items)?> LoadPlan(int id, CancellationToken ct)
     {
         if (!await context.MealPlans.AsNoTracking().VisibleTo(User).AnyAsync(plan => plan.Id == id, ct))
             return null;

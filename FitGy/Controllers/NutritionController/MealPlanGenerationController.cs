@@ -29,9 +29,8 @@ public class MealPlanGenerationController(
             request.StartDate.DayNumber > DateOnly.MaxValue.DayNumber - request.DurationDays + 1)
             return BadRequest("Укажите дату начала, допустимую для выбранной продолжительности.");
 
-        if (!string.IsNullOrWhiteSpace(request.DietaryRestrictions) ||
-            !string.IsNullOrWhiteSpace(request.FoodPreferences))
-            return BadRequest("Сначала сохраните ограничения и предпочтения в настройках питания.");
+        if (request.StartDate < DateOnly.FromDateTime(DateTime.Today))
+            return BadRequest("Нельзя создавать план питания задним числом.");
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId == null)
@@ -46,12 +45,14 @@ public class MealPlanGenerationController(
             !string.Equals(request.Goal.Trim(), settings.Goal, StringComparison.OrdinalIgnoreCase))
             return BadRequest("Цель запроса должна совпадать с сохранённой целью питания.");
 
-        var profile = await context.ProfileUsers.AsNoTracking().Include(p => p.User)
-            .SingleOrDefaultAsync(p => p.UserId == userId, cancellationToken);
+        var profile = await (from entry in context.ProfileUsers.AsNoTracking()
+                             join account in context.Users on entry.UserId equals account.Id
+                             where entry.UserId == userId
+                             select new { Entry = entry, Account = account }).SingleOrDefaultAsync(cancellationToken);
         if (profile == null) return Conflict("Сначала заполните профиль.");
         var trainingDays = await context.TrainingSettings.Where(s => s.UserId == userId)
             .Select(s => (int?)s.DaysPerWeek).SingleOrDefaultAsync(cancellationToken);
-        var (target, calculationError) = calculator.TryCalculate(profile, settings.Goal, settings.ActivityLevel,
+        var (target, calculationError) = calculator.TryCalculate(profile.Entry, profile.Account, settings.Goal, settings.ActivityLevel,
             trainingDays: trainingDays);
         if (target == null) return Conflict(calculationError);
         settings.DailyCalories = target.DailyCalories;
@@ -63,7 +64,8 @@ public class MealPlanGenerationController(
         {
             request.StartDate, request.DurationDays, request.MealsPerDay, settings.Goal,
             settings.DailyCalories, settings.Proteins, settings.Fats, settings.Carbohydrates,
-            settings.Preferences, settings.Allergens, settings.Restrictions, settings.ExcludedProductIds
+            settings.PreferredProductIds,
+            settings.ExcludedProductIds
         })));
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await context.Database.ExecuteSqlInterpolatedAsync(
@@ -85,6 +87,58 @@ public class MealPlanGenerationController(
                 message = "Для некоторых приёмов пищи нет проверенных рецептов с учётом ваших ограничений.",
                 missingMealTypes = result.MissingMealTypes
             });
+
+
+        var newEndDate = request.StartDate
+            .AddDays(request.DurationDays - 1);
+
+                var oldPlans = await context.MealPlans
+                    .Where(p => p.UserId == userId &&
+                                p.StartDate <= newEndDate &&
+                                p.EndDate >= request.StartDate)
+                    .ToListAsync(cancellationToken);
+
+                foreach (var oldPlan in oldPlans)
+                {
+                    await context.Database.ExecuteSqlInterpolatedAsync($"""
+                SELECT "Id" FROM "Meals"
+                WHERE "MealPlanId" = {oldPlan.Id}
+                AND "Date" >= {request.StartDate}
+                FOR UPDATE
+                """, cancellationToken);
+
+            var oldMeals = context.Meals.Where(m =>
+                m.MealPlanId == oldPlan.Id &&
+                m.Date >= request.StartDate);
+
+            if (await oldMeals.AnyAsync(
+                        m => m.ConsumptionStatus != "planned",
+                        cancellationToken))
+                    {
+                        return Conflict(
+                            "Новый план пересекается с отмеченными приёмами пищи.");
+                    }
+
+                    var items = context.MealItems.Where(i =>
+                        oldMeals.Any(m => m.Id == i.MealId));
+
+            await context.MealItemIngredients
+                        .Where(i => items.Any(m => m.Id == i.MealItemId))
+                        .ExecuteDeleteAsync(cancellationToken);
+
+                    await items.ExecuteDeleteAsync(cancellationToken);
+                    await oldMeals.ExecuteDeleteAsync(cancellationToken);
+
+            if (oldPlan.StartDate >= request.StartDate)
+                    {
+                        context.MealPlans.Remove(oldPlan);
+                    }
+                    else
+                    {
+                        oldPlan.EndDate = request.StartDate.AddDays(-1);
+                        oldPlan.GenerationKey = null;
+                    }
+                }
 
         var plan = new MealPlan
         {
@@ -118,22 +172,24 @@ public class MealPlanGenerationController(
         context.Meals.AddRange(meals);
         await context.SaveChangesAsync(cancellationToken);
 
-        var items = new List<MealItem>();
+        var snapshots = new List<MealItemSnapshot>();
         foreach (var (meal, selections) in groups)
         {
             foreach (var selection in selections)
             {
                 var item = new MealItem { MealId = meal.Id };
-                MealSnapshotService.Apply(item, selection.Recipe, selection.Portions);
-                items.Add(item);
+                snapshots.Add(MealSnapshotService.Apply(item, selection.Recipe, selection.Portions));
             }
         }
 
-        context.MealItems.AddRange(items);
+        context.MealItems.AddRange(snapshots.Select(snapshot => snapshot.Item));
+        await context.SaveChangesAsync(cancellationToken);
+        foreach (var snapshot in snapshots)
+            MealSnapshotService.AddIngredients(context, snapshot);
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return CreatedAtAction(nameof(GetDays), new { id = plan.Id }, MealPlanDaysResponse.From(plan, meals, items));
+        return CreatedAtAction(nameof(GetDays), new { id = plan.Id }, MealPlanDaysResponse.From(plan, meals, snapshots));
     }
 
     [HttpGet("{id:int}/days")]

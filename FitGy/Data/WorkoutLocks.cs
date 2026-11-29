@@ -21,8 +21,9 @@ internal static class WorkoutLocks
     public static async Task<WorkoutSession?> LockSessionAsync(this FitGyDbContext db, int sessionId, string userId,
         CancellationToken ct = default)
     {
+        var workoutIds = db.WorkoutsForUser(userId).Select(workout => workout.Id);
         var workoutId = await db.WorkoutSessions.AsNoTracking()
-            .Where(s => s.Id == sessionId && s.Workout.WorkoutProgram.UserId == userId)
+            .Where(s => s.Id == sessionId && workoutIds.Contains(s.WorkoutId))
             .Select(s => (int?)s.WorkoutId).SingleOrDefaultAsync(ct);
         if (workoutId is not int id || await db.LockWorkoutAsync(id, userId, ct) == null) return null;
 

@@ -31,8 +31,6 @@ public class ProfileController : ControllerBase
         string FitnessLevel,
         int TrainingFrequency,
         string AvailableEquipment,
-        string Restrictions,
-        string Preferences,
         string? TrainingGoal = null
     );
 
@@ -56,8 +54,11 @@ public class ProfileController : ControllerBase
             .Where(s => s.UserId == userId)
             .Select(s => new
             {
-                s.Goal, s.ActivityLevel, s.Preferences, s.ExcludedProductIds, s.Allergens, s.Restrictions,
-                s.DailyCalories, s.Proteins, s.Fats, s.Carbohydrates, s.CalculatedAtUtc
+                s.Goal,
+                s.ActivityLevel,
+                s.PreferredProductIds,
+                s.ExcludedProductIds,
+                s.DailyCalories, s.Proteins, s.Fats, s.Carbohydrates, s.CalculatedTime
             })
             .SingleOrDefaultAsync();
 
@@ -77,8 +78,6 @@ public class ProfileController : ControllerBase
             fitnessLevel = profile?.FitnessLevel,
             trainingFrequency = profile?.TrainingFrequency,
             availableEquipment = profile?.AvailableEquipment,
-            restrictions = profile?.Restrictions,
-            preferences = profile?.Preferences,
             trainingGoal = profile?.TrainingGoal,
             nutrition
         });
@@ -121,8 +120,6 @@ public class ProfileController : ControllerBase
             TrainingFrequency = request.TrainingFrequency,
             TrainingGoal = request.TrainingGoal,
             AvailableEquipment = request.AvailableEquipment,
-            Restrictions = request.Restrictions,
-            Preferences = request.Preferences
         };
 
         _context.ProfileUsers.Add(profile);
@@ -168,8 +165,6 @@ public class ProfileController : ControllerBase
         profile.TrainingFrequency = request.TrainingFrequency;
         profile.TrainingGoal = request.TrainingGoal ?? profile.TrainingGoal;
         profile.AvailableEquipment = request.AvailableEquipment;
-        profile.Restrictions = request.Restrictions;
-        profile.Preferences = request.Preferences;
 
         await _context.SaveChangesAsync();
 
@@ -185,8 +180,6 @@ public class ProfileController : ControllerBase
         string FitnessLevel,
         int TrainingFrequency,
         string AvailableEquipment,
-        string Restrictions,
-        string Preferences,
         string? TrainingGoal = null
     );
 

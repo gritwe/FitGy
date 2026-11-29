@@ -287,13 +287,6 @@ async function showPlanningReview(id, parent) {
     form.append(mealTypes, field('cookedYieldGrams', 'Выход блюда, г', 'number', false, null, review.cookedYieldGrams),
         field('evidence', 'Источник данных и описание проверки', 'textarea', false, null, review.evidence));
     form.elements.evidence.maxLength = 2000;
-    const tags = [
-        ['presentAllergens', 'Присутствующие аллергены'],
-        ['verifiedAbsentAllergens', 'Аллергены, отсутствие которых подтверждено'],
-        ['verifiedRestrictions', 'Проверенные ограничения']
-    ];
-    for (const [name, label] of tags)
-        form.append(field(name, label + ', через запятую', 'text', true, null, (review[name] ?? []).join(', ')));
     form.append(el('button', 'Сохранить проверку для планирования'));
     form.onsubmit = event => {
         event.preventDefault();
@@ -303,7 +296,6 @@ async function showPlanningReview(id, parent) {
                 cookedYieldGrams: read(form.elements.cookedYieldGrams, 'number'),
                 evidence: form.elements.evidence.value
             };
-            for (const [name] of tags) body[name] = form.elements[name].value.split(',').map(value => value.trim()).filter(Boolean);
             await api(path, 'PUT', body);
             return 'Проверка рецепта сохранена.';
         }, event.submitter);
