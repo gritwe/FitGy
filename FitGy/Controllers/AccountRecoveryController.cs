@@ -1,3 +1,4 @@
+using FitGy.DTOs;
 using FitGy.Models;
 using FitGy.Services;
 using Microsoft.AspNetCore.Identity;
@@ -6,7 +7,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using System.ComponentModel.DataAnnotations;
 using System.Net.Mail;
 
 namespace FitGy.Controllers;
@@ -18,15 +18,6 @@ public class AccountRecoveryController(
     AccountEmail email,
     ILogger<AccountRecoveryController> logger) : ControllerBase
 {
-    public record EmailRequest([Required, EmailAddress, StringLength(254)] string Email);
-    public record VerifyEmailRequest(
-        [Required, EmailAddress, StringLength(254)] string Email,
-        [Required, StringLength(4096)] string Token);
-    public record ResetPasswordRequest(
-        [Required, EmailAddress, StringLength(254)] string Email,
-        [Required, StringLength(4096)] string Token,
-        [Required, StringLength(256, MinimumLength = 8)] string Password);
-
     [HttpPost("request-email-confirmation")]
     public Task<IActionResult> RequestEmailConfirmation(EmailRequest request, CancellationToken cancellationToken) =>
         SendIfEligibleAsync(request.Email, confirmEmail: true, cancellationToken);

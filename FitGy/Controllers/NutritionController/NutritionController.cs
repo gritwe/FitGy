@@ -1,3 +1,4 @@
+using FitGy.DTOs;
 using FitGy.Data;
 using FitGy.Models.Nutrition;
 using FitGy.Services;
@@ -16,12 +17,6 @@ namespace FitGy.Controllers;
 public class NutritionController(FitGyDbContext context, RecipePlanningService planning,
     MealSnapshotHydrator hydrator) : ControllerBase
 {
-    public record WeightRequest([Range(0.001, 100000)] decimal Grams);
-    public record PortionRequest([Range(0.01, 100)] decimal Portions);
-    public record RecipeRequest(int? RecipeId, [Range(0.01, 100)] decimal Portions = 1);
-    public record IngredientRequest(int ProductId, [Range(0.001, 100000)] decimal GramsPerPortion);
-    public record IngredientsRequest([Required, MinLength(1), MaxLength(100)] IngredientRequest[] Ingredients);
-    public record StatusRequest([Required] string Status);
     [HttpPut("items/{id:int}/portions")]
     public Task<IActionResult> SetPortions(int id, PortionRequest request, CancellationToken ct) =>
         EditItem(id, async (item, _) =>
@@ -96,16 +91,18 @@ public class NutritionController(FitGyDbContext context, RecipePlanningService p
             if (settings == null)
                 return Conflict("Сначала сохраните настройки питания.");
 
-            var candidates = (await planning.GetCandidatesAsync(settings, ct))
-                .Where(recipe => recipe.MealTypes.Contains(meal.MealType)).ToArray();
             PlanningRecipe? replacement;
             var portions = request.Portions;
             if (request.RecipeId is int recipeId)
             {
-                replacement = candidates.SingleOrDefault(recipe => recipe.RecipeId == recipeId);
+                replacement = await planning.GetCandidateAsync(recipeId, settings, ct);
+                if (replacement != null && !replacement.MealTypes.Contains(meal.MealType))
+                    replacement = null;
             }
             else
             {
+                var candidates = (await planning.GetCandidatesAsync(settings, ct))
+                    .Where(recipe => recipe.MealTypes.Contains(meal.MealType)).ToArray();
                 await hydrator.HydrateForEditAsync(item, ct, persistIngredients: false);
                 var daily = new NutritionValues(settings.DailyCalories, settings.Proteins,
                     settings.Fats, settings.Carbohydrates);
@@ -145,9 +142,10 @@ public class NutritionController(FitGyDbContext context, RecipePlanningService p
             if (settings == null)
                 return Conflict("Сначала сохраните настройки питания.");
 
-            var candidate = (await planning.GetCandidatesAsync(settings, ct))
-                .SingleOrDefault(recipe => recipe.RecipeId == request.RecipeId && recipe.MealTypes.Contains(meal.MealType));
-            if (candidate == null)
+            var candidate = request.RecipeId is int recipeId
+                ? await planning.GetCandidateAsync(recipeId, settings, ct)
+                : null;
+            if (candidate == null || !candidate.MealTypes.Contains(meal.MealType))
                 return Conflict("Рецепт не подходит для этого приёма пищи или ваших ограничений.");
 
             var item = new MealItem { MealId = meal.Id };

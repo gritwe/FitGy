@@ -1,3 +1,4 @@
+using FitGy.DTOs;
 using FitGy.Data;
 using FitGy.Models;
 using FitGy.Services;
@@ -39,23 +40,6 @@ public class WorkoutsController : ControllerBase
     private Task<bool> DateOccupiedAsync(WorkoutProgram program, DateOnly date, int exceptId = 0) =>
         _context.Workouts.AnyAsync(w => w.WorkoutProgramId == program.Id && w.Date == date && w.Id != exceptId);
 
-    public record CreateWorkoutRequest(
-        DateOnly Date,
-        int DurationMinutes,
-        int SequenceNumber,
-        string Status,
-        int WorkoutProgramId
-    );
-
-    public record WorkoutResponse(
-        int Id,
-        DateOnly Date,
-        int DurationMinutes,
-        int SequenceNumber,
-        string Status,
-        int WorkoutProgramId
-    );
-
     private static WorkoutResponse ToResponse(Workout workout)
     {
         return new WorkoutResponse(
@@ -86,6 +70,16 @@ public class WorkoutsController : ControllerBase
         return null;
     }
 
+    private static IQueryable<WorkoutResponse> Project(IQueryable<Workout> query) =>
+        query
+            .Select(w => new WorkoutResponse(
+                w.Id,
+                w.Date,
+                w.DurationMinutes,
+                w.SequenceNumber,
+                w.Status,
+                w.WorkoutProgramId));
+
     [HttpGet]
     public async Task<IActionResult> GetWorkouts()
     {
@@ -94,20 +88,14 @@ public class WorkoutsController : ControllerBase
         if (string.IsNullOrEmpty(userId))
             return Unauthorized();
 
-        var workouts = await _context.Workouts
+        var query = _context.Workouts
             .AsNoTracking()
             .Where(w => _context.WorkoutPrograms.Any(p =>
                 p.Id == w.WorkoutProgramId &&
                 p.UserId == userId))
-            .OrderBy(w => w.Date)
-            .Select(w => new WorkoutResponse(
-                w.Id,
-                w.Date,
-                w.DurationMinutes,
-                w.SequenceNumber,
-                w.Status,
-                w.WorkoutProgramId))
-            .ToListAsync();
+            .OrderBy(w => w.Date);
+
+        var workouts = await Project(query).ToListAsync();
 
         return Ok(workouts);
     }
@@ -120,21 +108,15 @@ public class WorkoutsController : ControllerBase
         if (string.IsNullOrEmpty(userId))
             return Unauthorized();
 
-        var workout = await _context.Workouts
+        var query = _context.Workouts
             .AsNoTracking()
             .Where(w =>
                 w.Id == id &&
                 _context.WorkoutPrograms.Any(p =>
                     p.Id == w.WorkoutProgramId &&
-                    p.UserId == userId))
-            .Select(w => new WorkoutResponse(
-                w.Id,
-                w.Date,
-                w.DurationMinutes,
-                w.SequenceNumber,
-                w.Status,
-                w.WorkoutProgramId))
-            .FirstOrDefaultAsync();
+                    p.UserId == userId));
+
+        var workout = await Project(query).FirstOrDefaultAsync();
 
         if (workout == null)
             return NotFound("Тренировка не найдена");

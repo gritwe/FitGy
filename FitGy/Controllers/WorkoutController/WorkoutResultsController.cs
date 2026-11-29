@@ -1,7 +1,7 @@
+using FitGy.DTOs;
 using FitGy.Data;
 using FitGy.Models;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -38,31 +38,17 @@ public class WorkoutResultsController : ControllerBase
                     p.UserId == userId)));
     }
 
-    public record WorkoutResultResponse(
-        int Id,
-        int Sets,
-        int Repetitions,
-        decimal Weight,
-        int DurationSeconds,
-        int WorkoutId,
-        int ExerciseId,
-        int? WorkoutSessionId
-    );
-
-    private static WorkoutResultResponse ToResponse(
-        WorkoutResult result)
-    {
-        return new WorkoutResultResponse(
-            result.Id,
-            result.Sets,
-            result.Repetitions,
-            result.Weight,
-            result.DurationSeconds,
-            result.WorkoutId,
-            result.ExerciseId,
-            result.WorkoutSessionId
-        );
-    }
+    private static IQueryable<WorkoutResultResponse> Project(IQueryable<WorkoutResult> query) =>
+        query
+            .Select(r => new WorkoutResultResponse(
+                r.Id,
+                r.Sets,
+                r.Repetitions,
+                r.Weight,
+                r.DurationSeconds,
+                r.WorkoutId,
+                r.ExerciseId,
+                r.WorkoutSessionId));
 
     [HttpGet]
     public async Task<IActionResult> GetWorkoutResults()
@@ -72,20 +58,12 @@ public class WorkoutResultsController : ControllerBase
         if (userId == null)
             return Unauthorized();
 
-        var results = await UserWorkoutResults(userId)
+        var query = UserWorkoutResults(userId)
             .AsNoTracking()
             .OrderBy(r => r.WorkoutId)
-            .ThenBy(r => r.Id)
-            .Select(r => new WorkoutResultResponse(
-                r.Id,
-                r.Sets,
-                r.Repetitions,
-                r.Weight,
-                r.DurationSeconds,
-                r.WorkoutId,
-                r.ExerciseId,
-                r.WorkoutSessionId))
-            .ToListAsync();
+            .ThenBy(r => r.Id);
+
+        var results = await Project(query).ToListAsync();
 
         return Ok(results);
     }
@@ -99,9 +77,11 @@ public class WorkoutResultsController : ControllerBase
         if (userId == null)
             return Unauthorized();
 
-        var result = await UserWorkoutResults(userId)
+        var query = UserWorkoutResults(userId)
             .AsNoTracking()
-            .FirstOrDefaultAsync(r => r.Id == id);
+            .Where(r => r.Id == id);
+
+        var result = await Project(query).FirstOrDefaultAsync();
 
         if (result == null)
         {
@@ -109,6 +89,6 @@ public class WorkoutResultsController : ControllerBase
                 "Результат тренировки не найден.");
         }
 
-        return Ok(ToResponse(result));
+        return Ok(result);
     }
 }

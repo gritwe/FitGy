@@ -1,5 +1,5 @@
+using FitGy.DTOs;
 using FitGy.Data;
-using FitGy.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -87,38 +87,11 @@ public class ProductFoodsController : ControllerBase
         return Ok(product);
     }
 
-    public record CreateProductFoodRequest(
-        string Name,
-        string Category,
-        decimal Calories,
-        decimal Proteins,
-        decimal Fats,
-        decimal Carbohydrates
-    );
-
     [HttpPost]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> CreateProductFood(
-        [FromBody] CreateProductFoodRequest request)
+    [FromBody] ProductFoodRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.Name))
-        {
-            return BadRequest("Укажите название продукта");
-        }
-
-        if (string.IsNullOrWhiteSpace(request.Category))
-        {
-            return BadRequest("Укажите категорию продукта");
-        }
-
-        if (request.Calories < 0 ||
-            request.Proteins < 0 ||
-            request.Fats < 0 ||
-            request.Carbohydrates < 0)
-        {
-            return BadRequest("Пищевая ценность не может быть отрицательной");
-        }
-
         var product = new ProductFood
         {
             Name = request.Name,
@@ -142,27 +115,9 @@ public class ProductFoodsController : ControllerBase
     [HttpPut("{id:int}")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> UpdateProductFood(
-        int id,
-        [FromBody] CreateProductFoodRequest request)
+    int id,
+    [FromBody] ProductFoodRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.Name))
-        {
-            return BadRequest("Укажите название продукта");
-        }
-
-        if (string.IsNullOrWhiteSpace(request.Category))
-        {
-            return BadRequest("Укажите категорию продукта");
-        }
-
-        if (request.Calories < 0 ||
-            request.Proteins < 0 ||
-            request.Fats < 0 ||
-            request.Carbohydrates < 0)
-        {
-            return BadRequest("Пищевая ценность не может быть отрицательной");
-        }
-
         var product = await _context.ProductFoods
             .FirstOrDefaultAsync(p => p.Id == id);
 

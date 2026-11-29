@@ -1,3 +1,4 @@
+using FitGy.DTOs;
 using FitGy.Data;
 using FitGy.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -60,13 +61,6 @@ public class MusclesController : ControllerBase
 
         return Ok(muscle);
     }
-
-    public record CreateMuscleRequest(
-        string Name,
-        string Description,
-        string Location,
-        int MuscleGroupId
-    );
 
     [HttpPost]
     [Authorize(Roles = "Admin")]

@@ -243,7 +243,7 @@ async function load(pageNumber) {
     }
     cachedRows=rows;
     if(key==='exercises')cachedRows.sort((a,b)=>sortMode==='name'?a.name.localeCompare(b.name,'ru'):a.id-b.id);
-    $('new').hidden=!spec.fields;
+    $('new').hidden=!spec.fields || key==='recipes';
     $('new').querySelector('span').textContent=key==='exercises'?'Добавить упражнение':'Добавить запись';
     renderTable(key,spec);
 }
@@ -271,38 +271,6 @@ async function openMapping(item) {
     $('editor-panel').hidden = false;
 }
 
-async function showPlanningReview(id, parent) {
-    const path = `/api/recepts/${id}/planning-review`;
-    let review = {};
-    try { review = await api(path); }
-    catch (error) { if (error.status !== 404) throw error; }
-    const form = el('form', undefined, 'training-form');
-    const mealTypes = el('fieldset');
-    mealTypes.append(el('legend', 'Приёмы пищи'));
-    for (const [value, label] of [['breakfast','Завтрак'], ['lunch','Обед'], ['dinner','Ужин'], ['snack','Перекус']]) {
-        const row = field('mealType', label, 'checkbox', false, null, review.mealTypes?.includes(value));
-        row.querySelector('input').value = value;
-        mealTypes.append(row);
-    }
-    form.append(mealTypes, field('cookedYieldGrams', 'Выход блюда, г', 'number', false, null, review.cookedYieldGrams),
-        field('evidence', 'Источник данных и описание проверки', 'textarea', false, null, review.evidence));
-    form.elements.evidence.maxLength = 2000;
-    form.append(el('button', 'Сохранить проверку для планирования'));
-    form.onsubmit = event => {
-        event.preventDefault();
-        run(async () => {
-            const body = {
-                mealTypes: [...form.querySelectorAll('[name=mealType]:checked')].map(input => input.value),
-                cookedYieldGrams: read(form.elements.cookedYieldGrams, 'number'),
-                evidence: form.elements.evidence.value
-            };
-            await api(path, 'PUT', body);
-            return 'Проверка рецепта сохранена.';
-        }, event.submitter);
-    };
-    parent.replaceChildren(form);
-}
-
 function ingredientRow(ingredient = {}) {
     const row = el('fieldset');
     row.append(el('legend', 'Ингредиент'), field('originalName', 'Название', 'text', false, null, ingredient.originalName),
@@ -327,6 +295,7 @@ function ingredientRow(ingredient = {}) {
 }
 
 async function open(spec, key, id) {
+    if (key === 'recipes' && !id) return;
     const version = ++editorRevision;
     const choices = {};
     const refs = [...new Set(spec.fields.map(item => item[4]).filter(Boolean))];
@@ -340,6 +309,13 @@ async function open(spec, key, id) {
     additional.replaceChildren();
     for (const [name, title, type, optional, source] of spec.fields) {
         editor.append(field(name, title, type, optional, source, item[name] ?? (macroFields.some(row => row[0] === name) ? 0 : undefined), choices));
+    }
+
+    if (key === 'products') {
+        editor.elements.calories.max = '900';
+        editor.elements.proteins.max = '100';
+        editor.elements.fats.max = '100';
+        editor.elements.carbohydrates.max = '100';
     }
     const ingredients = el('div', undefined, 'training-stack');
     if (key === 'recipes') {
@@ -377,10 +353,6 @@ async function open(spec, key, id) {
         additional.querySelector('#nutrition-report')?.remove();
         additional.append(output);
     }));
-    if (key === 'recipes' && id) {
-        const review = el('div');
-        additional.append(action('Разметить для планирования питания', () => showPlanningReview(id, review)), review);
-    }
     if (id && ['muscles','groups','equipment'].includes(key)) {
         const param = { muscles: 'muscleId', groups: 'muscleGroupId', equipment: 'equipmentId' }[key];
         additional.append(action('Связанные упражнения', async () => {

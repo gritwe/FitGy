@@ -595,11 +595,19 @@ function quantityDialog(item, update) {
     const product = item.recipeId == null;
     const field = product ? 'grams' : 'portions';
     const label = product ? 'Вес, г' : 'Количество порций';
+
     showDialog('<h2>' + label + '</h2><form id="portion-form"><label>' + label +
-        '<input name="' + field + '" type="number" step="any" min="' + (product ? '0.001' : '0.01') +
-        '" max="' + (product ? '100000' : '100') + '" value="' + (product ? item.grams ?? 100 : item.portions ?? 1) +
+        '<input name="' + field + '" type="number" step="' + (product ? '10' : '0.5') +
+        '" min="' + (product ? '10' : '0.5') +
+        '" max="' + (product ? '5000' : '10') +
+        '" value="' + (product ? item.grams ?? 100 : item.portions ?? 1) +
         '" required></label><button class="primary">Сохранить</button></form>');
-    form('#portion-form', data => update('items/' + item.id + '/' + field, 'PUT', { [field]: +data[field] }));
+
+    form('#portion-form', data => update(
+        'items/' + item.id + '/' + field,
+        'PUT',
+        { [field]: +data[field] }
+    ));
 }
 
 function ingredientDialog(item, update) {
@@ -620,7 +628,14 @@ function ingredientDialog(item, update) {
             const label = document.createElement('label');
             label.textContent = ingredient.name + ', г';
             const grams = document.createElement('input');
-            Object.assign(grams, { type: 'number', required: true, min: '0.001', max: '100000', step: 'any', value: ingredient.gramsPerPortion });
+            Object.assign(grams, {
+                type: 'number',
+                required: true,
+                min: '10',
+                max: '5000',
+                step: '10',
+                value: ingredient.gramsPerPortion
+            });
             grams.oninput = () => { ingredient.gramsPerPortion = grams.valueAsNumber; };
             label.append(grams);
             const remove = button('×', () => { ingredients.delete(ingredient.productId); render(); });
@@ -716,7 +731,7 @@ async function recipeDialog(meal, item, update) {
     showDialog('<h2>' + (item ? 'Заменить блюдо' : 'Добавить блюдо') + '</h2><p class="muted">' +
         esc(mealNames[meal.mealType] ?? meal.mealType) + '</p><div id="recipe-picker"></div>' +
         '<form id="recipe-selection" hidden><h3 id="recipe-selected"></h3><label>Количество порций' +
-        '<input name="portions" type="number" value="1" min="0.01" max="100" step="any" required></label>' +
+        '<input name="portions" type="number" value="1" min="0.5" max="10" step="0.5" required></label>' +
         '<p id="recipe-preview" class="muted"></p><button class="primary" id="recipe-confirm" type="submit">' +
         (item ? 'Заменить' : 'Добавить в рацион') + '</button></form>');
     const selection = $('#recipe-selection');
