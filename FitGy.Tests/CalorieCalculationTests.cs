@@ -14,7 +14,7 @@ public class CalorieCalculationTests
     [TestCase("gain", 2251)]
     public void UsesExplicitActivityAndAppliesGoal(string goal, int calories)
     {
-        var (result, error) = _calculator.TryCalculate(Profile(), goal, "sedentary", Date);
+        var (result, error) = _calculator.TryCalculate(Profile(), Account(), goal, "sedentary", Date);
 
         Assert.That(error, Is.Null);
         Assert.That(result!.DailyCalories, Is.EqualTo(calories));
@@ -24,7 +24,7 @@ public class CalorieCalculationTests
     [Test]
     public void UsesTrainingFrequencyForExistingProfiles()
     {
-        var (result, error) = _calculator.TryCalculate(Profile(), "maintenance", date: Date);
+        var (result, error) = _calculator.TryCalculate(Profile(), Account(), "maintenance", date: Date);
 
         Assert.That(error, Is.Null);
         Assert.That(result!.ActivityFactor, Is.EqualTo(1.55m));
@@ -34,7 +34,7 @@ public class CalorieCalculationTests
     [TestCase("maintenance", "unknown")]
     public void RejectsUnknownSettings(string goal, string activity)
     {
-        var (result, error) = _calculator.TryCalculate(Profile(), goal, activity, Date);
+        var (result, error) = _calculator.TryCalculate(Profile(), Account(), goal, activity, Date);
         Assert.That(result, Is.Null);
         Assert.That(error, Is.Not.Null);
     }
@@ -43,10 +43,11 @@ public class CalorieCalculationTests
     public void UsesBirthdayCutoff()
     {
         var profile = Profile();
-        profile.User.BirthDate = new DateOnly(2008, 11, 18);
+        var account = Account();
+        account.BirthDate = new DateOnly(2008, 11, 18);
 
-        Assert.That(_calculator.TryCalculate(profile, "maintenance", date: Date).Value, Is.Null);
-        Assert.That(_calculator.TryCalculate(profile, "maintenance", date: Date.AddDays(1)).Value!.Age,
+        Assert.That(_calculator.TryCalculate(profile, account, "maintenance", date: Date).Value, Is.Null);
+        Assert.That(_calculator.TryCalculate(profile, account, "maintenance", date: Date.AddDays(1)).Value!.Age,
             Is.EqualTo(18));
     }
 
@@ -54,7 +55,8 @@ public class CalorieCalculationTests
     {
         Height = 176,
         Weight = 75,
-        TrainingFrequency = 4,
-        User = new User { BirthDate = new DateOnly(1996, 1, 1), Gender = "мужской" }
+        TrainingFrequency = 4
     };
+
+    private static User Account() => new() { BirthDate = new DateOnly(1996, 1, 1), Gender = "мужской" };
 }

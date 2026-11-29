@@ -9,23 +9,20 @@ public record ConsumptionReport(int Planned, int Eaten, int Skipped, int Unmarke
 
 public static class NutritionReportService
 {
-    public static ShoppingReport Shopping(IEnumerable<MealItem> items)
+    public static ShoppingReport Shopping(IEnumerable<MealItemSnapshot> items)
     {
         var products = new Dictionary<int, ShoppingProduct>();
         var unresolved = new List<int>();
-        foreach (var item in items)
+        foreach (var snapshot in items)
         {
-            var ingredients = MealSnapshotService.Ingredients(item);
-            if (ingredients.Length == 0 && item.ProductFoodId is int productId && item.ProductFood != null)
-                ingredients = [new(productId, item.ProductFood.Name, 1)];
-
-            if (ingredients.Length == 0)
+            var item = snapshot.Item;
+            if (snapshot.Ingredients.Count == 0)
             {
                 unresolved.Add(item.Id);
                 continue;
             }
 
-            foreach (var ingredient in ingredients)
+            foreach (var ingredient in snapshot.Ingredients.OrderBy(ingredient => ingredient.Position))
             {
                 var grams = ingredient.GramsPerPortion * item.Quantity;
                 var previous = products.GetValueOrDefault(ingredient.ProductId);

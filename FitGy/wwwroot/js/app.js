@@ -1,10 +1,13 @@
 import { api } from './fitgy-api.js';
 
 const $ = selector => document.querySelector(selector);
-const state = { excluded: new Map(), profile: null };
+const state = {
+    preferred: new Map(),
+    excluded: new Map(),
+    profile: null
+};
 const mealNames = { breakfast: 'Завтрак', lunch: 'Обед', dinner: 'Ужин', snack: 'Перекус' };
 const fmt = value => Number(value).toLocaleString('ru-RU', { maximumFractionDigits: 2 });
-const tags = text => text.split(',').map(value => value.trim()).filter(Boolean);
 const esc = text => String(text ?? '').replace(/[&<>"']/g, char =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 function message(text, error = false) {
@@ -64,19 +67,78 @@ function showDialog(content) {
 }
 $('#dialog-close')?.addEventListener('click', () => $('#dialog').close());
 function productPicker(container, add) {
-    container.innerHTML = '<label>Найти продукт<input type="search" placeholder="Введите название" aria-label="Название продукта"></label><button type="button" class="secondary">Найти</button><div class="product-results"></div>';
+    container.innerHTML = `
+        <input type="search"
+               placeholder="Введите название продукта"
+               autocomplete="off"
+               aria-label="Название продукта">
+        <div class="product-results" hidden></div>`;
+
     const input = container.querySelector('input');
-    const search = container.querySelector('button');
     const results = container.querySelector('.product-results');
-    search.onclick = () => run(async () => {
-        if (!input.value.trim()) throw new Error('Введите название продукта.');
-        const products = await api('/api/product-foods?search=' + encodeURIComponent(input.value.trim()));
+
+    let timer;
+    let version = 0;
+
+    function close() {
+        clearTimeout(timer);
+        version++;
         results.replaceChildren();
-        for (const product of products) results.append(button(product.name, () => add(product)));
-        if (!products.length) results.textContent = 'Продукты не найдены.';
-    }, search);
-    input.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); search.click(); } };
+        results.hidden = true;
+    }
+
+    input.oninput = () => {
+        close();
+
+        const term = input.value.trim();
+        if (term.length < 2) return;
+
+        const current = version;
+
+        timer = setTimeout(async () => {
+            try {
+                const products = await api(
+                    '/api/product-foods/suggestions?search='
+                    + encodeURIComponent(term)
+                );
+
+                if (current !== version) return;
+
+                results.hidden = false;
+
+                for (const product of products) {
+                    results.append(button(product.name, () => {
+                        add(product);
+                        input.value = '';
+                        close();
+                    }));
+                }
+
+                if (!products.length)
+                    results.textContent = 'Продукты не найдены.';
+
+            } catch (error) {
+                if (current !== version) return;
+                results.hidden = false;
+                results.textContent = error.message;
+            }
+        }, 300);
+    };
+
+    input.onkeydown = event => {
+        if (event.key === 'Enter')
+            event.preventDefault();
+
+        if (event.key === 'Escape')
+            close();
+    };
+
+    container.onfocusout = event => {
+        if (!container.contains(event.relatedTarget))
+            close();
+    };
 }
+
 async function initProfile() {
     const workspace = $('#profile-workspace');
     const mobile = matchMedia('(max-width: 680px)');
@@ -162,30 +224,56 @@ async function initProfile() {
     renderIdentity(p);
     renderTarget(p.nutrition);
     if (p.nutrition) {
-        fill(settings, { ...p.nutrition,
-            preferences: p.nutrition.preferences.join(', '), allergens: p.nutrition.allergens.join(', '),
-            restrictions: p.nutrition.restrictions.join(', ') });
-        const ids = p.nutrition.excludedProductIds;
-        for (const id of ids) state.excluded.set(id, 'Продукт № ' + id);
+        fill(settings, p.nutrition);
+
+        for (const id of p.nutrition.preferredProductIds ?? [])
+            state.preferred.set(id, 'Продукт № ' + id);
+
+        for (const id of p.nutrition.excludedProductIds ?? [])
+            state.excluded.set(id, 'Продукт № ' + id);
     }
-    function renderExcluded() {
-        const items = Array.from(state.excluded, ([id, name]) => {
-            const remove = button(name + ' ×', () => { state.excluded.delete(id); renderExcluded(); });
-            remove.setAttribute('aria-label', 'Убрать из исключённых: ' + name);
-            return remove;
-        });
-        $('#excluded').replaceChildren(...items);
-        if (!items.length) $('#excluded').textContent = 'Список пуст.';
+
+    function renderProducts() {
+        for (const type of ['preferred', 'excluded']) {
+            const list = $('#' + type);
+
+            const items = Array.from(state[type], ([id, name]) =>
+                button(name + ' ×', () => {
+                    state[type].delete(id);
+                    renderProducts();
+                })
+            );
+
+            list.replaceChildren(...items);
+
+            if (!items.length)
+                list.textContent = 'Список пуст.';
+        }
     }
-    productPicker($('#excluded-picker'), product => { state.excluded.set(product.id, product.name); renderExcluded(); });
-    renderExcluded();
-    for (const id of state.excluded.keys()) {
-        api('/api/product-foods/' + id).then(product => {
-            if (state.excluded.has(id) && product?.name) {
-                state.excluded.set(id, product.name);
-                renderExcluded();
-            }
-        }).catch(() => {});
+
+    productPicker($('#preferred-picker'), product => {
+        state.excluded.delete(product.id);
+        state.preferred.set(product.id, product.name);
+        renderProducts();
+    });
+
+    productPicker($('#excluded-picker'), product => {
+        state.preferred.delete(product.id);
+        state.excluded.set(product.id, product.name);
+        renderProducts();
+    });
+
+    renderProducts();
+
+    for (const type of ['preferred', 'excluded']) {
+        for (const id of state[type].keys()) {
+            api('/api/product-foods/' + id).then(product => {
+                if (state[type].has(id) && product?.name) {
+                    state[type].set(id, product.name);
+                    renderProducts();
+                }
+            }).catch(() => { });
+        }
     }
     renderSection();
     workspace.hidden = false;
@@ -195,8 +283,8 @@ async function initProfile() {
             trainingFrequency: +fields.trainingFrequency,
             fitnessLevel: state.profile.fitnessLevel ?? 'beginner',
             availableEquipment: state.profile.availableEquipment ?? '',
-            trainingGoal: state.profile.trainingGoal,
-            restrictions: state.profile.restrictions ?? '', preferences: state.profile.preferences ?? '' };
+            trainingGoal: state.profile.trainingGoal
+        };
         await api('/api/profile', state.profile.id ? 'PUT' : 'POST', payload);
         state.profile = await api('/api/profile/me');
     }
@@ -228,8 +316,9 @@ async function initProfile() {
         let result;
         try {
             result = await api('/api/nutrition-settings', 'PUT', {
-                ...data, preferences: tags(data.preferences), allergens: tags(data.allergens),
-                restrictions: tags(data.restrictions), excludedProductIds: [...state.excluded.keys()]
+                ...data,
+                preferredProductIds: [...state.preferred.keys()],
+                excludedProductIds: [...state.excluded.keys()]
             });
         } catch (error) {
             if (bodySaved) throw new Error('Параметры тела сохранены. Норма не пересчитана. ' + error.message);
@@ -268,8 +357,18 @@ const dateLabel = (date, options = { weekday: 'long', day: 'numeric', month: 'lo
 const kcal = value => value == null ? '—' : fmt(value) + ' ккал';
 const progress = (actual, target) => actual != null && target > 0 ? 100 * actual / target : null;
 const barWidth = value => Math.max(0, Math.min(100, value ?? 0));
-const planLabel = plan => (goalLabels[plan.goal] ?? plan.goal ?? 'План питания') + ' · ' +
-    dateLabel(plan.startDate, { dateStyle: 'short' }) + ' — ' + dateLabel(plan.endDate, { dateStyle: 'short' });
+const planLabel = plan => {
+    const status = plan.startDate > nutrition.today
+        ? 'Запланированный'
+        : plan.endDate < nutrition.today
+            ? 'Завершённый'
+            : 'Активный';
+
+    return status + ' · ' +
+        (goalLabels[plan.goal] ?? 'План питания') + ' · ' +
+        dateLabel(plan.startDate, { dateStyle: 'short' }) + ' — ' +
+        dateLabel(plan.endDate, { dateStyle: 'short' });
+};
 
 function consumed(day) {
     const meals = day?.meals.filter(meal => meal.consumptionStatus === 'eaten') ?? [];
@@ -355,7 +454,15 @@ async function loadPlans(selectedId) {
         .sort((a, b) => b.id - a.id);
     const address = new URL(location.href);
     const requested = selectedId ?? Number(address.searchParams.get('planId'));
-    const preferred = nutrition.plans.find(plan => plan.id === requested)?.id ?? currentPlans[0]?.id;
+    const upcoming = nutrition.plans
+        .filter(plan => plan.startDate > nutrition.today)
+        .sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
+
+    const preferred =
+        nutrition.plans.find(plan => plan.id === requested)?.id
+        ?? currentPlans[0]?.id
+        ?? upcoming?.id
+        ?? nutrition.plans[0]?.id;
     const selected = reportSelection('#plans', preferred);
     reportSelection('#shopping-plan-select', selected);
     reportSelection('#statistics-plan-select', selected);
@@ -754,6 +861,7 @@ async function initNutrition() {
     });
     $('.close-generate').onclick = () => generateDialog.close();
     $('#generate').elements.startDate.value = nutrition.today;
+    $('#generate').elements.startDate.min = nutrition.today;
     form('#generate', async data => {
         const plan = await api('/api/meal-plans/generate', 'POST',
             { ...data, durationDays: +data.durationDays, mealsPerDay: +data.mealsPerDay }).catch(error => {

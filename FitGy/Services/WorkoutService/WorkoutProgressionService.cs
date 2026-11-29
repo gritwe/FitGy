@@ -16,28 +16,29 @@ public sealed class WorkoutProgressionService(FitGyDbContext db)
 
     public async Task<IReadOnlyList<Recommendation>?> GetAsync(string userId, int workoutId, CancellationToken ct)
     {
-        var workout = await db.Workouts.AsNoTracking()
-            .Where(w => w.Id == workoutId && w.WorkoutProgram.UserId == userId)
+        var workout = await db.WorkoutsForUser(userId).AsNoTracking()
+            .Where(w => w.Id == workoutId)
             .Select(w => new { w.Date, w.IsRecovery })
             .SingleOrDefaultAsync(ct);
         if (workout is null) return null;
         var plans = await db.PlanWorkouts.AsNoTracking()
             .Where(p => p.WorkoutId == workoutId)
             .OrderBy(p => p.Order).ThenBy(p => p.Id)
-            .Select(p => new PlannedLoad(p.Id, p.ExerciseId, p.Exercise.Name, p.Exercise.IsBodyweight,
+            .Select(p => new PlannedLoad(p.Id, p.ExerciseId, db.Exercises.Where(e => e.Id == p.ExerciseId).Select(e => e.Name).First(),
+                db.Exercises.Any(e => e.Id == p.ExerciseId && e.IsBodyweight),
                 p.IsWarmup, p.Sets, p.Repetitions, p.RepetitionsMax, p.RepsInReserve, p.Weight))
             .ToListAsync(ct);
         var exerciseIds = plans.Where(plan => !plan.IsWarmup && !workout.IsRecovery)
             .Select(plan => plan.ExerciseId).Distinct().ToArray();
         var history = from result in db.WorkoutResults.AsNoTracking()
                       join session in db.WorkoutSessions on result.WorkoutSessionId equals (int?)session.Id
+                      join previousWorkout in db.WorkoutsForUser(userId) on result.WorkoutId equals previousWorkout.Id
                       where exerciseIds.Contains(result.ExerciseId) &&
-                          result.Workout.WorkoutProgram.UserId == userId &&
-                          result.Workout.Date < workout.Date && !result.Workout.IsRecovery &&
+                          previousWorkout.Date < workout.Date && !previousWorkout.IsRecovery &&
                           session.Status == "Completed" && session.CompletionMode == "Detailed" &&
                           !db.PlanWorkouts.Any(plan => plan.WorkoutId == result.WorkoutId &&
                               plan.ExerciseId == result.ExerciseId && plan.IsWarmup)
-                      select new { result.Id, result.WorkoutId, result.ExerciseId, result.Workout.Date, session.CompletedAtUtc };
+                      select new { result.Id, result.WorkoutId, result.ExerciseId, previousWorkout.Date, session.CompletedAtUtc };
 
         var recentGroups = await history.GroupBy(result => result.ExerciseId)
             .Select(group => new
@@ -140,9 +141,9 @@ public sealed class WorkoutProgressionService(FitGyDbContext db)
 
     public async Task<object?> PreparationAsync(string userId, int workoutId, CancellationToken ct)
     {
-        var workout = await db.Workouts.AsNoTracking()
-            .Where(w => w.Id == workoutId && w.WorkoutProgram.UserId == userId)
-            .Select(w => new { w.Id, w.DurationMinutes, w.WorkoutProgram.Goal })
+        var workout = await db.WorkoutsForUser(userId).AsNoTracking()
+            .Where(w => w.Id == workoutId)
+            .Select(w => new { w.Id, w.DurationMinutes, Goal = db.WorkoutPrograms.Where(program => program.Id == w.WorkoutProgramId).Select(program => program.Goal).First() })
             .SingleOrDefaultAsync(ct);
         if (workout is null) return null;
         var restrictions = await db.TrainingSettings.AsNoTracking()

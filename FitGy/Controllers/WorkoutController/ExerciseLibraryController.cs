@@ -31,7 +31,7 @@ public sealed class ExerciseLibraryController : ControllerBase
         if (equipmentId.HasValue)
         {
             if (equipmentId.Value <= 0) return BadRequest("equipmentId должен быть положительным.");
-            query = query.Where(x => x.ExerciseEquipments.Any(e => e.EquipmentId == equipmentId.Value));
+            query = query.Where(x => _db.ExerciseEquipments.Any(e => e.ExerciseId == x.Id && e.EquipmentId == equipmentId.Value));
         }
         if (muscleGroupId.HasValue)
         {
@@ -40,9 +40,9 @@ public sealed class ExerciseLibraryController : ControllerBase
         var muscle = muscleId.GetValueOrDefault();
         var group = muscleGroupId.GetValueOrDefault();
         if (muscle != 0 || group != 0 || primaryOnly)
-            query = query.Where(x => x.ExerciseMuscles.Any(m =>
+            query = query.Where(x => _db.ExerciseMuscles.Any(m => m.ExerciseId == x.Id &&
                 (muscle == 0 || m.MuscleId == muscle) &&
-                (group == 0 || m.Muscle.MuscleGroupId == group) &&
+                (group == 0 || _db.Muscles.Any(row => row.Id == m.MuscleId && row.MuscleGroupId == group)) &&
                 (!primaryOnly || m.IsPrimary)));
         if (!string.IsNullOrWhiteSpace(difficultyLevel))
         {
@@ -56,14 +56,14 @@ public sealed class ExerciseLibraryController : ControllerBase
                 x.DifficultyLevel, x.Status, x.MovementType, x.LoadType,
                 x.IsBodyweight,
                 CanonicalName = ExerciseSelectionService.CanonicalName(x.Name),
-                Muscles = x.ExerciseMuscles.Select(m => new
-                {
-                    m.MuscleId, m.Muscle.Name, m.IsPrimary, m.Muscle.MuscleGroupId
-                }).ToList(),
-                Equipment = x.ExerciseEquipments.Select(e => new
-                {
-                    e.EquipmentId, e.Equipment.Name
-                }).ToList()
+                Muscles = (from link in _db.ExerciseMuscles
+                           join row in _db.Muscles on link.MuscleId equals row.Id
+                           where link.ExerciseId == x.Id
+                           select new { link.MuscleId, row.Name, link.IsPrimary, row.MuscleGroupId }).ToList(),
+                Equipment = (from link in _db.ExerciseEquipments
+                             join row in _db.Equipments on link.EquipmentId equals row.Id
+                             where link.ExerciseId == x.Id
+                             select new { link.EquipmentId, row.Name }).ToList()
             }).ToListAsync(ct);
         return Ok(items);
     }

@@ -191,7 +191,8 @@ public class WorkoutSessionsController : ControllerBase
             .AsNoTracking()
             .Where(s =>
                 s.Id == id &&
-                s.Workout.WorkoutProgram.UserId == userId)
+                _context.Workouts.Any(workout => workout.Id == s.WorkoutId &&
+                    _context.WorkoutPrograms.Any(program => program.Id == workout.WorkoutProgramId && program.UserId == userId)))
             .Select(s => new
             {
                 s.Id,
@@ -271,7 +272,7 @@ public class WorkoutSessionsController : ControllerBase
             .AsNoTracking()
             .AnyAsync(w =>
                 w.Id == workoutId &&
-                w.WorkoutProgram.UserId == userId);
+                _context.WorkoutPrograms.Any(program => program.Id == w.WorkoutProgramId && program.UserId == userId));
 
         if (!workoutExists)
             return NotFound("Тренировка не найдена.");

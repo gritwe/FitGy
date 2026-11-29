@@ -59,14 +59,14 @@ public sealed class WorkoutLiveService(FitGyDbContext db)
 
     public async Task<object> GetWorkoutState(string userId, int workoutId, CancellationToken ct)
     {
-        var workout = await db.Workouts.AsNoTracking()
-            .Where(w => w.Id == workoutId && w.WorkoutProgram.UserId == userId)
+        var workout = await db.WorkoutsForUser(userId).AsNoTracking()
+            .Where(w => w.Id == workoutId)
             .Select(w => new { w.Id, w.Title, w.Date, w.DurationMinutes, w.Status })
             .SingleOrDefaultAsync(ct) ?? throw NotFound();
         var planned = await db.PlanWorkouts.AsNoTracking()
             .Where(p => p.WorkoutId == workoutId)
             .OrderBy(p => p.Order).ThenBy(p => p.Id)
-            .Select(p => new { p.Id, p.ExerciseId, ExerciseName = p.Exercise.Name,
+            .Select(p => new { p.Id, p.ExerciseId, ExerciseName = db.Exercises.Where(e => e.Id == p.ExerciseId).Select(e => e.Name).First(),
                 p.Sets, p.Repetitions, p.RepetitionsMax, p.RepsInReserve, p.Weight, p.RestSeconds,
                 p.IsWarmup, p.Order, p.Notes })
             .ToListAsync(ct);
@@ -76,7 +76,7 @@ public sealed class WorkoutLiveService(FitGyDbContext db)
         var results = await db.WorkoutResults.AsNoTracking()
             .Where(r => r.WorkoutId == workoutId && r.WorkoutSessionId == sessionId)
             .OrderBy(r => r.ExerciseId)
-            .Select(r => new { r.Id, r.ExerciseId, ExerciseName = r.Exercise.Name,
+            .Select(r => new { r.Id, r.ExerciseId, ExerciseName = db.Exercises.Where(e => e.Id == r.ExerciseId).Select(e => e.Name).First(),
                 r.Sets, r.Repetitions, r.Weight, r.DurationSeconds })
             .ToListAsync(ct);
         var ids = results.Select(r => r.Id).ToArray();
@@ -254,8 +254,8 @@ public sealed class WorkoutLiveService(FitGyDbContext db)
         var replacement = await db.Exercises.AsNoTracking()
             .Where(x => x.Id == input.NewExerciseId && x.Status.ToLower() == "active")
             .Select(x => new { x.Id, x.Name, x.IsBodyweight,
-                Primary = x.ExerciseMuscles.Where(m => m.IsPrimary).Select(m => m.MuscleId).ToArray(),
-                Equipment = x.ExerciseEquipments.Select(e => e.EquipmentId).ToArray() })
+                Primary = db.ExerciseMuscles.Where(link => link.ExerciseId == x.Id).Where(m => m.IsPrimary).Select(m => m.MuscleId).ToArray(),
+                Equipment = db.ExerciseEquipments.Where(link => link.ExerciseId == x.Id).Select(e => e.EquipmentId).ToArray() })
             .SingleOrDefaultAsync(ct);
         if (replacement is null || !replacement.Primary.Intersect(oldPrimary).Any())
             throw Conflict("Альтернатива должна задействовать ту же основную мышцу.");

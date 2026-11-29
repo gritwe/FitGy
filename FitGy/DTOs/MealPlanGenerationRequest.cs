@@ -11,6 +11,4 @@ public class MealPlanGenerationRequest
     public DateOnly StartDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
 
     public string? Goal { get; set; }
-    public string? DietaryRestrictions { get; set; }
-    public string? FoodPreferences { get; set; }
 }

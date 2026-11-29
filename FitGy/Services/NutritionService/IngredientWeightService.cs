@@ -14,13 +14,7 @@ public class IngredientWeightService
         _context = context;
     }
 
-    public record IngredientWeightResult(
-        decimal MinGrams,
-        decimal MaxGrams,
-        decimal AverageGrams,
-        bool IsApproximate);
-
-    public async Task<IngredientWeightResult?> GetWeightRangeInGramsAsync(
+    public async Task<decimal?> GetAverageWeightInGramsAsync(
         int productFoodId,
         decimal? quantity,
         decimal? quantityMax,
@@ -41,7 +35,6 @@ public class IngredientWeightService
         var normalizedUnit = NormalizeUnit(unit);
 
         decimal gramsPerUnit;
-        bool isApproximate = false;
 
         if (normalizedUnit == "г")
         {
@@ -62,17 +55,12 @@ public class IngredientWeightService
                 return null;
 
             gramsPerUnit = conversion.GramsPerUnit;
-            isApproximate = conversion.IsApproximate;
         }
 
         var minGrams = minQuantity * gramsPerUnit;
         var maxGrams = maxQuantity * gramsPerUnit;
 
-        return new IngredientWeightResult(
-            minGrams,
-            maxGrams,
-            (minGrams + maxGrams) / 2m,
-            isApproximate);
+        return (minGrams + maxGrams) / 2m;
     }
 
     private static string NormalizeUnit(string unit)

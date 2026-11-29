@@ -108,8 +108,13 @@
 
 <dialog id="generate-dialog" aria-labelledby="generate-title">
     <div class="dialog-heading"><h2 id="generate-title">Создать план</h2><button type="button" class="secondary icon-button close-generate" aria-label="Закрыть">×</button></div>
-    <p class="muted">Учитываются <a href="/html/profile.html#nutrition-settings">цель и пищевые ограничения из профиля</a>.</p>
+    <p class="muted">Учитываются цель, <a href="/html/profile.html#preferences">предпочтения и ограничения</a> из профиля.</p>
     <p class="notice dialog-message" role="status" hidden></p>
+    <p class="muted">
+        Если новый план пересекается с существующим,
+        предыдущий план будет досрочно завершён.
+        История питания сохранится.
+    </p>
     <form id="generate">
         <label>Дата начала<input name="startDate" type="date" required></label>
         <label>Продолжительность<select name="durationDays"><option value="7" selected>7 дней</option><option value="14">14 дней</option><option value="28">28 дней</option></select></label>

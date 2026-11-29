@@ -33,16 +33,17 @@ public class CaloriesController : ControllerBase
 
         goal = goal.Trim().ToLowerInvariant();
 
-        var profile = await _context.ProfileUsers
-            .Include(p => p.User)
-            .FirstOrDefaultAsync(p => p.UserId == userId);
+        var profile = await (from entry in _context.ProfileUsers.AsNoTracking()
+                             join account in _context.Users on entry.UserId equals account.Id
+                             where entry.UserId == userId
+                             select new { Entry = entry, Account = account }).FirstOrDefaultAsync();
 
         if (profile == null)
             return NotFound("Профиль пользователя не найден");
 
         var days = await _context.TrainingSettings.Where(settings => settings.UserId == userId)
             .Select(settings => (int?)settings.DaysPerWeek).SingleOrDefaultAsync();
-        var (result, error) = _calorieService.TryCalculate(profile, goal, trainingDays: days);
+        var (result, error) = _calorieService.TryCalculate(profile.Entry, profile.Account, goal, trainingDays: days);
         if (result == null)
             return BadRequest(error);
 

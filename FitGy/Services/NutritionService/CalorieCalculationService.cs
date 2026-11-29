@@ -12,7 +12,7 @@ public class CalorieCalculationService
     }
 
     public (CalorieCalculationResult? Value, string? Error) TryCalculate(
-        ProfileUser profile, string goal, string activityLevel = "training-frequency", DateOnly? date = null,
+        ProfileUser profile, User user, string goal, string activityLevel = "training-frequency", DateOnly? date = null,
         int? trainingDays = null)
     {
         if (goal is not ("loss" or "maintenance" or "gain"))
@@ -21,11 +21,11 @@ public class CalorieCalculationService
         if (profile.Height <= 0 || profile.Weight <= 0)
             return (null, "Укажите корректный рост и вес.");
 
-        var age = AgeOn(profile.User.BirthDate, date ?? DateOnly.FromDateTime(DateTime.Today));
+        var age = AgeOn(user.BirthDate, date ?? DateOnly.FromDateTime(DateTime.Today));
         if (age is < 18 or > 120)
             return (null, "Расчёт доступен пользователям от 18 до 120 лет.");
 
-        var sexOffset = profile.User.Gender.Trim().ToLowerInvariant() switch
+        var sexOffset = user.Gender.Trim().ToLowerInvariant() switch
         {
             "мужской" => 5,
             "женский" => -161,

@@ -7,6 +7,6 @@ public class Meal
     public TimeOnly Time { get; set; }
     public DateOnly Date { get; set; }
     public string ConsumptionStatus { get; set; } = "planned";
-    public DateTime? MarkedAtUtc { get; set; }
+    public DateTime? MarkedTime { get; set; }
     public int MealPlanId { get; set; }
 }

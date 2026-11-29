@@ -3,7 +3,6 @@ using FitGy.Models;
 using FitGy.Models.Nutrition;
 using FitGy.Services;
 using NUnit.Framework;
-using System.Text.Json;
 
 namespace FitGy.Tests;
 
@@ -46,7 +45,7 @@ public class MealPlanGenerationTests
     public void PreferencesBreakTiesAndVarietyUsesAlternatives()
     {
         var settings = Settings();
-        settings.Preferences = ["ЯБЛОКО"];
+        settings.PreferredProductIds = [7];
         var candidates = Candidates();
         var result = new MealPlanBuilder().Build(candidates, settings, Start, 7, 4);
         var breakfasts = result.Selections.Where(meal => meal.Type == "breakfast").ToArray();
@@ -81,7 +80,6 @@ public class MealPlanGenerationTests
         {
             Id = 1, MealId = 2, ReceptId = 10, Quantity = 1.5m,
             PlannedRecipeName = "Сохранённое название", PlannedCookingMethod = "Смешать",
-            PlannedIngredientsJson = JsonSerializer.Serialize(new[] { new PlanningIngredient(7, "Яблоко", 140m) }),
             GramsPerPortion = 140m, CaloriesPerPortion = 110m, ProteinsPerPortion = 8m,
             FatsPerPortion = 4m, CarbohydratesPerPortion = 12m
         };
@@ -91,7 +89,8 @@ public class MealPlanGenerationTests
             CaloriesPerPortion = 300m, ProteinsPerPortion = 15m, FatsPerPortion = 7m, CarbohydratesPerPortion = 41m
         };
 
-        var response = MealPlanDaysResponse.From(plan, meals, [item, second]);
+        var snapshot = MealSnapshotService.CreateSnapshot(item, [new(7, "Яблоко", 140m)]);
+        var response = MealPlanDaysResponse.From(plan, meals, [snapshot, new(second, [])]);
         var day = response.Days.Single();
         var dish = day.Meals[0].Dishes.Single();
 
@@ -112,7 +111,7 @@ public class MealPlanGenerationTests
     {
         var plan = new MealPlan { StartDate = Start };
         var meal = new Meal { Id = 1, Date = Start };
-        var response = MealPlanDaysResponse.From(plan, [meal], [new MealItem { MealId = 1, ReceptId = 7 }]);
+        var response = MealPlanDaysResponse.From(plan, [meal], [new(new MealItem { MealId = 1, ReceptId = 7 }, [])]);
 
         Assert.That(response.Days.Single().Nutrition, Is.Null);
     }

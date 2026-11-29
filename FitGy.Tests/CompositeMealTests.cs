@@ -46,11 +46,11 @@ public class CompositeMealTests
             Ingredients = [new PlanningIngredient(7, "Чай", 250, new(1, 0, 0, 0.3m))]
         };
         var item = new MealItem();
-        MealSnapshotService.Apply(item, tea, 1);
+        var snapshot = MealSnapshotService.Apply(item, tea, 1);
         Assert.That(item.ReceptId, Is.Null);
         Assert.That(item.ProductFoodId, Is.EqualTo(7));
         Assert.That(item.Quantity, Is.EqualTo(250));
         Assert.That(MealSnapshotService.Nutrition(item)!.Calories, Is.EqualTo(2.5m));
-        Assert.That(NutritionReportService.Shopping([item]).Products.Single().Grams, Is.EqualTo(250));
+        Assert.That(NutritionReportService.Shopping([snapshot]).Products.Single().Grams, Is.EqualTo(250));
     }
 }

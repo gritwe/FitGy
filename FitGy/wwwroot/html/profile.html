@@ -108,20 +108,28 @@
         </section>
 
         <section id="preferences-panel" class="profile-panel profile-card" hidden>
-            <h2 tabindex="-1">Предпочтения</h2>
+            <h2 tabindex="-1">Предпочтения и ограничения</h2>
+
             <div class="profile-form">
-                <label>Любимые продукты
-                    <input name="preferences" form="settings" placeholder="Например, рис, овощи" aria-describedby="profile-tags-hint">
-                </label>
-                <label>Аллергены<input name="allergens" form="settings" aria-describedby="profile-tags-hint"></label>
-                <label>Пищевые ограничения<input name="restrictions" form="settings" aria-describedby="profile-tags-hint"></label>
-                <p id="profile-tags-hint">Перечислите значения через запятую.</p>
-                <div id="excluded-picker"></div>
+
+                <div class="profile-preferences">
+                    <h3>Предпочтения</h3>
+                    <p>Продукты, которые желательно чаще включать в рацион.</p>
+                    <div id="preferred-picker"></div>
+                    <div id="preferred"></div>
+                </div>
+
                 <div class="profile-exclusions">
-                    <h3>Исключённые продукты</h3>
+                    <h3>Ограничения</h3>
+                    <p>Продукты, которые необходимо исключить из рациона.</p>
+                    <div id="excluded-picker"></div>
                     <div id="excluded"></div>
                 </div>
-                <button type="submit" form="settings" class="profile-primary">Сохранить предпочтения</button>
+
+                <button type="submit" form="settings" class="profile-primary">
+                    Сохранить предпочтения
+                </button>
+
             </div>
         </section>
 

@@ -53,11 +53,21 @@ public sealed class ExerciseSelectionService(FitGyDbContext context)
             .Where(x => equipmentIds.Contains(x.Id)).Select(x => x.Name).ToListAsync(ct);
         var hasBench = equipmentNames.Any(x => Normalize(x) == "тренировочная скамья");
         var maxDifficulty = Level(settings.FitnessLevel) ?? 0;
-        var exercises = await context.Exercises.AsNoTracking().AsSplitQuery()
-            .Include(e => e.ExerciseMuscles).ThenInclude(link => link.Muscle).ThenInclude(m => m.MuscleGroup)
-            .Include(e => e.ExerciseEquipments)
+        var exercises = await context.Exercises.AsNoTracking()
             .Where(e => e.Status.ToLower() == "active")
             .OrderBy(e => e.Id).ToListAsync(ct);
+
+        var activeIds = exercises.Select(exercise => exercise.Id).ToArray();
+        var equipmentLinks = await context.ExerciseEquipments.AsNoTracking()
+            .Where(link => activeIds.Contains(link.ExerciseId)).ToListAsync(ct);
+        var equipmentByExercise = equipmentLinks.ToLookup(link => link.ExerciseId, link => link.EquipmentId);
+        var muscleLinks = await (from link in context.ExerciseMuscles.AsNoTracking()
+                                 join muscle in context.Muscles on link.MuscleId equals muscle.Id
+                                 join muscleGroup in context.MuscleGroups on muscle.MuscleGroupId equals muscleGroup.Id
+                                 where activeIds.Contains(link.ExerciseId)
+                                 select new { link.ExerciseId, Muscle = new MuscleGroupLink(link.IsPrimary, muscle.Name, muscleGroup.Name) })
+            .ToListAsync(ct);
+        var musclesByExercise = muscleLinks.ToLookup(link => link.ExerciseId, link => link.Muscle);
 
         if (exclusions.Count > 0 && exclusions.Except(exercises.Select(e => Normalize(e.Name))).Any())
             throw new GenerationException("Упражнение из списка исключений не найдено среди активных. Проверьте написание по справочнику.");
@@ -68,16 +78,16 @@ public sealed class ExerciseSelectionService(FitGyDbContext context)
         {
             var name = Normalize(exercise.Name);
             if (exclusions.Contains(name) || Level(exercise.DifficultyLevel) is not int difficulty || difficulty > maxDifficulty ||
-                !HasEquipment(exercise.IsBodyweight, exercise.ExerciseEquipments.Select(link => link.EquipmentId).ToArray(), allowedEquipment) ||
+                !HasEquipment(exercise.IsBodyweight, equipmentByExercise[exercise.Id].ToArray(), allowedEquipment) ||
                 !hasBench && NeedsBench(name))
                 continue;
 
-            var primary = GetGroups(exercise, primary: true);
+            var primary = GetGroups(musclesByExercise[exercise.Id], primary: true);
             if (primary.Length == 0 || Classify(exercise, name, primary) is not Pattern movement ||
                 !names.Add(CanonicalName(name)))
                 continue;
 
-            var secondary = GetGroups(exercise, primary: false);
+            var secondary = GetGroups(musclesByExercise[exercise.Id], primary: false);
             if (movement is Pattern.HorizontalPull or Pattern.VerticalPull && !primary.Contains("Спина"))
             {
                 secondary = secondary.Concat(primary).Where(group => group != "Спина").Distinct().Order().ToArray();
@@ -103,15 +113,17 @@ public sealed class ExerciseSelectionService(FitGyDbContext context)
         var normalized => normalized
     };
 
-    private static string[] GetGroups(Exercise exercise, bool primary) => exercise.ExerciseMuscles
+    private sealed record MuscleGroupLink(bool IsPrimary, string Name, string GroupName);
+
+    private static string[] GetGroups(IEnumerable<MuscleGroupLink> muscles, bool primary) => muscles
         .Where(link => link.IsPrimary == primary)
-        .Select(link => Normalize(link.Muscle.Name) switch
+        .Select(link => Normalize(link.Name) switch
         {
             var name when name.Contains("четырехглав") => "Квадрицепсы",
             var name when name.Contains("задней поверхности бедра") || name.Contains("двуглавая мышца бедра") => "Задняя поверхность бедра",
             var name when name.Contains("двуглавая мышца плеча") => "Бицепс",
             var name when name.Contains("трехглавая мышца плеча") => "Трицепс",
-            _ => link.Muscle.MuscleGroup.Name.Trim()
+            _ => link.GroupName.Trim()
         })
         .Where(name => name.Length > 0)
         .Distinct(StringComparer.Ordinal).Order().ToArray();

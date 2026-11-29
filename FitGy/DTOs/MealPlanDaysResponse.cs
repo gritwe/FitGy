@@ -27,18 +27,18 @@ public record MealPlanDaysResponse(
         }
     }
 
-    public static MealPlanDaysResponse From(MealPlan plan, IEnumerable<Meal> meals, IEnumerable<MealItem> items)
+    public static MealPlanDaysResponse From(MealPlan plan, IEnumerable<Meal> meals, IEnumerable<MealItemSnapshot> items)
     {
-        var byMeal = items.ToLookup(item => item.MealId);
+        var byMeal = items.ToLookup(snapshot => snapshot.Item.MealId);
         var days = meals.OrderBy(meal => meal.Date).ThenBy(meal => meal.Time).ThenBy(meal => meal.Id)
             .GroupBy(meal => meal.Date)
             .Select(group =>
             {
                 var entries = group.Select(meal =>
                 {
-                    var dishes = byMeal[meal.Id].OrderBy(item => item.Id).Select(ToDish).ToArray();
+                    var dishes = byMeal[meal.Id].OrderBy(snapshot => snapshot.Item.Id).Select(ToDish).ToArray();
                     return new MealPlanMealResponse(meal.Id, meal.MealType, meal.Time, dishes,
-                        MealSnapshotService.Sum(dishes.Select(dish => dish.Nutrition)), meal.ConsumptionStatus, meal.MarkedAtUtc);
+                        MealSnapshotService.Sum(dishes.Select(dish => dish.Nutrition)), meal.ConsumptionStatus, meal.MarkedTime);
                 }).ToArray();
                 return new MealPlanDayResponse(group.Key, group.Key.DayNumber - plan.StartDate.DayNumber + 1,
                     entries, MealSnapshotService.Sum(entries.Select(meal => meal.Nutrition)));
@@ -48,21 +48,25 @@ public record MealPlanDaysResponse(
             new NutritionValues(plan.DailyCalories, plan.Proteins, plan.Fats, plan.Carbohydrates), days);
     }
 
-    private static MealPlanDishResponse ToDish(MealItem item)
+    private static MealPlanDishResponse ToDish(MealItemSnapshot snapshot)
     {
-        var ingredients = item.PlannedIngredientsJson == null ? null :
-            MealSnapshotService.Ingredients(item)
+        var item = snapshot.Item;
+        var ingredients = snapshot.Ingredients.Count == 0 ? null :
+            snapshot.Ingredients.OrderBy(ingredient => ingredient.Position)
                 .Select(ingredient =>
                 {
                     var grams = ingredient.GramsPerPortion * item.Quantity;
-                    var nutrition = ingredient.NutritionPer100Grams == null ? null :
-                        MealPlanBuilder.Scale(ingredient.NutritionPer100Grams, grams / 100);
+                    var nutrition = ingredient.CaloriesPer100Grams is decimal calories &&
+                        ingredient.ProteinsPer100Grams is decimal proteins &&
+                        ingredient.FatsPer100Grams is decimal fats &&
+                        ingredient.CarbohydratesPer100Grams is decimal carbs
+                        ? MealPlanBuilder.Scale(new(calories, proteins, fats, carbs), grams / 100) : null;
                     return new MealPlanIngredientResponse(ingredient.ProductId, ingredient.Name, grams, nutrition);
                 })
                 .ToArray();
         var isRecipe = item.ReceptId != null;
         return new MealPlanDishResponse(item.Id, item.ReceptId, item.ProductFoodId,
-            item.PlannedRecipeName ?? item.Recept?.Name ?? item.ProductFood?.Name,
+            item.PlannedRecipeName ?? snapshot.CatalogName,
             isRecipe ? item.Quantity : null,
             isRecipe ? item.GramsPerPortion * item.Quantity : item.Quantity,
             MealSnapshotService.Nutrition(item), item.PlannedCookingMethod, ingredients);

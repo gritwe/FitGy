@@ -11,6 +11,4 @@ public class Exercise
     public string MovementType { get; set; } = string.Empty;
     public string LoadType { get; set; } = string.Empty;
     public bool IsBodyweight { get; set; }
-    public ICollection<ExerciseMuscle> ExerciseMuscles { get; set; } = new List<ExerciseMuscle>();
-    public ICollection<ExerciseEquipment> ExerciseEquipments { get; set; } = new List<ExerciseEquipment>();
 }

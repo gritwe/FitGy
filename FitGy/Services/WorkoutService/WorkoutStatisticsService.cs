@@ -32,14 +32,14 @@ public sealed class WorkoutStatisticsService(FitGyDbContext db)
     public async Task<Statistics> GetStatisticsAsync(string userId, DateOnly from,
         DateOnly to, CancellationToken ct)
     {
-        var workouts = await db.Workouts.AsNoTracking()
-            .Where(w => w.WorkoutProgram.UserId == userId && w.Date >= from && w.Date <= to)
+        var workouts = await db.WorkoutsForUser(userId).AsNoTracking()
+            .Where(w => w.Date >= from && w.Date <= to)
             .Select(w => new WorkoutRow(w.Id, w.Date, w.Status,
                 db.WorkoutResults.Any(r => r.WorkoutId == w.Id && r.WorkoutSessionId == null))).ToListAsync(ct);
 
+        var workoutIds = workouts.Select(workout => workout.Id).ToArray();
         var sessions = await db.WorkoutSessions.AsNoTracking()
-            .Where(s => s.Workout.WorkoutProgram.UserId == userId &&
-                s.Workout.Date >= from && s.Workout.Date <= to)
+            .Where(s => workoutIds.Contains(s.WorkoutId))
             .Select(s => new SessionRow(s.WorkoutId, s.Status, s.CompletionMode,
                 s.StartedAtUtc, s.CompletedAtUtc, s.TotalPausedSeconds, s.Rating))
             .ToListAsync(ct);
@@ -109,17 +109,18 @@ public sealed class WorkoutStatisticsService(FitGyDbContext db)
         var query = from set in db.WorkoutSets.AsNoTracking()
                     join result in db.WorkoutResults on set.WorkoutResultId equals result.Id
                     join session in db.WorkoutSessions on result.WorkoutSessionId equals (int?)session.Id
-                    where set.IsCompleted && session.Status == "Completed" &&
-                        session.CompletionMode != "Quick" && result.Workout.WorkoutProgram.UserId == userId
-                    select new { result, set };
+                    join workout in db.WorkoutsForUser(userId) on result.WorkoutId equals workout.Id
+                    join exercise in db.Exercises on result.ExerciseId equals exercise.Id
+                    where set.IsCompleted && session.Status == "Completed" && session.CompletionMode != "Quick"
+                    select new { result, set, workout, exercise };
         if (from.HasValue)
-            query = query.Where(row => row.result.Workout.Date >= from.Value);
+            query = query.Where(row => row.workout.Date >= from.Value);
         if (to.HasValue)
-            query = query.Where(row => row.result.Workout.Date <= to.Value);
+            query = query.Where(row => row.workout.Date <= to.Value);
         if (exerciseId.HasValue)
             query = query.Where(row => row.result.ExerciseId == exerciseId.Value);
 
         return query.Select(row => new CompletedSetRow(row.result.WorkoutId, row.result.ExerciseId,
-            row.result.Exercise.Name, row.result.Workout.Date, row.set.Repetitions, row.set.Weight));
+            row.exercise.Name, row.workout.Date, row.set.Repetitions, row.set.Weight));
     }
 }

@@ -22,16 +22,17 @@ public sealed class DashboardService(FitGyDbContext db, NutritionProgressService
         var hasProgram = await db.WorkoutPrograms.AsNoTracking()
             .AnyAsync(p => p.UserId == userId && !p.IsArchived && p.StartDate <= date && p.EndDate >= date, ct);
 
-        var rows = await db.Workouts.AsNoTracking()
-            .Where(w => w.WorkoutProgram.UserId == userId && (w.Date >= start ||
-                db.WorkoutSessions.Any(s => s.WorkoutId == w.Id && s.Status == "InProgress")))
-            .OrderBy(w => w.Date).ThenBy(w => w.Id)
-            .Select(w => new
-            {
-                w.Id, w.WorkoutProgramId, ProgramName = w.WorkoutProgram.Name, w.WorkoutProgram.IsArchived,
-                w.Date, w.DurationMinutes, w.Status,
-                ExerciseCount = db.PlanWorkouts.Count(pw => pw.WorkoutId == w.Id)
-            }).ToListAsync(ct);
+        var rows = await (from w in db.Workouts.AsNoTracking()
+                          join program in db.WorkoutPrograms on w.WorkoutProgramId equals program.Id
+                          where program.UserId == userId && (w.Date >= start ||
+                              db.WorkoutSessions.Any(s => s.WorkoutId == w.Id && s.Status == "InProgress"))
+                          orderby w.Date, w.Id
+                          select new
+                          {
+                              w.Id, w.WorkoutProgramId, ProgramName = program.Name, program.IsArchived,
+                              w.Date, w.DurationMinutes, w.Status,
+                              ExerciseCount = db.PlanWorkouts.Count(plan => plan.WorkoutId == w.Id)
+                          }).ToListAsync(ct);
 
         var workoutIds = rows.Select(w => w.Id).ToArray();
         var sessions = await db.WorkoutSessions.AsNoTracking()

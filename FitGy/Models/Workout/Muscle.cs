@@ -1,4 +1,4 @@
-﻿namespace FitGy.Models;
+namespace FitGy.Models;
 
 public class Muscle
 {
@@ -7,5 +7,4 @@ public class Muscle
     public string Description { get; set; } = string.Empty;
     public string Location { get; set; } = string.Empty;
     public int MuscleGroupId { get; set; }
-    public MuscleGroup MuscleGroup { get; set; } = null!;
 }

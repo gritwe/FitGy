@@ -10,13 +10,15 @@ public sealed class WorkoutRecoveryService(FitGyDbContext db, WorkoutEditingServ
 
     public async Task<IReadOnlyList<MissedWorkout>> GetMissedAsync(string userId, DateOnly asOf, CancellationToken ct)
     {
-        var workouts = await db.Workouts.AsNoTracking()
-            .Where(w => w.WorkoutProgram.UserId == userId && !w.WorkoutProgram.IsArchived &&
-                (w.Status == "Skipped" || w.Status == "Planned" && w.Date < asOf))
-            .Where(w => !db.WorkoutSessions.Any(s => s.WorkoutId == w.Id) &&
-                !db.WorkoutResults.Any(r => r.WorkoutId == w.Id))
-            .Select(w => new { w.Id, w.WorkoutProgramId, w.Date, w.WorkoutProgram.StartDate, w.WorkoutProgram.EndDate })
-            .OrderBy(w => w.Date).ThenBy(w => w.Id).ToListAsync(ct);
+        var workouts = await (from w in db.Workouts.AsNoTracking()
+                              join program in db.WorkoutPrograms on w.WorkoutProgramId equals program.Id
+                              where program.UserId == userId && !program.IsArchived &&
+                                  (w.Status == "Skipped" || w.Status == "Planned" && w.Date < asOf) &&
+                                  !db.WorkoutSessions.Any(s => s.WorkoutId == w.Id) &&
+                                  !db.WorkoutResults.Any(r => r.WorkoutId == w.Id)
+                              orderby w.Date, w.Id
+                              select new { w.Id, w.WorkoutProgramId, w.Date, program.StartDate, program.EndDate })
+            .ToListAsync(ct);
         var result = new List<MissedWorkout>();
         var reserved = new Dictionary<int, HashSet<DateOnly>>();
         foreach (var w in workouts)

@@ -22,10 +22,14 @@ public class MealPlanBuilder
         if (missing.Length > 0) return new([], missing);
 
         var target = new NutritionValues(settings.DailyCalories, settings.Proteins, settings.Fats, settings.Carbohydrates);
-        var preferences = RecipePlanningService.NormalizeTags(settings.Preferences);
-        var preferenceScores = candidates.ToDictionary(recipe => recipe.RecipeId,
-            recipe => preferences.Count(tag => recipe.Name.ToLowerInvariant().Contains(tag) ||
-                recipe.Ingredients.Any(i => i.Name.ToLowerInvariant().Contains(tag))));
+        var preferred = settings.PreferredProductIds.ToHashSet();
+
+        var preferenceScores = candidates.ToDictionary(
+            recipe => recipe.RecipeId,
+            recipe => recipe.Ingredients
+                .Select(i => i.ProductId)
+                .Distinct()
+                .Count(id => preferred.Contains(id)));
         var history = new Dictionary<int, List<int>>();
         var selections = new List<Selection>();
         for (var day = 0; day < durationDays; day++)
@@ -37,7 +41,7 @@ public class MealPlanBuilder
             foreach (var slot in slots)
             {
                 var desired = Scale(remaining, slot.Share / remainingShare);
-                var drink = SelectDrink(candidates, slot.Type, history);
+                var drink = SelectDrink(candidates, slot.Type, history, preferenceScores);
                 var foodTarget = drink == null ? desired : Subtract(desired, drink.NutritionPerPortion);
                 var chosen = ChooseMenu(pools[slot.Type], slot.Type, day, foodTarget, target, preferenceScores, history);
                 if (drink != null)
@@ -92,7 +96,10 @@ public class MealPlanBuilder
         {
             var fallback = Diverse(recipes, day, history)
                 .SelectMany(recipe => Portions(recipe).Select(portions => new Choice(recipe, portions)))
-                .OrderBy(choice => Distance(Scale(choice.Recipe.NutritionPerPortion, choice.Portions), foodTarget, target))
+                .OrderBy(choice => Distance(
+    Scale(choice.Recipe.NutritionPerPortion, choice.Portions),
+    foodTarget, target)
+    + PreferenceCost(choice.Recipe, preferenceScores, history))
                 .First();
             menus.Add(new([fallback], Scale(fallback.Recipe.NutritionPerPortion, fallback.Portions), 0));
         }
@@ -156,13 +163,18 @@ public class MealPlanBuilder
         (history.GetValueOrDefault(recipe.RecipeId)?.Count ?? 0) * 0.025m -
         Math.Min(3, preferences[recipe.RecipeId]) * 0.015m;
 
-    private static PlanningRecipe? SelectDrink(IReadOnlyList<PlanningRecipe> candidates, string type,
-        Dictionary<int, List<int>> history) =>
-        candidates.Where(recipe => recipe.MealRole == "drink" && recipe.MealTypes.Contains(type) &&
+    private static PlanningRecipe? SelectDrink(
+        IReadOnlyList<PlanningRecipe> candidates,
+        string type,
+        Dictionary<int, List<int>> history,
+        Dictionary<int, int> preferenceScores) =>
+        candidates.Where(recipe => recipe.MealRole == "drink" &&
+                recipe.MealTypes.Contains(type) &&
                 recipe.NutritionPerPortion.Calories <= 60)
-            .OrderBy(recipe => history.GetValueOrDefault(recipe.RecipeId)?.Count ?? 0)
+            .OrderBy(recipe => PreferenceCost(recipe, preferenceScores, history))
             .ThenByDescending(recipe => recipe.ProductId.HasValue)
-            .ThenBy(recipe => recipe.RecipeId).FirstOrDefault();
+            .ThenBy(recipe => recipe.RecipeId)
+            .FirstOrDefault();
 
     private static decimal[] Portions(PlanningRecipe recipe)
     {

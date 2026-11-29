@@ -33,68 +33,64 @@ public class RecipePlanningService(FitGyDbContext context, RecipeNutritionServic
         .Order(StringComparer.Ordinal)
         .ToArray();
 
-    public static bool Allows(RecipePlanningReview review, NutritionSettings settings)
+    public static bool Allows(
+    RecipeComposition composition,
+    NutritionSettings settings)
     {
-        var present = NormalizeTags(review.PresentAllergens).ToHashSet(StringComparer.Ordinal);
-        var absent = NormalizeTags(review.VerifiedAbsentAllergens).ToHashSet(StringComparer.Ordinal);
-        var restrictions = NormalizeTags(review.VerifiedRestrictions).ToHashSet(StringComparer.Ordinal);
         var excluded = settings.ExcludedProductIds.ToHashSet();
 
-        return NormalizeTags(settings.Allergens).All(tag => !present.Contains(tag) && absent.Contains(tag))
-            && NormalizeTags(settings.Restrictions).All(restrictions.Contains)
-            && review.Recept.Ingredients.Count > 0
-            && review.Recept.Ingredients.All(ingredient =>
-                ingredient.ProductFoodId is int id && !excluded.Contains(id));
+        return composition.Ingredients.Count > 0
+            && composition.Ingredients.All(ingredient =>
+                ingredient.Row.ProductFoodId is int id
+                && !excluded.Contains(id));
     }
 
     public async Task<IReadOnlyList<PlanningRecipe>> GetCandidatesAsync(
         NutritionSettings settings, CancellationToken cancellationToken = default)
     {
-        var reviewed = await context.RecipePlanningReviews.AsNoTracking()
-            .Include(review => review.Recept).ThenInclude(recipe => recipe.Ingredients)
-            .ThenInclude(ingredient => ingredient.ProductFood)
-            .OrderBy(review => review.ReceptId)
-            .ToListAsync(cancellationToken);
+        var reviewed = await (from review in context.RecipePlanningReviews.AsNoTracking()
+                              join recipe in context.Recepts on review.ReceptId equals recipe.Id orderby review.ReceptId
+                              select new { Review = review, Recipe = recipe }).ToListAsync(cancellationToken);
+        var reviewedIds = reviewed.Select(row => row.Review.ReceptId).ToArray();
+        var reviewedIngredients = await nutrition.LoadIngredientsAsync(reviewedIds, cancellationToken);
 
         var candidates = new List<PlanningRecipe>();
-        foreach (var review in reviewed)
+        foreach (var row in reviewed)
         {
-            if (!Allows(review, settings))
+            var review = row.Review;
+            var recipe = row.Recipe;
+            var composition = new RecipeComposition(recipe, reviewedIngredients[recipe.Id].ToArray());
+            if (!Allows(composition, settings))
                 continue;
 
-            var result = await nutrition.CalculateAsync(review.Recept, cancellationToken);
-            if (!CanReview(result) || review.Fingerprint != Fingerprint(review.Recept, result))
+            var result = await nutrition.CalculateAsync(composition, cancellationToken);
+            if (!CanReview(result) || review.Fingerprint != Fingerprint(composition, result))
                 continue;
 
-            var kind = DishClassification.Kind(review.Recept.Name, review.Recept.SourceCategory);
-            candidates.Add(new PlanningRecipe(review.ReceptId, review.Recept.Name, review.MealTypes,
+            var kind = DishClassification.Kind(recipe.Name, recipe.SourceCategory);
+            candidates.Add(new PlanningRecipe(review.ReceptId, recipe.Name, review.MealTypes,
                 review.CookedYieldGrams / result.Servings!.Value, result.CalculatedPerServing!, review.Evidence)
             {
                 Kind = kind,
                 MealRole = DishClassification.Role(kind),
-                CookingMethod = review.Recept.CookingMethod,
-                Ingredients = review.Recept.Ingredients.OrderBy(ingredient => ingredient.SortOrder)
-                    .ThenBy(ingredient => ingredient.Id)
-                    .Select((ingredient, index) => new PlanningIngredient(ingredient.ProductFoodId!.Value,
-                        ingredient.ProductFood!.Name, result.IngredientWeightsInOrder[index] / result.Servings!.Value,
-                        new NutritionValues(ingredient.ProductFood.Calories, ingredient.ProductFood.Proteins,
-                            ingredient.ProductFood.Fats, ingredient.ProductFood.Carbohydrates)))
+                CookingMethod = recipe.CookingMethod,
+                Ingredients = composition.Ingredients.Select((ingredient, index) => new PlanningIngredient(ingredient.Row.ProductFoodId!.Value,
+                        ingredient.Product!.Name, result.IngredientWeightsInOrder[index] / result.Servings!.Value,
+                        new NutritionValues(ingredient.Product.Calories, ingredient.Product.Proteins,
+                            ingredient.Product.Fats, ingredient.Product.Carbohydrates)))
                     .ToArray()
             });
         }
 
-        if (NormalizeTags(settings.Allergens).Length != 0 || NormalizeTags(settings.Restrictions).Length != 0)
-            return candidates;
-
-        var reviewedIds = reviewed.Select(review => review.ReceptId).ToArray();
         var imported = await context.Recepts.AsNoTracking()
-            .Where(recipe => recipe.SourceCategory != "fitgy-starter" && !reviewedIds.Contains(recipe.Id))
-            .Include(recipe => recipe.Ingredients).ThenInclude(ingredient => ingredient.ProductFood)
+            .Where(recipe => !reviewedIds.Contains(recipe.Id))
             .ToListAsync(cancellationToken);
+        var importedIngredients = await nutrition.LoadIngredientsAsync(imported.Select(recipe => recipe.Id).ToArray(), cancellationToken);
         foreach (var recipe in imported)
         {
-            var result = await nutrition.CalculateAsync(recipe, cancellationToken);
-            var candidate = CatalogPreparation.Prepare(recipe, result, settings);
+            var composition = new RecipeComposition(recipe, importedIngredients[recipe.Id].ToArray());
+            var result = await nutrition.CalculateAsync(composition, cancellationToken);
+            var candidate = CatalogPreparation.Prepare(composition, result, settings);
             if (candidate != null)
                 candidates.Add(candidate);
         }
@@ -115,23 +111,28 @@ public class RecipePlanningService(FitGyDbContext context, RecipeNutritionServic
     }
 
     public static bool CanReview(RecipeNutritionResult result) =>
-        result is { Status: "Complete", Servings: > 0, IsApproximate: false,
-            CalculatedPerServing.Calories: > 0 };
+        result is
+        {
+            Status: "Complete",
+            Servings: > 0,
+            CalculatedPerServing.Calories: > 0
+        };
 
     public static bool IsMealType(string type) => type is "breakfast" or "lunch" or "dinner" or "snack";
 
-    public static string Fingerprint(Recept recipe, RecipeNutritionResult result)
+    public static string Fingerprint(RecipeComposition composition, RecipeNutritionResult result)
     {
+        var recipe = composition.Recipe;
         var shape = new
         {
             recipe.Name, recipe.Description, recipe.CookingMethod, recipe.Servings,
-            Ingredients = recipe.Ingredients.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select(i => new
+            Ingredients = composition.Ingredients.Select(i => new
             {
-                i.OriginalName, i.ProductFoodId, i.Quantity, i.QuantityMax, i.Unit,
-                Product = i.ProductFood == null ? null : new
+                i.Row.Name, i.Row.ProductFoodId, i.Row.Quantity, i.Row.QuantityMax, i.Row.Unit,
+                Product = i.Product == null ? null : new
                 {
-                    i.ProductFood.Name, i.ProductFood.Category, i.ProductFood.Calories, i.ProductFood.Proteins,
-                    i.ProductFood.Fats, i.ProductFood.Carbohydrates
+                    i.Product.Name, i.Product.Category, i.Product.Calories, i.Product.Proteins,
+                    i.Product.Fats, i.Product.Carbohydrates
                 }
             }),
             result.IngredientWeightsInOrder

@@ -1,83 +1,108 @@
 using FitGy.Data;
 using FitGy.Models.Nutrition;
 using Microsoft.EntityFrameworkCore;
-using System.Text.Json;
 
 namespace FitGy.Services;
 
 public class MealSnapshotHydrator(FitGyDbContext context, RecipeNutritionService nutrition)
 {
-    public async Task<List<MealItem>> LoadPlanItemsAsync(int planId, CancellationToken ct)
+    public async Task<List<MealItemSnapshot>> LoadPlanItemsAsync(int planId, CancellationToken ct)
     {
         var items = await context.MealItems.AsNoTracking()
             .Where(item => context.Meals.Any(meal => meal.Id == item.MealId && meal.MealPlanId == planId))
-            .Include(item => item.Recept)
-            .Include(item => item.ProductFood)
+            .Select(item => new
+            {
+                Item = item,
+                RecipeName = item.PlannedRecipeName == null
+                    ? context.Recepts.Where(recipe => recipe.Id == item.ReceptId)
+                        .Select(recipe => recipe.Name).FirstOrDefault()
+                    : null
+            })
             .ToListAsync(ct);
-        await HydrateItemsAsync(items, ct);
-        return items;
+        var itemIds = items.Select(row => row.Item.Id).ToArray();
+        var ingredients = await context.MealItemIngredients.AsNoTracking()
+            .Where(ingredient => itemIds.Contains(ingredient.MealItemId))
+            .ToListAsync(ct);
+        var ingredientsByItem = ingredients.ToLookup(ingredient => ingredient.MealItemId);
+        var snapshots = items.Select(row =>
+            new MealItemSnapshot(row.Item, ingredientsByItem[row.Item.Id].ToList(), row.RecipeName)).ToList();
+        await HydrateItemsAsync(snapshots, ct);
+        return snapshots;
     }
 
-    public Task Hydrate(MealItem item, CancellationToken ct) => HydrateItemsAsync([item], ct);
-
-    private async Task HydrateItemsAsync(IReadOnlyList<MealItem> items, CancellationToken ct)
+    public async Task HydrateForEditAsync(MealItem item, CancellationToken ct, bool persistIngredients = true)
     {
-        var savedIngredients = items.Where(item => item.PlannedIngredientsJson != null)
-            .Select(item => (Item: item, Ingredients: MealSnapshotService.Ingredients(item)))
-            .Where(entry => entry.Ingredients.Any(ingredient => ingredient.NutritionPer100Grams == null))
+        var query = context.MealItemIngredients.Where(ingredient => ingredient.MealItemId == item.Id);
+        if (!persistIngredients)
+            query = query.AsNoTracking();
+        var ingredients = await query.ToListAsync(ct);
+        var hadIngredients = ingredients.Count > 0;
+        await HydrateItemsAsync([new MealItemSnapshot(item, ingredients)], ct);
+        if (persistIngredients && !hadIngredients)
+            context.MealItemIngredients.AddRange(ingredients);
+    }
+
+    private async Task HydrateItemsAsync(IReadOnlyList<MealItemSnapshot> snapshots, CancellationToken ct)
+    {
+        var ingredientsWithoutNutrition = snapshots.SelectMany(snapshot => snapshot.Ingredients)
+            .Where(ingredient => ingredient.CaloriesPer100Grams == null)
             .ToArray();
-        var legacyItems = items.Where(item => item.PlannedIngredientsJson == null).ToArray();
-        var productIds = savedIngredients.SelectMany(entry => entry.Ingredients)
-            .Where(ingredient => ingredient.NutritionPer100Grams == null)
+        var legacyItems = snapshots.Where(snapshot => snapshot.Ingredients.Count == 0).ToArray();
+        var directProducts = snapshots.Where(snapshot => snapshot.Item.ProductFoodId.HasValue &&
+            (snapshot.Ingredients.Count == 0 || snapshot.Item.PlannedRecipeName == null)).ToArray();
+        var productIds = ingredientsWithoutNutrition
             .Select(ingredient => ingredient.ProductId)
-            .Concat(legacyItems.Where(item => item.ProductFoodId.HasValue && item.ProductFood == null)
-                .Select(item => item.ProductFoodId!.Value))
+            .Concat(directProducts.Select(snapshot => snapshot.Item.ProductFoodId!.Value))
             .Distinct().ToArray();
         var products = productIds.Length == 0 ? new Dictionary<int, ProductFood>() :
             await context.ProductFoods.AsNoTracking().Where(product => productIds.Contains(product.Id))
                 .ToDictionaryAsync(product => product.Id, ct);
-        foreach (var (item, ingredients) in savedIngredients)
+        foreach (var ingredient in ingredientsWithoutNutrition)
         {
-            item.PlannedIngredientsJson = JsonSerializer.Serialize(ingredients.Select(ingredient =>
-                ingredient.NutritionPer100Grams == null && products.TryGetValue(ingredient.ProductId, out var product)
-                    ? ingredient with { NutritionPer100Grams = ProductNutrition(product) }
-                    : ingredient));
+            if (!products.TryGetValue(ingredient.ProductId, out var product))
+                continue;
+            ingredient.CaloriesPer100Grams = product.Calories;
+            ingredient.ProteinsPer100Grams = product.Proteins;
+            ingredient.FatsPer100Grams = product.Fats;
+            ingredient.CarbohydratesPer100Grams = product.Carbohydrates;
         }
 
-        var recipeIds = legacyItems.Where(item => item.ReceptId.HasValue)
-            .Select(item => item.ReceptId!.Value).Distinct().ToArray();
+        var recipeIds = legacyItems.Where(snapshot => snapshot.Item.ReceptId.HasValue)
+            .Select(snapshot => snapshot.Item.ReceptId!.Value).Distinct().ToArray();
         if (recipeIds.Length > 0)
         {
             var recipes = await context.Recepts.AsNoTracking()
                 .Where(recipe => recipeIds.Contains(recipe.Id))
-                .Include(recipe => recipe.Ingredients)
-                .ThenInclude(ingredient => ingredient.ProductFood)
                 .ToListAsync(ct);
-            var itemsByRecipe = legacyItems.ToLookup(item => item.ReceptId);
+            var itemsByRecipe = legacyItems.ToLookup(snapshot => snapshot.Item.ReceptId);
+            var ingredientsByRecipe = await nutrition.LoadIngredientsAsync(recipeIds, ct);
             foreach (var recipe in recipes)
             {
-                var result = await nutrition.CalculateAsync(recipe, ct);
+                var composition = new RecipeComposition(recipe, ingredientsByRecipe[recipe.Id].ToArray());
+                var result = await nutrition.CalculateAsync(composition, ct);
                 if (result.Status != "Complete" || result.CalculatedPerServing == null)
                     continue;
-                var ingredients = recipe.Ingredients.OrderBy(i => i.SortOrder).ThenBy(i => i.Id)
-                    .Select((ingredient, index) => new PlanningIngredient(ingredient.ProductFoodId!.Value,
-                        ingredient.ProductFood!.Name, result.IngredientWeightsInOrder[index] / result.Servings!.Value))
+                var ingredients = composition.Ingredients.Select((ingredient, index) => new PlanningIngredient(ingredient.Row.ProductFoodId!.Value,
+                        ingredient.Product!.Name, result.IngredientWeightsInOrder[index] / result.Servings!.Value))
                     .ToArray();
                 var snapshot = new PlanningRecipe(recipe.Id, recipe.Name, [],
                     ingredients.Sum(i => i.GramsPerPortion), result.CalculatedPerServing, "legacy")
                 { Ingredients = ingredients, CookingMethod = recipe.CookingMethod };
-                foreach (var item in itemsByRecipe[recipe.Id])
-                    MealSnapshotService.Apply(item, snapshot, item.Quantity);
+                foreach (var mealItem in itemsByRecipe[recipe.Id])
+                    mealItem.Ingredients.AddRange(
+                        MealSnapshotService.Apply(mealItem.Item, snapshot, mealItem.Item.Quantity).Ingredients);
             }
         }
 
-        foreach (var item in legacyItems)
+        foreach (var snapshot in directProducts)
         {
-            if (item.ProductFoodId is not int productId)
+            var item = snapshot.Item;
+            var product = products[item.ProductFoodId!.Value];
+            item.PlannedRecipeName ??= product.Name;
+            if (snapshot.Ingredients.Count != 0)
                 continue;
-            var product = item.ProductFood ?? products[productId];
-            item.ProductFood = product;
-            item.PlannedIngredientsJson = JsonSerializer.Serialize(new[] { new PlanningIngredient(productId, product.Name, 1) });
+            snapshot.Ingredients.AddRange(
+                MealSnapshotService.CreateSnapshot(item, [new(product.Id, product.Name, 1)]).Ingredients);
             item.PlannedRecipeName = product.Name;
             item.CaloriesPerPortion = product.Calories / 100;
             item.ProteinsPerPortion = product.Proteins / 100;
@@ -85,7 +110,4 @@ public class MealSnapshotHydrator(FitGyDbContext context, RecipeNutritionService
             item.CarbohydratesPerPortion = product.Carbohydrates / 100;
         }
     }
-
-    private static NutritionValues ProductNutrition(ProductFood product) =>
-        new(product.Calories, product.Proteins, product.Fats, product.Carbohydrates);
 }
