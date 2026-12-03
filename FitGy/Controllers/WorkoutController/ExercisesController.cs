@@ -174,6 +174,9 @@ public class ExercisesController : ControllerBase
         if (await _context.PlanWorkouts.AnyAsync(p => p.ExerciseId == id) ||
             await _context.WorkoutResults.AnyAsync(r => r.ExerciseId == id))
             return Conflict("Нельзя удалить упражнение, которое используется в тренировках");
+        if (await _context.WorkoutTemplateExercises.AnyAsync(item => item.ExerciseId == id))
+            return Conflict("Нельзя удалить упражнение, на которое ссылается ранее сохранённый шаблон.");
+
         _context.Exercises.Remove(exercise);
         await _context.SaveChangesAsync();
         return NoContent();

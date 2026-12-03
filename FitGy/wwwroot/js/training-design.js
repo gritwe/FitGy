@@ -208,8 +208,6 @@ function selectFromHash() {
         selectTab($('tab-builder'));
     else if (location.hash === '#calendar')
         selectTab($('tab-calendar'));
-    else if (location.hash === '#templates')
-        selectTab($('tab-templates'));
 }
 selectFromHash();
 window.addEventListener('hashchange', selectFromHash);

@@ -19,9 +19,7 @@ let savingProgram = false;
 let calendarVersion = 0;
 let changedSettings = false;
 let statusVersion = 0;
-let customChoices;
 let calendarDays = [];
-let savedTemplates = [];
 const weekdays = [
     ['Пн', 'Понедельник'], ['Вт', 'Вторник'], ['Ср', 'Среда'], ['Чт', 'Четверг'],
     ['Пт', 'Пятница'], ['Сб', 'Суббота'], ['Вс', 'Воскресенье']
@@ -171,7 +169,6 @@ function renderPreview(preview) {
 async function loadCalendar() {
     const version = ++calendarVersion;
     calendarDays = [];
-    updateTemplateSchedule();
     $('calendar-date-field').hidden = true;
     $('calendar-filters').hidden = !programs.value;
     $('calendar-summary').hidden = !programs.value;
@@ -184,7 +181,6 @@ async function loadCalendar() {
     const calendar = await api(`/api/workout-calendar/program/${programs.value}?asOf=${today}`);
     if (version !== calendarVersion) return;
     calendarDays = calendar.days;
-    updateTemplateSchedule();
     $('calendar-summary').textContent =
         `${displayDate(calendar.startDate)} — ${displayDate(calendar.endDate)} · ${countLabel(calendar.trainingDaysCount, 'тренировка', 'тренировки', 'тренировок')}`;
     const date = $('calendar-date');
@@ -233,102 +229,6 @@ async function loadMissed() {
     }
     if (!missed.length) target.append(el('p', 'Пропущенных тренировок нет.', 'muted'));
 }
-
-async function loadTemplates() {
-    const templates = await api('/api/workout-templates');
-    savedTemplates = templates;
-    updateTemplateSchedule();
-    const target = $('template-list');
-    target.replaceChildren();
-    if (!templates.length) target.append(el('p', 'Сохранённых шаблонов пока нет.', 'muted'));
-    for (const template of templates) {
-        const row = el('details');
-        row.append(el('summary', template.name));
-        row.addEventListener('toggle', async () => {
-            if (!row.open || row.children.length > 1) return;
-            await run(async () => {
-                const detail = await api(`/api/workout-templates/${template.id}`);
-                const exercises = el('ol');
-                for (const ex of detail.exercises) exercises.append(el('li',
-                    `${ex.exerciseName} · ${ex.sets} × ${ex.repetitions} · вес ${ex.weight ?? '—'} кг · отдых ${ex.restSeconds} сек.`));
-                row.append(exercises);
-            });
-        });
-        target.append(row);
-    }
-}
-
-function updateTemplateSchedule() {
-    const form = $('schedule-template');
-    const restDays = calendarDays.filter(day => day.type === 'Rest');
-    form.hidden = !savedTemplates.length || !restDays.length;
-    form.elements.template.replaceChildren(...savedTemplates.map(template => option(template.id, template.name)));
-    form.elements.date.replaceChildren(...restDays.map(day => option(day.date, displayDate(day.date))));
-}
-
-$('schedule-template').addEventListener('submit', event => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    run(async () => {
-        const result = await api(`/api/workout-templates/${form.elements.template.value}/schedule`, 'POST', {
-            programId: Number(programs.value), date: form.elements.date.value,
-            durationMinutes: Number(form.elements.duration.value)
-        });
-        location.assign(`/html/workout-edit.html?workoutId=${result.workoutId}`);
-    }, event.submitter);
-});
-
-function addExercise() {
-    const target = $('custom-exercises');
-    if (target.children.length >= 30) throw new Error('В шаблон можно добавить до 30 упражнений.');
-    const row = el('fieldset');
-    row.append(el('legend', 'Упражнение'));
-    const choice = el('select');
-    choice.name = 'exerciseId';
-    choice.required = true;
-    choice.append(option('', 'Выберите упражнение'), ...customChoices.map(item => option(item.id, item.name)));
-    const label = el('label', 'Название');
-    label.append(choice);
-    row.append(label);
-    for (const [name, text, min, max, step, value, required] of [
-        ['sets', 'Подходы', 1, 20, 1, 3, true],
-        ['repetitions', 'Повторения', 0, 1000, 1, 10, true],
-        ['weight', 'Вес, кг', 0, 999999.99, 0.01, '', false],
-        ['restSeconds', 'Отдых, сек.', 0, 3600, 1, 60, true]
-    ]) {
-        const fieldLabel = el('label', text);
-        const field = el('input');
-        Object.assign(field, { name, type: 'number', min, max, step, value, required });
-        fieldLabel.append(field);
-        row.append(fieldLabel);
-    }
-    const remove = el('button', 'Убрать упражнение', 'outline-button');
-    remove.type = 'button';
-    remove.addEventListener('click', () => row.remove());
-    row.append(remove);
-    target.append(row);
-}
-
-$('add-exercise').addEventListener('click', event => run(async () => {
-    customChoices ??= (await api('/api/exercise-library')).filter(item => item.status.toLowerCase() === 'active');
-    if (!customChoices.length) throw new Error('В справочнике нет активных упражнений.');
-    addExercise();
-}, event.currentTarget));
-$('custom-form').addEventListener('submit', event => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    run(async () => {
-        const exercises = [...$('custom-exercises').children].map(row => Object.fromEntries(
-            [...row.querySelectorAll('input, select')].map(input => [input.name, input.value === '' ? null : Number(input.value)])));
-        if (!exercises.length) throw new Error('Добавьте хотя бы одно упражнение.');
-        await api('/api/workout-templates', 'POST', { name: form.elements.name.value, exercises });
-        form.reset();
-        $('custom-exercises').replaceChildren();
-        $('custom-template').open = false;
-        await loadTemplates();
-        return 'Шаблон сохранён.';
-    }, event.submitter);
-});
 
 form.addEventListener('input', () => {
     settingsVersion++;
@@ -445,7 +345,7 @@ await run(async () => {
     settingsReady = true;
     $('settings-fields').disabled = false;
     updateSettingsState();
-    await Promise.all([loadPrograms(params.get('programId')), loadMissed(), loadTemplates()]);
+    await Promise.all([loadPrograms(params.get('programId')), loadMissed()]);
 });
 updateSettingsState();
 

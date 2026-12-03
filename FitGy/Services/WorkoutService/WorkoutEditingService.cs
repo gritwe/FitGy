@@ -297,4 +297,30 @@ public sealed class WorkoutEditingService(FitGyDbContext db)
         await tx.CommitAsync(ct);
         return await GetCardAsync(userId, workoutId, ct);
     }
+
+    public async Task<object?> PreparationAsync(string userId, int workoutId, CancellationToken ct)
+    {
+        var workout = await db.WorkoutsForUser(userId).AsNoTracking()
+            .Where(w => w.Id == workoutId)
+            .Select(w => new { w.Id, w.DurationMinutes })
+            .SingleOrDefaultAsync(ct);
+        if (workout is null) return null;
+        var restrictions = await db.TrainingSettings.AsNoTracking()
+            .Where(s => s.UserId == userId).Select(s => s.Restrictions).SingleOrDefaultAsync(ct);
+        var hasRestrictions = restrictions is { Length: > 0 };
+        return new
+        {
+            workout.Id,
+            WarmupMinutes = Math.Min(10, Math.Max(4, workout.DurationMinutes / 8)),
+            CooldownMinutes = Math.Min(8, Math.Max(3, workout.DurationMinutes / 12)),
+            Warmup = new[] { "Лёгкая активность с постепенным увеличением темпа",
+                "Контролируемая суставная мобилизация без боли",
+                "Один-два облегчённых пробных подхода перед рабочим упражнением" },
+            Cooldown = new[] { "Постепенно снизить темп движения",
+                "Спокойное дыхание и лёгкая подвижность по самочувствию" },
+            Note = hasRestrictions
+                ? "В анкете есть ограничения. Общие рекомендации не заменяют индивидуально разрешённую разминку."
+                : "Рекомендации не добавляют фиктивные выполненные подходы и не изменяют план автоматически."
+        };
+    }
 }

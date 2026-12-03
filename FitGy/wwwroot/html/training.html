@@ -50,9 +50,6 @@
                 <button id="tab-builder" type="button" role="tab" aria-controls="training-content" aria-selected="false" tabindex="-1">
                     <svg aria-hidden="true"><use href="#i-settings"/></svg>Создать план
                 </button>
-                <button id="tab-templates" type="button" role="tab" aria-controls="templates-design" aria-selected="false" tabindex="-1">
-                    <svg aria-hidden="true"><use href="#i-layers"/></svg>Шаблоны
-                </button>
             </div>
 
             <div id="calendar-design-content" class="training-workspace" tabindex="0" role="tabpanel" aria-labelledby="tab-calendar">
@@ -223,38 +220,6 @@
                         <p class="local-status" id="save-program-status" role="status" hidden></p>
                     </div>
                 </section>
-            </section>
-
-            <section id="templates-design" class="builder-card surface" tabindex="0" role="tabpanel" aria-labelledby="tab-templates" hidden>
-                <div id="templates">
-                    <header class="builder-card-header">
-                        <span class="builder-symbol"><svg aria-hidden="true"><use href="#i-layers"/></svg></span>
-                        <div>
-                            <h2>Мои шаблоны тренировок</h2>
-                            <p>Создавайте свои тренировки и добавляйте их в свободные дни программы.</p>
-                        </div>
-                    </header>
-                    <div id="template-list"></div>
-                    <form id="schedule-template" class="training-form" hidden>
-                        <div class="training-fields">
-                            <label>Шаблон <select name="template" required></select></label>
-                            <label>Свободная дата выбранной программы <select name="date" required></select></label>
-                            <label>Продолжительность, мин. <input name="duration" type="number" min="15" max="180" value="30" required></label>
-                        </div>
-                        <button class="training-primary" type="submit">Добавить занятие в календарь</button>
-                    </form>
-                    <details id="custom-template" class="training-secondary-section">
-                        <summary>Создать свою тренировку</summary>
-                        <form id="custom-form" class="training-form">
-                            <label>Название <input name="name" maxlength="120" required></label>
-                            <div id="custom-exercises" class="training-stack"></div>
-                            <div class="builder-actions">
-                                <button id="add-exercise" class="outline-button" type="button">Добавить упражнение</button>
-                                <button class="training-primary" type="submit">Сохранить шаблон</button>
-                            </div>
-                        </form>
-                    </details>
-                </div>
             </section>
         </main>
     </div>

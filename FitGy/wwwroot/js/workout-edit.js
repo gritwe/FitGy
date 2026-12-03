@@ -123,30 +123,9 @@ function renderPreparation(data) {
     region.append(el('p', data.note, 'muted'));
 }
 
-function renderProgression(items, editable) {
-    const region = $('progression');
-    region.replaceChildren();
-    if (!items.length) region.append(el('p', 'Пока нет рекомендаций.', 'muted'));
-    for (const item of items) {
-        const row = el('div');
-        row.append(el('h3', item.exerciseName), el('p', item.reason));
-        const exercise = card.exercises.find(ex => ex.planId === item.planId);
-        if (editable && exercise && (item.suggestedSets !== item.plannedSets ||
-            item.suggestedRepetitions !== item.plannedRepetitions || item.suggestedWeight !== item.plannedWeight)) {
-            row.append(el('p', `Предложение: ${item.suggestedSets} × ${item.suggestedRepetitions}, вес ${item.suggestedWeight ?? '—'} кг.`));
-            row.append(button('Применить', async () => {
-                await changeLoad(exercise, { sets: item.suggestedSets, repetitions: item.suggestedRepetitions, weight: item.suggestedWeight });
-                return 'Рекомендация применена.';
-            }), button('Оставить текущую нагрузку', () => { row.hidden = true; return 'Текущий план сохранён.'; }));
-        }
-        region.append(row);
-    }
-}
-
 async function load() {
-    const [workout, preparation, progression, templates] = await Promise.all([
-        api(editPath), api(`/api/workout-guidance/workouts/${workoutId}/preparation`),
-        api(`/api/workout-guidance/workouts/${workoutId}/progression`), api('/api/workout-templates')
+    const [workout, preparation] = await Promise.all([
+        api(editPath), api(`/api/workout-guidance/workouts/${workoutId}/preparation`)
     ]);
     card = workout;
     const editable = !card.sessionStatus && !card.hasResults;
@@ -183,12 +162,6 @@ async function load() {
     $('add-exercise-panel').hidden = !editable;
     if (editable && $('add-exercise-panel').open) await fillExerciseOptions();
     renderPreparation(preparation);
-    renderProgression(progression, editable);
-    const templateForm = $('apply-template');
-    templateForm.elements.template.replaceChildren(option('', 'Выберите шаблон'),
-        ...templates.map(template => option(template.id, template.name)));
-    templateForm.hidden = !editable || !templates.length;
-    $('save-template').hidden = !card.exercises.length;
     $('workout-card').hidden = false;
 }
 
@@ -219,26 +192,6 @@ $('move').addEventListener('submit', event => {
         await api(`${editPath}/reschedule`, 'PUT', { date: event.currentTarget.elements.date.value });
         await load();
         return 'Дата изменена.';
-    }, event.submitter);
-});
-$('save-template').addEventListener('submit', event => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    run(async () => {
-        await api('/api/workout-templates/from-workout', 'POST', { workoutId, name: form.elements.name.value });
-        form.reset();
-        await load();
-        return 'Шаблон сохранён.';
-    }, event.submitter);
-});
-$('apply-template').addEventListener('submit', event => {
-    event.preventDefault();
-    const templateId = event.currentTarget.elements.template.value;
-    if (!confirm('Заменить все упражнения этого занятия выбранным шаблоном?')) return;
-    run(async () => {
-        await api(`/api/workout-templates/${templateId}/apply/${workoutId}`, 'POST');
-        await load();
-        return 'Шаблон применён.';
     }, event.submitter);
 });
 if (Number.isSafeInteger(workoutId) && workoutId > 0) await run(load);

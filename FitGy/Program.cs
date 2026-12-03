@@ -25,9 +25,7 @@ services.AddScoped<WorkoutGenerationService>();
 services.AddScoped<WorkoutEditingService>();
 services.AddScoped<WorkoutCompletionService>();
 services.AddScoped<WorkoutLiveService>();
-services.AddScoped<WorkoutProgressionService>();
 services.AddScoped<WorkoutRecoveryService>();
-services.AddScoped<WorkoutTemplateService>();
 services.AddScoped<WorkoutStatisticsService>();
 
 services.AddScoped<CalorieCalculationService>();

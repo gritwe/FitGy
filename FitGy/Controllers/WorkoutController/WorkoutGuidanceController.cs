@@ -10,24 +10,16 @@ namespace FitGy.Controllers;
 [Authorize]
 [Route("api/workout-guidance")]
 public sealed class WorkoutGuidanceController(
-    WorkoutProgressionService progression,
+    WorkoutEditingService editing,
     WorkoutRecoveryService recovery) : ControllerBase
 {
     private string? UserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-    [HttpGet("workouts/{workoutId:int}/progression")]
-    public async Task<IActionResult> Progression(int workoutId, CancellationToken ct)
-    {
-        if (UserId is null) return Unauthorized();
-        var result = await progression.GetAsync(UserId, workoutId, ct);
-        return result is null ? NotFound() : Ok(result);
-    }
 
     [HttpGet("workouts/{workoutId:int}/preparation")]
     public async Task<IActionResult> Preparation(int workoutId, CancellationToken ct)
     {
         if (UserId is null) return Unauthorized();
-        var result = await progression.PreparationAsync(UserId, workoutId, ct);
+        var result = await editing.PreparationAsync(UserId, workoutId, ct);
         return result is null ? NotFound() : Ok(result);
     }
 
