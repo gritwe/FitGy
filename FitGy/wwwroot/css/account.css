@@ -65,8 +65,8 @@
     background: radial-gradient(ellipse at top right, #192635, transparent 65%);
 }
 .auth-header { margin-bottom: 22px; }
-.auth-brand { color: white; font-size: 33px; font-style: italic; font-weight: 850; letter-spacing: -.075em; text-decoration: none; line-height: 1; }
-.auth-brand span { color: #449cff; }
+.auth-brand { display: inline-flex; align-items: center; min-height: 44px; }
+.auth-brand img { display: block; width: clamp(112px, 17vw, 154px); height: auto; }
 .auth-card h1 { margin: 0; font-size: clamp(25px, 3.6vw, 34px); letter-spacing: -.045em; line-height: 1.12; }
 .auth-card p { margin: 8px 0 23px; color: var(--auth-muted); }
 .auth-card form, .auth-step { display: grid; gap: 13px; }

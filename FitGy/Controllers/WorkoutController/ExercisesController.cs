@@ -87,7 +87,7 @@ public class ExercisesController : ControllerBase
         var muscleIds = primary.Concat(secondary).ToArray();
         if (muscleIds.Length != await _context.Muscles.CountAsync(m => muscleIds.Contains(m.Id)))
             return "Одна или несколько мышц не найдены.";
-        if (equipment.Count != await _context.Equipments.CountAsync(e => equipment.Contains(e.Id)))
+        if (equipment.Count != await _context.Equipment.CountAsync(e => equipment.Contains(e.Id)))
             return "Одна или несколько единиц оборудования не найдены.";
         var status = NormalizeStatus(request.Status);
         if (status is not ("active" or "inactive"))

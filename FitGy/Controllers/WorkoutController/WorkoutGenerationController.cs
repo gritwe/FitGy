@@ -13,16 +13,13 @@ public sealed class WorkoutGenerationController(WorkoutGenerationService generat
 {
     [HttpGet("preview")]
     public async Task<IActionResult> Preview([FromQuery] DateOnly? startDate, CancellationToken ct,
-        [FromQuery] int weeks = WorkoutSchedulingService.DefaultProgramWeeks, [FromQuery] int variant = 0,
-        [FromQuery] bool deload = false, [FromQuery] string? scheme = null)
+        [FromQuery] int weeks = WorkoutSchedulingService.DefaultProgramWeeks)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId)) return Unauthorized();
-        if (!Valid(startDate, weeks) || variant < 0)
-            return BadRequest("Укажите корректную дату начала, период от 1 до 8 недель и неотрицательный номер варианта.");
-        if (deload && weeks < 2) return BadRequest("Для разгрузки в конце выберите период от двух недель.");
-        if (!WorkoutGenerationService.SupportsScheme(scheme)) return BadRequest("Выберите доступную схему тренировок.");
-        try { return Ok(await generation.PreviewAsync(userId, startDate!.Value, ct, weeks, variant, deload, scheme)); }
+        if (!Valid(startDate, weeks))
+            return BadRequest("Укажите корректную дату начала и период от 1 до 8 недель.");
+        try { return Ok(await generation.PreviewAsync(userId, startDate!.Value, ct, weeks)); }
         catch (GenerationException ex) { return Conflict(ex.Message); }
     }
 
@@ -31,16 +28,14 @@ public sealed class WorkoutGenerationController(WorkoutGenerationService generat
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId)) return Unauthorized();
-        if (!Valid(request.StartDate, request.Weeks) || request.Variant < 0)
-            return BadRequest("Укажите корректную дату начала, период от 1 до 8 недель и неотрицательный номер варианта.");
-        if (request.Deload && request.Weeks < 2) return BadRequest("Для разгрузки в конце выберите период от двух недель.");
-        if (!WorkoutGenerationService.SupportsScheme(request.Scheme)) return BadRequest("Выберите доступную схему тренировок.");
+        if (!Valid(request.StartDate, request.Weeks))
+            return BadRequest("Укажите корректную дату начала и период от 1 до 8 недель.");
         if (request.PreviewToken is { Length: not 64 })
             return BadRequest("Обновите предварительный просмотр перед сохранением.");
         try
         {
             var result = await generation.GenerateAsync(userId, request.StartDate, ct,
-                request.Weeks, request.Variant, request.PreviewToken, request.Deload, request.Scheme);
+                request.Weeks, request.PreviewToken);
             return Created($"/api/workout-programs/{result.ProgramId}", result);
         }
         catch (GenerationException ex) { return Conflict(ex.Message); }

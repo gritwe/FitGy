@@ -70,7 +70,7 @@ public class NutritionSettingsController(FitGyDbContext context, CalorieCalculat
                 "UserId", "Goal", "ActivityLevel",
                 "PreferredProductIds", "ExcludedProductIds",
                 "DailyCalories", "Proteins", "Fats",
-                "Carbohydrates", "CalculatedAtUtc")
+                "Carbohydrates", "CalculatedTime")
             VALUES ({userId}, {goal}, {activity},
                 {preferred}, {excluded},
                 {target.DailyCalories}, {target.Proteins},
@@ -84,7 +84,7 @@ public class NutritionSettingsController(FitGyDbContext context, CalorieCalculat
                 "Proteins" = EXCLUDED."Proteins",
                 "Fats" = EXCLUDED."Fats",
                 "Carbohydrates" = EXCLUDED."Carbohydrates",
-                "CalculatedAtUtc" = EXCLUDED."CalculatedAtUtc"
+                "CalculatedTime" = EXCLUDED."CalculatedTime"
             """, cancellationToken);
 
         return Ok(ToResponse(new NutritionSettings

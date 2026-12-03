@@ -25,15 +25,12 @@
         <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 22c0-9 16-9 16 0"/></symbol>
     </svg>
     <aside id="fitgy-navigation"></aside>
+    <header class="fitgy-header">
+        <a class="fitgy-brand-mobile" href="/" aria-label="FitGy, главная"><img src="/img/logo/logo.png" width="536" height="134" alt=""></a>
+        <h1>Тренировки</h1>
+        <div data-fitgy-account></div>
+    </header>
     <div class="app-area">
-        <header class="topbar">
-            <a class="mobile-brand brand" href="/">Fit<span>Gy</span></a>
-            <h1>Тренировки</h1>
-            <div class="user-actions">
-                <a href="/html/profile.html" class="avatar" aria-label="Профиль"><svg aria-hidden="true"><use href="#i-user"/></svg></a>
-                <a href="/html/profile.html" id="account-name" class="account-name">Профиль</a>
-            </div>
-        </header>
         <main class="main-content training-main">
             <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
             <section class="training-program surface" aria-labelledby="new-program-name">
@@ -184,19 +181,10 @@
                             <span class="builder-symbol"><svg aria-hidden="true"><use href="#i-calendar"/></svg></span>
                             <div>
                                 <h2 id="builder-heading">Новая программа</h2>
-                                <p>Выберите схему и проверьте нагрузку до сохранения в календарь.</p>
+                                <p>Выберите дату и срок программы. Упражнения подберём по анкете.</p>
                             </div>
                         </header>
                         <form id="generate-form" class="training-form" aria-describedby="builder-readiness">
-                            <label>Схема тренировок
-                                <select name="scheme" aria-describedby="scheme-hint">
-                                    <option value="auto" selected>Подобрать автоматически</option>
-                                    <option value="full-body">Фулбади · всё тело</option>
-                                    <option value="upper-lower">Верх / низ</option>
-                                    <option value="push-pull-legs">Жим / тяга / ноги</option>
-                                </select>
-                                <small class="field-hint" id="scheme-hint">По выбранным дням, уровню и оборудованию.</small>
-                            </label>
                             <label>Дата начала <input name="startDate" type="date" required></label>
                             <label>Длительность программы
                                 <select name="weeks">
@@ -210,7 +198,6 @@
                                     <option value="8">8 недель</option>
                                 </select>
                             </label>
-                            <label class="training-option"><input name="deload" type="checkbox"> Разгрузочная неделя в конце</label>
                             <button class="training-primary" type="submit" id="preview-program" disabled>Сформировать план</button>
                         </form>
                         <p class="field-hint" id="builder-readiness">Загружаем анкету…</p>
@@ -231,13 +218,8 @@
                         <ul id="preview-warning-list"></ul>
                     </div>
                     <div id="preview-days" class="preview-weeks"></div>
-                    <details id="preview-volume" class="preview-volume training-secondary-section" hidden>
-                        <summary>Нагрузка по мышечным группам</summary>
-                        <div id="preview-volume-weeks" class="volume-weeks"></div>
-                    </details>
                     <div class="builder-actions">
                         <button id="save-program" class="training-primary" type="button">Сохранить в календарь</button>
-                        <button id="regenerate-program" class="outline-button" type="button">Другой вариант</button>
                         <p class="local-status" id="save-program-status" role="status" hidden></p>
                     </div>
                 </section>

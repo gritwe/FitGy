@@ -13,8 +13,12 @@
 </head>
 <body data-page="profile" class="fitgy-shell profile-page">
 <aside id="fitgy-navigation"></aside>
-<main class="profile-main">
+<header class="fitgy-header">
+    <a class="fitgy-brand-mobile" href="/" aria-label="FitGy, главная"><img src="/img/logo/logo.png" width="536" height="134" alt=""></a>
     <h1>Профиль</h1>
+    <div data-fitgy-account></div>
+</header>
+<main class="profile-main">
     <div id="message" class="profile-message" role="status" tabindex="-1" hidden></div>
     <p id="profile-loading" role="status">Загружаем профиль…</p>
     <a id="profile-sign-in" class="profile-primary" hidden>Войти в аккаунт</a>

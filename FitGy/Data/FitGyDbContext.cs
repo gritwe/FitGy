@@ -19,7 +19,7 @@ public class FitGyDbContext : IdentityDbContext<User>
     public DbSet<MuscleGroup> MuscleGroups => Set<MuscleGroup>();
     public DbSet<Muscle> Muscles => Set<Muscle>();
     public DbSet<MuscleModelMapping> MuscleModelMappings => Set<MuscleModelMapping>();
-    public DbSet<Equipment> Equipments => Set<Equipment>();
+    public DbSet<Equipment> Equipment => Set<Equipment>();
 
     public DbSet<BodyMeasurement> BodyMeasurements => Set<BodyMeasurement>();
 
@@ -453,9 +453,6 @@ public class FitGyDbContext : IdentityDbContext<User>
             entity.HasOne<Equipment>().WithMany()
                 .HasForeignKey(x => x.EquipmentId).OnDelete(DeleteBehavior.Restrict);
         });
-
-        modelBuilder.Entity<Equipment>()
-            .ToTable("Equipment");
 
         modelBuilder.Entity<ProfileUser>(entity =>
         {

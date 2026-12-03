@@ -22,8 +22,8 @@ public class CalorieCalculationService
             return (null, "Укажите корректный рост и вес.");
 
         var age = AgeOn(user.BirthDate, date ?? DateOnly.FromDateTime(DateTime.Today));
-        if (age is < 18 or > 120)
-            return (null, "Расчёт доступен пользователям от 18 до 120 лет.");
+        if (age is < 16 or > 80)
+            return (null, "Расчёт доступен пользователям от 16 до 80 лет.");
 
         var sexOffset = user.Gender.Trim().ToLowerInvariant() switch
         {

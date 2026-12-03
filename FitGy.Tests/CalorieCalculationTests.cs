@@ -39,16 +39,19 @@ public class CalorieCalculationTests
         Assert.That(error, Is.Not.Null);
     }
 
-    [Test]
-    public void UsesBirthdayCutoff()
+    [TestCase(16, null, 16)]
+    [TestCase(81, 80, null)]
+    public void UsesBirthdayCutoff(int birthdayAge, int? ageBefore, int? ageOnBirthday)
     {
         var profile = Profile();
         var account = Account();
-        account.BirthDate = new DateOnly(2008, 11, 18);
+        var birthday = Date.AddDays(1);
+        account.BirthDate = birthday.AddYears(-birthdayAge);
 
-        Assert.That(_calculator.TryCalculate(profile, account, "maintenance", date: Date).Value, Is.Null);
-        Assert.That(_calculator.TryCalculate(profile, account, "maintenance", date: Date.AddDays(1)).Value!.Age,
-            Is.EqualTo(18));
+        Assert.That(_calculator.TryCalculate(profile, account, "maintenance", date: Date).Value?.Age,
+            Is.EqualTo(ageBefore));
+        Assert.That(_calculator.TryCalculate(profile, account, "maintenance", date: birthday).Value?.Age,
+            Is.EqualTo(ageOnBirthday));
     }
 
     private static ProfileUser Profile() => new()

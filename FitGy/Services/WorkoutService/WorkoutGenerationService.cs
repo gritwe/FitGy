@@ -9,28 +9,19 @@ namespace FitGy.Services;
 public sealed class WorkoutGenerationService(
     FitGyDbContext context,
     WorkoutSchedulingService scheduling,
-    ExerciseSelectionService selection,
-    WorkoutProgressionRules progression)
+    ExerciseSelectionService selection)
 {
     public sealed record PlannedExercise(int ExerciseId, string Name, int Order,
-        int Sets, int Repetitions, int RestSeconds, decimal? Weight, bool IsWarmup,
-        int RepetitionsMax, int RepsInReserve, string Pattern, string? Notes);
-    public sealed record PlannedDay(DateOnly Date, int DayNumber, string Type,
-        int? SequenceNumber, int? DurationMinutes, IReadOnlyList<PlannedExercise> Exercises,
-        string Title, string Phase, string? Warmup);
-    public sealed record GroupVolume(string Name, int DirectSets, int IndirectSets, int Exposures);
-    public sealed record WeeklyVolume(int Week, IReadOnlyList<GroupVolume> Groups);
+        int Sets, int Repetitions, int RestSeconds);
+    public sealed record PlannedDay(DateOnly Date, string Type,
+        int? SequenceNumber, int? DurationMinutes, IReadOnlyList<PlannedExercise> Exercises, string Title);
     public sealed record PreviewResponse(DateOnly StartDate, DateOnly EndDate,
         string Goal, int TrainingDaysCount, int RestDaysCount, IReadOnlyList<PlannedDay> Days,
-        int Weeks, int Variant, string Scheme, IReadOnlyList<string> Warnings,
-        IReadOnlyList<WeeklyVolume> WeeklyVolume, string? PreviewToken = null, bool Deload = false);
+        IReadOnlyList<string> Warnings, string? PreviewToken = null);
     public sealed record GenerateResult(int ProgramId, PreviewResponse Preview);
 
-    public static bool SupportsScheme(string? scheme) =>
-        scheme is null or "auto" or "full-body" or "upper-lower" or "push-pull-legs";
-
     public async Task<PreviewResponse> PreviewAsync(string userId, DateOnly startDate, CancellationToken ct,
-        int weeks = WorkoutSchedulingService.DefaultProgramWeeks, int variant = 0, bool deload = false, string? scheme = null)
+        int weeks = WorkoutSchedulingService.DefaultProgramWeeks)
     {
         var settings = await context.TrainingSettings.AsNoTracking()
             .SingleOrDefaultAsync(x => x.UserId == userId, ct)
@@ -38,7 +29,8 @@ public sealed class WorkoutGenerationService(
 
         if (settings.TrainingDays is null || settings.TrainingDays.Length != settings.DaysPerWeek ||
             settings.DaysPerWeek is < 1 or > 7 || settings.SessionDurationMinutes is < 15 or > 180 ||
-            !WorkoutProgressionRules.SupportsGoal(settings.Goal) || ExerciseSelectionService.Level(settings.FitnessLevel) is null)
+            settings.Goal is not ("strength" or "muscle-gain" or "endurance" or "weight-loss" or "general-fitness") ||
+            ExerciseSelectionService.Level(settings.FitnessLevel) is null)
             throw new GenerationException("Проверьте расписание, цель, длительность и уровень подготовки в анкете.");
 
         IReadOnlyList<DateOnly> dates;
@@ -52,19 +44,18 @@ public sealed class WorkoutGenerationService(
         }
 
         var pool = await selection.GetCandidatesAsync(settings, ct);
-        var preview = new WorkoutPlanBuilder(progression).Build(settings, startDate, weeks, variant, deload, dates, pool, scheme);
+        var preview = WorkoutPlanBuilder.Build(settings, startDate, weeks, dates, pool);
         var fingerprint = SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(preview));
         return preview with { PreviewToken = Convert.ToHexString(fingerprint) };
     }
 
     public async Task<GenerateResult> GenerateAsync(string userId, DateOnly startDate, CancellationToken ct,
-        int weeks = WorkoutSchedulingService.DefaultProgramWeeks, int variant = 0, string? previewToken = null,
-        bool deload = false, string? scheme = null)
+        int weeks = WorkoutSchedulingService.DefaultProgramWeeks, string? previewToken = null)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(ct);
         await WorkoutProgramPeriod.LockAsync(context, userId, ct);
 
-        var preview = await PreviewAsync(userId, startDate, ct, weeks, variant, deload, scheme);
+        var preview = await PreviewAsync(userId, startDate, ct, weeks);
         if (previewToken is not null && !string.Equals(previewToken, preview.PreviewToken, StringComparison.Ordinal))
             throw new GenerationException("Предпросмотр устарел. Сформируйте план заново и проверьте его перед сохранением.");
         if (await WorkoutProgramPeriod.IsOccupiedAsync(context, userId, preview.StartDate, preview.EndDate, ct: ct))
@@ -73,7 +64,7 @@ public sealed class WorkoutGenerationService(
         var program = new WorkoutProgram
         {
             UserId = userId,
-            Name = $"{preview.Scheme} · {startDate:dd.MM.yyyy}",
+            Name = $"Программа от {startDate:dd.MM.yyyy}",
             Goal = preview.Goal,
             StartDate = preview.StartDate,
             EndDate = preview.EndDate,
@@ -90,7 +81,6 @@ public sealed class WorkoutGenerationService(
                 DurationMinutes = day.DurationMinutes!.Value,
                 SequenceNumber = day.SequenceNumber!.Value,
                 Title = day.Title,
-                IsRecovery = day.Phase is "Восстановление" or "Сниженный объём",
                 Status = "Planned"
             })).ToArray();
         context.Workouts.AddRange(workouts.Select(row => row.Workout));
@@ -105,13 +95,8 @@ public sealed class WorkoutGenerationService(
                     ExerciseId = exercise.ExerciseId,
                     Sets = exercise.Sets,
                     Repetitions = exercise.Repetitions,
-                    RepetitionsMax = exercise.RepetitionsMax,
-                    RepsInReserve = exercise.RepsInReserve,
-                    Weight = exercise.Weight,
                     Order = exercise.Order,
-                    RestSeconds = exercise.RestSeconds,
-                    IsWarmup = exercise.IsWarmup,
-                    Notes = exercise.Notes
+                    RestSeconds = exercise.RestSeconds
                 });
             }
         }

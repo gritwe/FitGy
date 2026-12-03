@@ -68,7 +68,7 @@ public sealed class TrainingSettingsController(FitGyDbContext context) : Control
             return BadRequest("EquipmentIds: не более 100 уникальных положительных идентификаторов.");
 
         if (equipmentIds.Length != 0 &&
-            await context.Equipments.AsNoTracking()
+            await context.Equipment.AsNoTracking()
                 .CountAsync(x => equipmentIds.Contains(x.Id), cancellationToken) != equipmentIds.Length)
             return BadRequest("Некоторые ID оборудования отсутствуют в справочнике.");
 

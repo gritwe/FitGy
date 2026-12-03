@@ -142,13 +142,20 @@ public class ReceptsController : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> UpdateRecept(int id, [FromBody] UpdateReceptRequest request)
     {
-        if (ValidateRecipe(request) is { } error) return BadRequest(error);
+        var error = ValidateRecipe(request);
+
+        if (error != null)
+        {
+            return BadRequest(error);
+        }
         var recept = await _context.Recepts.FirstOrDefaultAsync(r => r.Id == id);
         if (recept == null) return NotFound("Рецепт не найден");
 
         var storedIngredients = await _context.RecipeIngredients.Where(i => i.ReceptId == id).ToListAsync();
         var ingredientsCount = storedIngredients.Count;
-        if (request.Ingredients is { } ingredients)
+        var ingredients = request.Ingredients;
+
+        if (ingredients != null)
         {
             if (InvalidIngredients(ingredients)) return BadRequest("Проверьте названия и количество ингредиентов");
             if (await FindIngredientProducts(ingredients) == null)

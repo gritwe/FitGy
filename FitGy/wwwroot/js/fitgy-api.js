@@ -1,4 +1,10 @@
 let csrf;
+let currentAccount;
+
+export function getCurrentAccount() {
+    currentAccount ??= api('/api/auth/me');
+    return currentAccount;
+}
 
 export function clearCsrf() {
     csrf = undefined;

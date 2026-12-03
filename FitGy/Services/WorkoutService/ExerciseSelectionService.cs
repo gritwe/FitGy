@@ -49,7 +49,7 @@ public sealed class ExerciseSelectionService(FitGyDbContext context)
         var exclusions = ReadExclusions(settings.Restrictions ?? []);
         var equipmentIds = settings.EquipmentIds ?? [];
         var allowedEquipment = equipmentIds.ToHashSet();
-        var equipmentNames = await context.Equipments.AsNoTracking()
+        var equipmentNames = await context.Equipment.AsNoTracking()
             .Where(x => equipmentIds.Contains(x.Id)).Select(x => x.Name).ToListAsync(ct);
         var hasBench = equipmentNames.Any(x => Normalize(x) == "тренировочная скамья");
         var maxDifficulty = Level(settings.FitnessLevel) ?? 0;

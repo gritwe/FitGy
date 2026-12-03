@@ -1,4 +1,4 @@
-import { api } from './fitgy-api.js';
+import { api, getCurrentAccount } from './fitgy-api.js';
 
 const $ = selector => document.querySelector(selector);
 const state = {
@@ -855,12 +855,10 @@ async function showTab() {
 async function initNutrition() {
     nutrition.today = localDate();
     try {
-        await api('/api/auth/me');
+        await getCurrentAccount();
     } catch (error) {
         if (error.status !== 401) throw error;
         $('#nutrition-guest').hidden = false;
-        $('#nutrition-account').href = '/html/login.html';
-        $('#nutrition-account').setAttribute('aria-label', 'Войти');
         return;
     }
     const settings = await api('/api/nutrition-settings').catch(error => {

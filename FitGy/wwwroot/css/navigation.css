@@ -1,14 +1,27 @@
 :root {
-    --fitgy-nav-width: 221px;
-    --fitgy-blue: #1873f3;
+    --fitgy-nav-width: 230px;
+    --fitgy-blue: #3385f7;
+    --fitgy-ink: #edf4fd;
+    --fitgy-subtle: #a9bdd1;
+    --fitgy-canvas: #0a1522;
+    --fitgy-surface: #111f2e;
+    --fitgy-line: #283d52;
+    --fitgy-radius: 16px;
+    --fitgy-gutter: clamp(16px, 3vw, 40px);
 }
+
 body.fitgy-shell {
     box-sizing: border-box;
     margin: 0;
     padding-inline-start: var(--fitgy-nav-width);
     min-height: 100vh;
+    background: radial-gradient(ellipse at 78% 0, #152941 0, var(--fitgy-canvas) 62%);
+    color: var(--fitgy-ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: dark;
 }
 .fitgy-shell > :is(.app-area, .pg-shell, .ex-shell, .admin-shell) { margin-inline-start: 0; }
+
 #fitgy-navigation {
     position: fixed;
     z-index: 25;
@@ -17,102 +30,246 @@ body.fitgy-shell {
     flex-direction: column;
     box-sizing: border-box;
     width: var(--fitgy-nav-width);
-    padding: 23px 12px 16px;
+    padding: 24px 14px;
     overflow-y: auto;
-    color: #f3f8ff;
-    background: linear-gradient(160deg, #102131, #081520 82%);
-    border-right: 1px solid #263a4b;
-    font: 500 14px/1.3 system-ui, sans-serif;
+    background: #0c1826;
+    border-inline-end: 1px solid var(--fitgy-line);
+    color: var(--fitgy-ink);
+    font: 500 14px/1.35 system-ui, sans-serif;
 }
 #fitgy-navigation .fitgy-logo {
-    align-self: flex-start;
-    margin: 0 12px 24px;
-    color: #fff;
-    font: italic 850 32px/1.1 system-ui, sans-serif;
-    letter-spacing: -.075em;
-    text-decoration: none;
-}
-.fitgy-logo span { color: #429aff; }
-#fitgy-sections { flex: 1; display: flex; flex-direction: column; gap: 5px; }
-#fitgy-sections > a, #fitgy-sections .fitgy-menu-toggle, #fitgy-sections .fitgy-account :is(a, button) {
-    box-sizing: border-box;
     display: flex;
     align-items: center;
-    min-width: 0;
+    min-height: 56px;
+    padding: 0 12px;
+    margin-bottom: 24px;
+}
+.fitgy-logo img, .fitgy-brand-mobile img {
+    display: block;
+    width: 116px;
+    height: auto;
+    max-width: 100%;
+    object-fit: contain;
+}
+.fitgy-sections, .fitgy-nav-primary, .fitgy-nav-extra, .fitgy-more-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.fitgy-nav-extra {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--fitgy-line);
+}
+#fitgy-navigation :is(.fitgy-nav-primary, .fitgy-nav-extra, .fitgy-more-panel) > a,
+#fitgy-navigation .fitgy-menu-toggle,
+.fitgy-header .fitgy-account-panel :is(a, button) {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
     min-height: 44px;
-    gap: 10px;
-    margin: 0;
-    padding: 9px 11px;
+    gap: 11px;
+    padding: 10px 12px;
     border: 0;
-    border-radius: 9px;
+    border-radius: 10px;
     background: transparent;
-    color: #e4edf8;
+    color: var(--fitgy-subtle);
     font: inherit;
+    text-align: start;
     text-decoration: none;
     cursor: pointer;
 }
-#fitgy-sections svg {
-    flex: 0 0 auto;
+#fitgy-navigation :is(a, button):hover,
+.fitgy-header .fitgy-account-panel :is(a, button):hover {
+    color: var(--fitgy-ink);
+    background: #192d42;
+}
+#fitgy-navigation a[aria-current="page"],
+.fitgy-header .fitgy-account-panel a[aria-current="page"] {
+    color: #b7d8ff;
+    background: #18365a;
+    font-weight: 650;
+}
+#fitgy-navigation svg, .fitgy-header svg {
+    display: block;
+    flex: none;
     width: 19px;
     height: 19px;
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.65;
+    stroke-width: 1.75;
     stroke-linecap: round;
     stroke-linejoin: round;
 }
-#fitgy-sections > a:hover, #fitgy-sections .fitgy-account :is(a, button):hover { background: #1b3044; }
-#fitgy-sections > a[aria-current] { background: var(--fitgy-blue); color: white; font-weight: 650; }
-#fitgy-sections .fitgy-menu-toggle { display: none; }
-#fitgy-sections .fitgy-account { margin-top: auto; padding-top: 10px; border-top: 1px solid #263a4b; }
-#fitgy-sections .fitgy-account :is(a, button) { width: 100%; }
-.fitgy-nav-status { display: block; padding-inline: 11px; color: #ffa9a9; overflow-wrap: anywhere; }
+#fitgy-navigation .fitgy-menu-toggle, #fitgy-navigation .fitgy-more-panel { display: none; }
+
+.fitgy-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 76px;
+    padding: 12px var(--fitgy-gutter);
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--fitgy-line);
+    background: #0e1c2b;
+    color: var(--fitgy-ink);
+}
+.fitgy-header > :is(h1, .fitgy-header-context) {
+    margin: 0;
+    min-width: 0;
+    font: 700 clamp(1.2rem, 2.5vw, 1.55rem)/1.2 system-ui, sans-serif;
+    letter-spacing: -.025em;
+}
+.fitgy-header .fitgy-header-context { color: var(--fitgy-subtle); }
+.fitgy-header .fitgy-brand-mobile { display: none; }
+.fitgy-header [data-fitgy-account] { position: relative; flex: none; margin-inline-start: auto; }
+.fitgy-header .fitgy-account-control {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    max-width: 230px;
+    padding: 5px 10px 5px 5px;
+    border: 1px solid var(--fitgy-line);
+    border-radius: 12px;
+    background: #162638;
+    color: var(--fitgy-ink);
+    font: 650 14px/1.2 system-ui, sans-serif;
+    text-decoration: none;
+    cursor: pointer;
+}
+.fitgy-header .fitgy-account-control:hover,
+.fitgy-header .fitgy-account-control[aria-expanded="true"] { border-color: #52779d; background: #1a3048; }
+.fitgy-account-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: #203d60;
+    color: #a7d0ff;
+}
+.fitgy-account-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fitgy-header .fitgy-account-control > svg { width: 14px; height: 14px; }
+.fitgy-account-panel, .fitgy-more-panel {
+    box-sizing: border-box;
+    z-index: 30;
+    background: #112234;
+    border: 1px solid #39536d;
+    border-radius: 14px;
+    box-shadow: 0 14px 36px #0006;
+    padding: 6px;
+}
+.fitgy-account-panel {
+    position: absolute;
+    top: calc(100% + 9px);
+    inset-inline-end: 0;
+    min-width: 215px;
+    width: max-content;
+    max-width: min(270px, 85vw);
+    font: 500 14px/1.35 system-ui, sans-serif;
+}
+.fitgy-header .fitgy-account-panel :is(a, button) { width: 100%; }
+.fitgy-nav-status { margin: 0; padding: 8px 11px; color: #ffb4b4; overflow-wrap: anywhere; }
+#fitgy-navigation [hidden], .fitgy-header [hidden] { display: none !important; }
+:is(#fitgy-navigation, .fitgy-header) :is(a, button):focus-visible {
+    outline: 2px solid #a7d0ff;
+    outline-offset: 3px;
+}
+
+body.fitgy-shell > .app-area > .main-content,
+body.fitgy-shell .pg-main,
+body.fitgy-shell .ex-content,
+body.fitgy-shell .admin-content,
+body.fitgy-shell > :is(.profile-main, .live-layout, .training-stack) {
+    padding-inline: var(--fitgy-gutter);
+}
+body.fitgy-shell :is(.surface, .panel, .live-card, .profile-card, .pg-card, .ex-card, .admin-card) {
+    border-color: var(--fitgy-line);
+    border-radius: var(--fitgy-radius);
+}
+body.fitgy-shell :is(.profile-nav, .nutrition-tabs, .pg-tabs, .admin-sections) {
+    scrollbar-color: #516d89 #112234;
+    scrollbar-width: thin;
+}
+body.workout-editor > .training-stack, body.workout-session > .live-layout {
+    box-sizing: border-box;
+}
+body.workout-editor > main > h1 { margin-block: .45em .2em; }
+body.fitgy-shell .pg-main > .fitgy-page-intro,
+body.ex-page > .ex-shell > .ex-content > .ex-intro {
+    margin: 0 0 17px;
+    color: var(--fitgy-subtle);
+    font-size: .94rem;
+}
+
+body.ex-page > .ex-shell { padding-inline: 0; }
+body.ex-page > .ex-shell > .ex-content { padding-top: 20px; }
+.fitgy-header > a.fitgy-header-context { text-decoration: none; font-size: .96rem; }
+.fitgy-header > a.fitgy-header-context:hover { color: #b7d8ff; }
 
 @media (max-width: 800px) {
-    body.fitgy-shell { padding-inline-start: 0; padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
+    body.fitgy-shell { padding-inline-start: 0; padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
     #fitgy-navigation {
         inset: auto 0 0;
         width: auto;
-        overflow: visible;
         padding: 0;
+        overflow: visible;
         border: 0;
-        border-top: 1px solid #2c4559;
-        background: #0b1a28;
+        border-top: 1px solid var(--fitgy-line);
     }
-    #fitgy-navigation .fitgy-logo { display: none; }
-    #fitgy-sections {
+    #fitgy-navigation :is(.fitgy-logo, .fitgy-nav-extra) { display: none; }
+    #fitgy-navigation .fitgy-sections {
         display: grid;
-        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
         gap: 0;
-        padding: 4px 2px calc(4px + env(safe-area-inset-bottom));
+        padding: 5px 4px calc(5px + env(safe-area-inset-bottom));
     }
-    #fitgy-sections > a, #fitgy-sections .fitgy-menu-toggle {
-        display: none;
+    #fitgy-navigation .fitgy-nav-primary { display: contents; }
+    #fitgy-navigation .fitgy-nav-primary > a, #fitgy-navigation .fitgy-menu-toggle {
+        display: flex;
         flex-direction: column;
         justify-content: center;
         gap: 4px;
+        min-width: 0;
         min-height: 52px;
-        padding: 5px 0;
-        font-size: clamp(9px, 2.3vw, 12px);
+        padding: 4px 1px;
+        font-size: clamp(10px, 2.35vw, 13px);
+        white-space: nowrap;
     }
-    #fitgy-sections > a.fitgy-nav-primary, #fitgy-sections .fitgy-menu-toggle { display: flex; }
-    #fitgy-sections > a[aria-current], #fitgy-sections .fitgy-menu-toggle[aria-expanded=true] {
-        background: #142d48;
-        color: #80beff;
-    }
-    #fitgy-sections .fitgy-account { display: none; }
-    #fitgy-navigation.is-open #fitgy-sections > a:not(.fitgy-nav-primary),
-    #fitgy-navigation.is-open #fitgy-sections .fitgy-account {
+    #fitgy-navigation .fitgy-menu-toggle:is([aria-expanded="true"], .is-current) { color: #b7d8ff; background: #18365a; }
+    #fitgy-navigation .fitgy-more-panel:not([hidden]) {
+        position: absolute;
+        inset: auto 8px calc(100% + 8px) 8px;
         display: flex;
-        grid-column: 1 / -1;
-        flex-direction: row;
-        align-items: center;
-        justify-content: flex-start;
-        gap: 10px;
-        padding: 8px 14px;
-        min-height: 44px;
-        font-size: 14px;
-        order: -1;
     }
-    #fitgy-navigation.is-open #fitgy-sections .fitgy-account { flex-wrap: wrap; }
+    body.fitgy-shell > .app-area > .main-content,
+    body.fitgy-shell .pg-main,
+    body.fitgy-shell .admin-content { padding-block: 18px 26px; }
+    body.ex-page.fitgy-shell > .ex-shell { padding-bottom: 0; }
+    body.ex-page.fitgy-shell > .ex-shell > .ex-content,
+    body.nutrition-app.fitgy-shell .nutrition-shell { padding-bottom: 26px; }
+    .fitgy-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        min-height: 0;
+        gap: 10px;
+        padding-block: 10px;
+    }
+    .fitgy-header .fitgy-brand-mobile {
+        display: flex;
+        align-items: center;
+        grid-area: 1 / 1;
+        min-height: 44px;
+    }
+    .fitgy-brand-mobile img { width: 100px; }
+    .fitgy-header [data-fitgy-account] { grid-area: 1 / 2; }
+    .fitgy-header > :is(h1, .fitgy-header-context) {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        padding-block: 3px 4px;
+    }
+    .fitgy-header .fitgy-account-control { max-width: min(210px, 50vw); }
 }

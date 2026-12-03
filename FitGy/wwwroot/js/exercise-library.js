@@ -281,7 +281,6 @@ $('search').oninput = () => {
 for (const id of ['muscle', 'equipment', 'muscle-group', 'level', 'primary']) $(id).onchange = load;
 $('sort').onchange = $('favorites-only').onchange = render;
 
-api('/api/auth/me').then(me => { $('account-name').textContent = me.login || 'Профиль'; }).catch(() => { });
 try {
     if (choosing) {
         $('selection-mode').hidden = false;

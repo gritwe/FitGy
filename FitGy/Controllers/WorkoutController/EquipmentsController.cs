@@ -22,7 +22,7 @@ public class EquipmentsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetEquipments()
     {
-        var equipments = await _context.Equipments
+        var equipments = await _context.Equipment
             .AsNoTracking()
             .OrderBy(e => e.Name)
             .ToListAsync();
@@ -33,7 +33,7 @@ public class EquipmentsController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetEquipmentById(int id)
     {
-        var equipment = await _context.Equipments
+        var equipment = await _context.Equipment
             .AsNoTracking()
             .FirstOrDefaultAsync(e => e.Id == id);
 
@@ -72,7 +72,7 @@ public class EquipmentsController : ControllerBase
             Type = request.Type
         };
 
-        _context.Equipments.Add(equipment);
+        _context.Equipment.Add(equipment);
 
         await _context.SaveChangesAsync();
 
@@ -103,7 +103,7 @@ public class EquipmentsController : ControllerBase
             return BadRequest("Укажите тип оборудования");
         }
 
-        var equipment = await _context.Equipments
+        var equipment = await _context.Equipment
             .FirstOrDefaultAsync(e => e.Id == id);
 
         if (equipment == null)
@@ -124,7 +124,7 @@ public class EquipmentsController : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DeleteEquipment(int id)
     {
-        var equipment = await _context.Equipments
+        var equipment = await _context.Equipment
             .FirstOrDefaultAsync(e => e.Id == id);
 
         if (equipment == null)
@@ -134,7 +134,7 @@ public class EquipmentsController : ControllerBase
 
         if (await _context.TrainingSettings.AnyAsync(settings => settings.EquipmentIds.Contains(id)))
             return Conflict("Инвентарь указан в анкете тренировок пользователя.");
-        _context.Equipments.Remove(equipment);
+        _context.Equipment.Remove(equipment);
         try { await _context.SaveChangesAsync(); }
         catch (DbUpdateException error) when (error.InnerException is PostgresException
             { SqlState: PostgresErrorCodes.ForeignKeyViolation })

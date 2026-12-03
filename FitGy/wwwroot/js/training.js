@@ -6,14 +6,6 @@ const form = $('settings-form');
 const generateForm = $('generate-form');
 const start = generateForm.elements.startDate;
 const weeks = generateForm.elements.weeks;
-const deload = generateForm.elements.deload;
-const scheme = generateForm.elements.scheme;
-const schemes = {
-    auto: { min: 1, max: 7, hint: 'По выбранным дням, уровню и оборудованию.' },
-    'full-body': { min: 1, max: 3, hint: 'Всё тело за занятие. От 1 до 3 дней в неделю.' },
-    'upper-lower': { min: 2, max: 7, hint: 'Чередование верха и низа. От 2 дней, удобно при 4.' },
-    'push-pull-legs': { min: 3, max: 7, hint: 'Жим, тяга и ноги в разные дни. От 3 дней в неделю.' }
-};
 const programs = $('programs');
 const params = new URLSearchParams(location.search);
 let confirmedPreview;
@@ -35,7 +27,6 @@ const weekdays = [
     ['Пт', 'Пятница'], ['Сб', 'Суббота'], ['Вс', 'Воскресенье']
 ];
 const plural = new Intl.PluralRules('ru');
-const volumeNumber = new Intl.NumberFormat('ru-RU');
 const previewDate = new Intl.DateTimeFormat('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
 
 function countLabel(count, one, few, many) {
@@ -110,19 +101,15 @@ function populateSettings(settings) {
 
 function updateSettingsState() {
     const count = selected('training-days').length;
-    const selectedScheme = schemes[scheme.value];
-    const matchesScheme = count >= selectedScheme.min && count <= selectedScheme.max;
-    $('scheme-hint').textContent = selectedScheme.hint;
     $('weekday-count').textContent = count
         ? `${countLabel(count, 'тренировка', 'тренировки', 'тренировок')} в неделю`
         : 'Выберите хотя бы один день.';
     $('builder-readiness').textContent = !settingsReady ? 'Для подбора нужна сохранённая анкета.' :
         changedSettings || !savedSettings ? 'Сначала сохраните анкету тренировок.' :
-            !matchesScheme ? 'Для этой схемы измените число дней в анкете или выберите другую схему.' :
-                'План будет составлен по сохранённой анкете.';
+            'План будет составлен по сохранённой анкете.';
     $('jump-to-builder').hidden = !settingsReady || !savedSettings || changedSettings || savingSettings;
     $('save-settings').disabled = !settingsReady || savingSettings || (!changedSettings && savedSettings);
-    $('preview-program').disabled = !settingsReady || !savedSettings || changedSettings || savingSettings || generating || savingProgram || !matchesScheme;
+    $('preview-program').disabled = !settingsReady || !savedSettings || changedSettings || savingSettings || generating || savingProgram;
 }
 
 function renderPlannedDay(day) {
@@ -133,25 +120,16 @@ function renderPlannedDay(day) {
     const summary = el('summary');
     const heading = el('span', undefined, 'preview-day-heading');
     heading.append(el('strong', day.title || `Тренировка №${day.sequenceNumber}`),
-        el('span', [date, `${day.durationMinutes} мин`, day.phase].filter(Boolean).join(' · ')));
+        el('span', `${date} · ${day.durationMinutes} мин`));
     summary.append(heading);
     const content = el('div', undefined, 'preview-day-content');
-    if (day.warmup) content.append(el('p', day.warmup, 'preview-warmup'));
     const list = el('ol', undefined, 'preview-exercises');
     for (const exercise of day.exercises) {
-        const maximum = exercise.repetitionsMax;
-        const reps = maximum > exercise.repetitions ? `${exercise.repetitions}–${maximum}` : exercise.repetitions;
-        const reserve = exercise.repsInReserve;
-        const prescription = [
-            `${exercise.sets} × ${reps}`, `отдых ${exercise.restSeconds} с`,
-            Number.isInteger(reserve) ? `повторений в запасе: ${reserve}` : ''
-        ].filter(Boolean).join(' · ');
+        const prescription = `${exercise.sets} × ${exercise.repetitions}, отдых ${exercise.restSeconds} с`;
         const item = el('li', undefined, 'preview-exercise');
         const items = el('div');
         items.append(el('strong', exercise.name), el('span', prescription));
         item.append(items);
-        if (exercise.pattern || exercise.notes)
-            item.append(el('small', [exercise.pattern, exercise.notes].filter(Boolean).join(' · ')));
         list.append(item);
     }
     content.append(list);
@@ -159,30 +137,8 @@ function renderPlannedDay(day) {
     return detail;
 }
 
-function renderWeeklyVolume(volume) {
-    $('preview-volume').hidden = !volume?.length;
-    $('preview-volume').open = false;
-    const target = $('preview-volume-weeks');
-    target.replaceChildren();
-    for (const { week, groups } of volume ?? []) {
-        const column = el('div', undefined, 'volume-week');
-        const list = el('dl');
-        for (const group of groups) {
-            const direct = `${volumeNumber.format(group.directSets)} прямых`;
-            const indirect = `${volumeNumber.format(group.indirectSets)} косвенных`;
-            const sets = el('dd', `${direct} · ${indirect}`);
-            if (Number.isInteger(group.exposures))
-                sets.append(el('small', countLabel(group.exposures, 'занятие', 'занятия', 'занятий')));
-            list.append(el('dt', group.name), sets);
-        }
-        column.append(el('h4', `Неделя ${week}`), list);
-        target.append(column);
-    }
-}
-
 function renderPreview(preview) {
     const summary = [
-        preview.scheme,
         `${displayDate(preview.startDate)} — ${displayDate(preview.endDate)}`,
         countLabel(preview.trainingDaysCount, 'тренировка', 'тренировки', 'тренировок'),
         countLabel(preview.restDaysCount, 'день отдыха', 'дня отдыха', 'дней отдыха')
@@ -191,7 +147,6 @@ function renderPreview(preview) {
     const warnings = preview.warnings ?? [];
     $('preview-warnings').hidden = !warnings.length;
     $('preview-warning-list').replaceChildren(...warnings.map(warning => el('li', warning)));
-    renderWeeklyVolume(preview.weeklyVolume);
     const target = $('preview-days');
     target.replaceChildren();
     for (let i = 0; i < preview.days.length; i += 7) {
@@ -382,14 +337,7 @@ form.addEventListener('input', () => {
     invalidatePreview();
     updateSettingsState();
 });
-for (const field of [start, weeks, deload, scheme]) {
-    field.addEventListener('input', () => {
-        deload.disabled = Number(weeks.value) === 1;
-        if (deload.disabled) deload.checked = false;
-        updateSettingsState();
-        invalidatePreview();
-    });
-}
+for (const field of [start, weeks]) field.addEventListener('input', invalidatePreview);
 
 form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -419,24 +367,20 @@ form.addEventListener('submit', async event => {
     updateSettingsState();
 });
 
-async function generatePreview(button, variant = 0) {
+async function generatePreview(button) {
     if (generating || savingProgram) return;
     generating = true;
-    const statusId = variant ? 'save-program-status' : 'builder-status';
     const version = ++previewVersion;
     const date = start.value;
     const duration = Number(weeks.value);
-    const withDeload = deload.checked;
-    const chosenScheme = scheme.value;
     $('save-program').disabled = true;
     await run(async () => {
-        const query = new URLSearchParams({ startDate: date, weeks: duration, variant, deload: withDeload, scheme: chosenScheme });
+        const query = new URLSearchParams({ startDate: date, weeks: duration });
         const preview = await api('/api/workout-generation/preview?' + query);
         if (version !== previewVersion) return;
-        confirmedPreview = { startDate: date, weeks: duration, variant, deload: withDeload,
-            scheme: chosenScheme, previewToken: preview.previewToken };
+        confirmedPreview = { startDate: date, weeks: duration, previewToken: preview.previewToken };
         renderPreview(preview);
-    }, button, statusId);
+    }, button, 'builder-status');
     generating = false;
     $('save-program').disabled = !confirmedPreview;
     updateSettingsState();
@@ -447,13 +391,9 @@ generateForm.addEventListener('submit', event => {
     if (changedSettings || !savedSettings || savingSettings) return;
     generatePreview(event.submitter);
 });
-$('regenerate-program').addEventListener('click', event => {
-    if (confirmedPreview) generatePreview(event.currentTarget, confirmedPreview.variant + 1);
-});
 $('save-program').addEventListener('click', async event => {
     if (!confirmedPreview || savingProgram || generating) return;
     savingProgram = true;
-    $('regenerate-program').disabled = true;
     updateSettingsState();
     await run(async () => {
         const generated = await api('/api/workout-generation', 'POST', confirmedPreview);
@@ -470,7 +410,6 @@ $('save-program').addEventListener('click', async event => {
         $('tab-calendar').focus();
     }, event.currentTarget, 'save-program-status');
     savingProgram = false;
-    $('regenerate-program').disabled = false;
     updateSettingsState();
 });
 programs.addEventListener('change', () => run(async () => {

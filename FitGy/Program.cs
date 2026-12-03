@@ -20,7 +20,6 @@ services.AddScoped<AccountEmail>();
 
 services.AddSingleton<WorkoutSchedulingService>();
 services.AddSingleton<WorkoutCalendarService>();
-services.AddSingleton<WorkoutProgressionRules>();
 services.AddScoped<ExerciseSelectionService>();
 services.AddScoped<WorkoutGenerationService>();
 services.AddScoped<WorkoutEditingService>();

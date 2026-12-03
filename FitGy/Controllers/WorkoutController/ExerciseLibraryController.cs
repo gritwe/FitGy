@@ -61,7 +61,7 @@ public sealed class ExerciseLibraryController : ControllerBase
                            where link.ExerciseId == x.Id
                            select new { link.MuscleId, row.Name, link.IsPrimary, row.MuscleGroupId }).ToList(),
                 Equipment = (from link in _db.ExerciseEquipments
-                             join row in _db.Equipments on link.EquipmentId equals row.Id
+                             join row in _db.Equipment on link.EquipmentId equals row.Id
                              where link.ExerciseId == x.Id
                              select new { link.EquipmentId, row.Name }).ToList()
             }).ToListAsync(ct);
