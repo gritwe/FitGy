@@ -6,6 +6,7 @@ namespace FitGy.Tests;
 public class WorkoutResultTests
 {
     [Test]
+    [Category("Defense")]
     public void TotalsUseCompletedSetsOnly()
     {
         var result = new WorkoutResult();
@@ -19,6 +20,7 @@ public class WorkoutResultTests
     }
 
     [Test]
+    [Category("Defense")]
     public void EmptyTotalsPreserveTheExistingNumericResponse()
     {
         var result = new WorkoutResult { Sets = 3, Weight = 20m };

@@ -8,6 +8,7 @@ namespace FitGy.Tests;
 public class WorkoutPlanBuilderTests
 {
     [Test]
+    [Category("Defense")]
     public void FullBodyPicksUpToThreeDifferentGroupsInStableOrder()
     {
         var monday = new DateOnly(2026, 12, 14);
@@ -39,6 +40,7 @@ public class WorkoutPlanBuilderTests
     }
 
     [Test]
+    [Category("Defense")]
     public void EmptyPoolCannotProduceAProgram()
     {
         var start = new DateOnly(2026, 12, 14);

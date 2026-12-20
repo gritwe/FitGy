@@ -7,6 +7,7 @@ namespace FitGy.Tests;
 public class ModelRelationshipsTests
 {
     [Test]
+    [Category("Defense")]
     public void FitGyEntitiesUseForeignKeysWithoutNavigationProperties()
     {
         var options = new DbContextOptionsBuilder<FitGyDbContext>()

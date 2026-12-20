@@ -9,6 +9,7 @@ public class WorkoutRulesTests
     private static readonly DateOnly Wednesday = new(2026, 12, 16);
 
     [Test]
+    [Category("Defense")]
     public void ScheduleUsesIsoWeekdaysAcrossTwoWeeksStartingMidweek()
     {
         var dates = new WorkoutSchedulingService().Schedule(Wednesday, [1, 7], 2);
@@ -56,6 +57,7 @@ public class WorkoutRulesTests
     }
 
     [Test]
+    [Category("Defense")]
     public void CalendarKeepsSkippedWorkoutAndFillsUnscheduledDatesWithRest()
     {
         var days = new WorkoutCalendarService().FromSavedProgram(Wednesday, Wednesday.AddDays(6),
@@ -78,6 +80,7 @@ public class WorkoutRulesTests
     }
 
     [Test]
+    [Category("Defense")]
     public void CalendarRejectsTwoWorkoutsOnOneDate()
     {
         var service = new WorkoutCalendarService();

@@ -13,6 +13,7 @@ public class CompositeMealTests
             new(calories, calories / 10, calories / 20, calories / 8), "test") { MealRole = role };
 
     [Test]
+    [Category("Defense")]
     public void EachMealHasMainSideAndDrinkAndCountsTheirCombinedNutrition()
     {
         var candidates = new[] { Dish(1, "main", 400), Dish(2, "side", 100), Dish(3, "drink", 2) };
@@ -38,6 +39,7 @@ public class CompositeMealTests
     }
 
     [Test]
+    [Category("Defense")]
     public void ProductDrinkSavesCorrectGramsNutritionAndShopping()
     {
         var tea = Dish(-7, "drink", 2.5m) with

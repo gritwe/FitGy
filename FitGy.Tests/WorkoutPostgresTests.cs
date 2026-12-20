@@ -54,6 +54,7 @@ public class WorkoutPostgresTests
     }
 
     [Test]
+    [Category("Defense")]
     public async Task GeneratorFiltersCatalogRejectsStalePreviewAndPersistsOneProgram()
     {
         await SeedCatalogAsync();
@@ -84,6 +85,7 @@ public class WorkoutPostgresTests
     }
 
     [Test]
+    [Category("Defense")]
     public async Task LiveSessionRestoresPausesUpdatesSetAndReportsOnlyCompletedSets()
     {
         var workout = await GenerateWorkoutAsync();
@@ -133,6 +135,7 @@ public class WorkoutPostgresTests
     }
 
     [Test]
+    [Category("Defense")]
     public async Task QuickCompletionIsReversibleButDetailedHistoryCannotBeUndone()
     {
         var workout = await GenerateWorkoutAsync();
@@ -160,6 +163,7 @@ public class WorkoutPostgresTests
     }
 
     [Test]
+    [Category("Defense")]
     public async Task EditBeforeStartSucceedsButStartedWorkoutRejectsFurtherChanges()
     {
         var workout = await GenerateWorkoutAsync();
@@ -182,6 +186,7 @@ public class WorkoutPostgresTests
     }
 
     [Test]
+    [Category("Defense")]
     public async Task ConcurrentStartsKeepOneSession()
     {
         var workout = await GenerateWorkoutAsync();
