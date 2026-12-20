@@ -1,7 +1,6 @@
 using FitGy.DTOs;
 using FitGy.Data;
 using FitGy.Models;
-using FitGy.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -27,47 +26,6 @@ public class WorkoutProgramsController : ControllerBase
 
     private string? CurrentUserId =>
         _userManager.GetUserId(User);
-
-    private static WorkoutProgramResponse ToResponse(
-        WorkoutProgram program)
-    {
-        return new WorkoutProgramResponse(
-            program.Id,
-            program.Name,
-            program.Goal,
-            program.StartDate,
-            program.EndDate,
-            program.WorkoutsPerWeek,
-            program.Status,
-            program.IsArchived
-        );
-    }
-
-    private static string? ValidateRequest(
-        CreateWorkoutProgramRequest request)
-    {
-        if (string.IsNullOrWhiteSpace(request.Name) ||
-            string.IsNullOrWhiteSpace(request.Goal) ||
-            string.IsNullOrWhiteSpace(request.Status))
-        {
-            return "Название, цель и статус обязательны";
-        }
-
-        if (request.StartDate == default ||
-            request.EndDate == default ||
-            request.EndDate < request.StartDate)
-        {
-            return "Укажите корректный период программы";
-        }
-
-        if (request.WorkoutsPerWeek < 1 ||
-            request.WorkoutsPerWeek > 7)
-        {
-            return "Количество тренировок в неделю должно быть от 1 до 7";
-        }
-
-        return null;
-    }
 
     private static IQueryable<WorkoutProgramResponse> Project(IQueryable<WorkoutProgram> query) =>
         query
@@ -117,130 +75,5 @@ public class WorkoutProgramsController : ControllerBase
             return NotFound("Тренировочная программа не найдена");
 
         return Ok(program);
-    }
-
-    [HttpPost]
-    public async Task<IActionResult> CreateWorkoutProgram(
-        [FromBody] CreateWorkoutProgramRequest request)
-    {
-        var userId = CurrentUserId;
-
-        if (string.IsNullOrEmpty(userId))
-            return Unauthorized();
-
-        var validationError = ValidateRequest(request);
-
-        if (validationError != null)
-            return BadRequest(validationError);
-
-        await using var transaction = await _context.Database.BeginTransactionAsync();
-        await WorkoutProgramPeriod.LockAsync(_context, userId);
-        if (await WorkoutProgramPeriod.IsOccupiedAsync(_context, userId, request.StartDate, request.EndDate))
-            return Conflict(WorkoutProgramPeriod.ConflictMessage);
-        var program = new WorkoutProgram
-        {
-            UserId = userId,
-            Name = request.Name,
-            Goal = request.Goal,
-            StartDate = request.StartDate,
-            EndDate = request.EndDate,
-            WorkoutsPerWeek = request.WorkoutsPerWeek,
-            Status = request.Status
-        };
-
-        _context.WorkoutPrograms.Add(program);
-        await _context.SaveChangesAsync();
-        await transaction.CommitAsync();
-
-        return CreatedAtAction(
-            nameof(GetWorkoutProgramById),
-            new { id = program.Id },
-            ToResponse(program));
-    }
-
-    [HttpPut("{id:int}")]
-    public async Task<IActionResult> UpdateWorkoutProgram(
-        int id,
-        [FromBody] CreateWorkoutProgramRequest request)
-    {
-        var userId = CurrentUserId;
-
-        if (string.IsNullOrEmpty(userId))
-            return Unauthorized();
-
-        var validationError = ValidateRequest(request);
-
-        if (validationError != null)
-            return BadRequest(validationError);
-
-        await using var transaction = await _context.Database.BeginTransactionAsync();
-        await WorkoutProgramPeriod.LockAsync(_context, userId);
-        var program = await _context.WorkoutPrograms
-            .FirstOrDefaultAsync(p =>
-                p.Id == id && p.UserId == userId);
-
-        if (program == null)
-            return NotFound("Тренировочная программа не найдена.");
-
-        var hasWorkouts = await _context.Workouts
-            .AnyAsync(w => w.WorkoutProgramId == id);
-
-        if (hasWorkouts)
-        {
-            if (program.StartDate != request.StartDate ||
-                program.EndDate != request.EndDate ||
-                program.WorkoutsPerWeek != request.WorkoutsPerWeek)
-            {
-                return Conflict(
-                    "Нельзя менять период и частоту программы, " +
-                    "в которой уже созданы тренировки.");
-            }
-        }
-
-        if (!program.IsArchived && await WorkoutProgramPeriod.IsOccupiedAsync(_context, userId,
-            request.StartDate, request.EndDate, id))
-            return Conflict(WorkoutProgramPeriod.ConflictMessage);
-
-        program.Name = request.Name;
-        program.Goal = request.Goal;
-        program.StartDate = request.StartDate;
-        program.EndDate = request.EndDate;
-        program.WorkoutsPerWeek = request.WorkoutsPerWeek;
-        program.Status = request.Status;
-
-        await _context.SaveChangesAsync();
-        await transaction.CommitAsync();
-
-        return Ok(ToResponse(program));
-    }
-
-    [HttpDelete("{id:int}")]
-    public async Task<IActionResult> DeleteWorkoutProgram(int id)
-    {
-        var userId = CurrentUserId;
-
-        if (string.IsNullOrEmpty(userId))
-            return Unauthorized();
-
-        var program = await _context.WorkoutPrograms
-            .FirstOrDefaultAsync(p =>
-                p.Id == id && p.UserId == userId);
-
-        if (program == null)
-            return NotFound("Тренировочная программа не найдена");
-
-        var hasWorkouts = await _context.Workouts
-            .AnyAsync(w => w.WorkoutProgramId == id);
-
-        if (hasWorkouts)
-        {
-            return Conflict(
-                "Нельзя удалить программу, содержащую тренировки");
-        }
-
-        _context.WorkoutPrograms.Remove(program);
-        await _context.SaveChangesAsync();
-
-        return NoContent();
     }
 }

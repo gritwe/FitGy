@@ -7,5 +7,5 @@ public sealed record SaveTrainingSettingsRequest(
     int SessionDurationMinutes,
     int[]? TrainingDays,
     int[]? EquipmentIds,
-    string[]? Restrictions,
-    string? TrainingLocation = null);
+    string? TrainingLocation = null,
+    int[]? ExcludedExerciseIds = null);

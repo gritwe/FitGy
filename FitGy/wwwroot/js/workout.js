@@ -1,4 +1,4 @@
-import { api, displayDate, el } from './fitgy-api.js';
+import { api, displayDate, el } from './fitgy-api.js?v=workout-results';
 
 const $ = id => document.getElementById(id);
 const workoutId = Number(new URLSearchParams(location.search).get('workoutId'));
@@ -20,6 +20,8 @@ const time = value => `${Math.floor(value / 60)}:${String(value % 60).padStart(2
 const sessionPath = suffix => '/api/workout-live/' + state.session.id + '/' + suffix;
 const records = ex => state.results.find(result => result.exerciseId === ex.exerciseId)?.workoutSets ?? [];
 const isActive = () => state.session?.status === 'InProgress';
+const isFinished = () => state.session?.status === 'Completed' || state.workout.status === 'Completed' ||
+    (!state.session && state.results.length > 0);
 const doneCount = ex => records(ex).filter(set => set.isCompleted && set.setNumber <= ex.sets).length;
 const remainingRest = session => session?.restStartedAtUtc
     ? Math.max(0, session.restDurationSeconds - Math.floor((Date.now() - Date.parse(session.restStartedAtUtc)) / 1000))
@@ -54,21 +56,8 @@ function numberField(label, value, attributes) {
 function renderSetArea(ex) {
     const target = $('set-area');
     target.replaceChildren();
+    if (!isActive()) return;
     const logged = records(ex);
-    if (!isActive()) {
-        if (!logged.length) return;
-        const history = el('ul', undefined, 'logged-sets');
-        for (const set of logged) {
-            const details = [`Подход ${set.setNumber}`, `${set.repetitions} повт.`];
-            if (set.weight != null) details.push(`${set.weight} кг`);
-            if (set.repsInReserve != null) details.push(`запас ${set.repsInReserve} повт.`);
-            if (!set.isCompleted) details.push('не завершён');
-            history.append(el('li', details.join(' · ')));
-        }
-        target.append(history);
-        return;
-    }
-
     const byNumber = new Map(logged.map(set => [set.setNumber, set]));
     const firstPending = Array.from({ length: ex.sets }, (_, index) => index + 1)
         .find(number => !byNumber.get(number)?.isCompleted);
@@ -97,8 +86,6 @@ function renderSetArea(ex) {
         { id: 'set-repetitions', min: 0, max: 1000, required: true, inputMode: 'numeric' });
     const weight = numberField('Вес, кг', previous ? previous.weight : lastSet?.weight ?? ex.weight,
         { min: 0, max: 999999.99, step: '0.01', inputMode: 'decimal', placeholder: '—' });
-    const reserve = numberField('Запас повторов', previous?.repsInReserve,
-        { min: 0, max: 20, inputMode: 'numeric', placeholder: '—' });
     const done = el('input');
     done.type = 'checkbox';
     done.checked = previous?.isCompleted ?? true;
@@ -106,11 +93,11 @@ function renderSetArea(ex) {
     check.append(done, 'Подход выполнен');
     const form = el('form', undefined, 'live-set');
     const fields = el('div', undefined, 'set-fields');
-    fields.append(repetitions.field, weight.field, reserve.field);
+    fields.append(repetitions.field, weight.field);
     const save = el('button', previous ? 'Сохранить изменения' : 'Записать подход', 'live-primary');
     save.type = 'submit';
     const paused = Boolean(state.session.pausedAtUtc);
-    for (const control of [save, done, repetitions.input, weight.input, reserve.input]) control.disabled = paused;
+    for (const control of [save, done, repetitions.input, weight.input]) control.disabled = paused;
     const subtitle = paused ? 'Продолжите тренировку, чтобы записать подход.' : `Подход ${number} из ${ex.sets}`;
     form.append(el('strong', subtitle, 'set-subtitle'), fields, check, save);
     form.addEventListener('submit', event => {
@@ -119,7 +106,6 @@ function renderSetArea(ex) {
             await api(sessionPath(`exercises/${ex.exerciseId}/sets/${number}`), 'PUT', {
                 repetitions: Number(repetitions.input.value),
                 weight: weight.input.value === '' ? null : Number(weight.input.value),
-                repsInReserve: reserve.input.value === '' ? null : Number(reserve.input.value),
                 durationSeconds: previous?.durationSeconds ?? null,
                 isCompleted: done.checked
             });
@@ -155,7 +141,6 @@ function choose(index, focus = false) {
 function setTargets(ex) {
     const range = ex.repetitionsMax > ex.repetitions ? `${ex.repetitions}–${ex.repetitionsMax}` : ex.repetitions;
     const values = [['Объём', `${ex.sets} × ${range}`], ['Отдых', `${ex.restSeconds} с`]];
-    if (ex.repsInReserve != null) values.push(['Запас повторов', ex.repsInReserve]);
     if (ex.weight != null) values.push(['Рабочий вес', `${ex.weight} кг`]);
     $('exercise-targets').replaceChildren(...values.map(([name, value]) => {
         const item = el('div');
@@ -164,25 +149,59 @@ function setTargets(ex) {
     }));
 }
 
+function renderResults() {
+    const region = $('workout-results');
+    region.replaceChildren();
+    const order = new Map(state.planned.map((ex, index) => [ex.exerciseId, index]));
+    const results = [...state.results].sort((a, b) =>
+        (order.get(a.exerciseId) ?? order.size) - (order.get(b.exerciseId) ?? order.size));
+    for (const result of results) {
+        const card = el('article', undefined, 'live-card');
+        card.append(el('h2', result.exerciseName));
+        if (result.workoutSets.length) {
+            const sets = el('ul', undefined, 'logged-sets');
+            for (const set of result.workoutSets) {
+                const details = [`Подход ${set.setNumber}`, `${set.repetitions} повт.`];
+                if (set.weight != null) details.push(`${set.weight} кг`);
+                if (set.durationSeconds != null) details.push(`${set.durationSeconds} с`);
+                if (!set.isCompleted) details.push('не завершён');
+                sets.append(el('li', details.join(' · ')));
+            }
+            card.append(sets);
+        } else {
+            const details = [`Подходы: ${result.sets}`, `Повторы: ${result.repetitions}`];
+            if (result.weight != null) details.push(`${result.weight} кг`);
+            if (result.durationSeconds != null) details.push(`${result.durationSeconds} с`);
+            card.append(el('p', details.join(' · ')));
+        }
+        region.append(card);
+    }
+    if (!results.length) region.append(el('p', 'Подходы в этой тренировке не записаны.', 'live-card'));
+}
+
 function render() {
-    const { workout, session, planned, results } = state;
+    const { workout, session, planned } = state;
     const active = isActive();
     const paused = Boolean(session?.pausedAtUtc);
-    const complete = session?.status === 'Completed' || workout.status === 'Completed';
-    const legacy = !session && results.length > 0;
-    const total = planned.reduce((sum, ex) => sum + ex.sets, 0);
-    const done = planned.reduce((sum, ex) => sum + doneCount(ex), 0);
-
-    $('workout-title').textContent = workout.title || 'Тренировка';
-    $('workout-summary').textContent = `${displayDate(workout.date)} · ${workout.durationMinutes} мин по плану`;
+    const complete = isFinished();
+    const date = displayDate(workout.date);
+    $('workout-title').textContent = workout.title || (complete ? 'Результаты тренировки' : 'Тренировка');
+    $('workout-summary').textContent = complete ? date : `${date} · ${workout.durationMinutes} мин по плану`;
     const status = $('session-state');
     status.hidden = false;
     status.dataset.state = complete ? 'completed' : paused ? 'paused' : 'default';
-    status.textContent = complete ? 'Завершена' : paused ? 'На паузе' : active ? 'В процессе' :
-        legacy ? 'История тренировки' : 'Готова к началу';
-    if (complete && session?.rating) status.textContent += ` · Сложность ${session.rating}/5`;
-    $('workspace').hidden = false;
-    $('progress-panel').hidden = !total || legacy;
+    status.textContent = complete ? 'Завершена' : paused ? 'На паузе' : active ? 'В процессе' : 'Готова к началу';
+    $('workspace').hidden = complete;
+    $('workout-results').hidden = !complete;
+    if (complete) {
+        $('progress-panel').hidden = true;
+        renderResults();
+        return;
+    }
+
+    const total = planned.reduce((sum, ex) => sum + ex.sets, 0);
+    const done = planned.reduce((sum, ex) => sum + doneCount(ex), 0);
+    $('progress-panel').hidden = !total;
     $('progress-label').textContent = `Подходы ${done} из ${total}`;
     $('progress').max = total || 1;
     $('progress').value = done;
@@ -193,19 +212,11 @@ function render() {
     $('finish-jump').hidden = !active || paused || done !== total;
     renderTimers();
 
-    const ex = legacy ? null : planned[exerciseIndex];
+    const ex = planned[exerciseIndex];
     $('empty-card').hidden = Boolean(ex);
     $('current-card').hidden = $('exercise-queue').hidden = !ex;
     if (!ex) {
-        const output = $('empty-content');
-        output.replaceChildren();
-        if (!legacy) output.append(el('p', 'В этой тренировке пока нет упражнений.'));
-        for (const result of legacy ? results : []) {
-            const weight = result.weight == null ? '' : ` · ${result.weight} кг`;
-            const duration = result.durationSeconds == null ? '' : ` · ${result.durationSeconds} с`;
-            output.append(el('h3', result.exerciseName),
-                el('p', `Подходы: ${result.sets} · Повторы: ${result.repetitions}${weight}${duration}`));
-        }
+        $('empty-content').textContent = 'В этой тренировке пока нет упражнений.';
         return;
     }
     $('exercise-position').textContent = `Упражнение ${exerciseIndex + 1} из ${planned.length}`;
@@ -218,7 +229,7 @@ function render() {
     $('technique-text').textContent = technique ?? '';
     setTargets(ex);
     renderSetArea(ex);
-    $('start').hidden = Boolean(session) || complete;
+    $('start').hidden = Boolean(session);
     const next = planned.findIndex((item, index) => index > exerciseIndex && doneCount(item) < item.sets);
     const pending = next < 0 ? planned.findIndex(item => doneCount(item) < item.sets) : next;
     $('advance').hidden = !active || paused || doneCount(ex) < ex.sets || pending < 0;
@@ -240,7 +251,7 @@ function render() {
 }
 
 async function load(initial = false) {
-    state = await api(endpoint);
+    state = await api(endpoint, 'GET', undefined, AbortSignal.timeout(10000));
     if (initial && isActive()) {
         const pending = state.planned.findIndex(ex => doneCount(ex) < ex.sets);
         if (pending >= 0) exerciseIndex = pending;
@@ -298,15 +309,22 @@ if (!Number.isSafeInteger(workoutId) || workoutId <= 0) {
     $('workout-summary').textContent = '';
 } else {
     load(true).then(async () => {
-        const card = await api('/api/workout-editing/workouts/' + workoutId);
-        techniqueByPlan = new Map(card.exercises.map(ex => [ex.planId, ex.executionTechnique]));
-        const technique = techniqueByPlan.get(state.planned[exerciseIndex]?.id);
-        $('technique').hidden = !technique;
-        $('technique-text').textContent = technique ?? '';
-    }).catch(error => {
-        if (state) return;
+        if (isFinished()) return;
+        try {
+            const card = await api('/api/workout-editing/workouts/' + workoutId,
+                'GET', undefined, AbortSignal.timeout(10000));
+            techniqueByPlan = new Map(card.exercises.map(ex => [ex.planId, ex.executionTechnique]));
+            const technique = techniqueByPlan.get(state.planned[exerciseIndex]?.id);
+            $('technique').hidden = !technique;
+            $('technique-text').textContent = technique ?? '';
+        } catch {
+            $('technique').hidden = true;
+        }
+    }, error => {
         $('workout-summary').textContent = '';
-        notice(error.message, true);
+        notice(error.name === 'TimeoutError'
+            ? 'Тренировка загружается слишком долго. Обновите страницу.'
+            : error.message, true);
     });
 }
 setInterval(renderTimers, 1000);

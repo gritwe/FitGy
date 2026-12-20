@@ -273,3 +273,34 @@ body.ex-page > .ex-shell > .ex-content { padding-top: 20px; }
     }
     .fitgy-header .fitgy-account-control { max-width: min(210px, 50vw); }
 }
+
+.fitgy-action-notice {
+    position: fixed;
+    inset: auto max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) auto;
+    z-index: 3000;
+    width: min(28rem, calc(100vw - 2rem));
+    max-height: 45vh;
+    overflow: auto;
+    margin: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: .8rem 1rem;
+    border: 1px solid #558676;
+    border-radius: .75rem;
+    background: #102a31;
+    color: #e9fff7;
+    box-shadow: 0 .45rem 1.4rem #0008;
+}
+.fitgy-action-notice[hidden] { display: none; }
+.fitgy-action-notice[data-error="true"] { border-color: #e79c97; background: #3a2028; color: #fff1ef; }
+.fitgy-action-notice p { margin: .25rem 0; flex: 1; white-space: pre-line; overflow-wrap: anywhere; }
+.fitgy-shell .fitgy-action-notice button {
+    background: transparent;
+    border: 1px solid currentColor;
+    border-radius: .4rem;
+    color: inherit;
+    min-width: 2rem;
+    min-height: 2rem;
+    cursor: pointer;
+}

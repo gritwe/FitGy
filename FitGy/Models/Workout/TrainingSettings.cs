@@ -10,6 +10,6 @@ public class TrainingSettings
     public int SessionDurationMinutes { get; set; }
     public int[] TrainingDays { get; set; } = [];
     public int[] EquipmentIds { get; set; } = [];
-    public string[] Restrictions { get; set; } = [];
+    public int[] ExcludedExerciseIds { get; set; } = [];
     public DateTime UpdatedAtUtc { get; set; }
 }

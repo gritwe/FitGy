@@ -9,7 +9,7 @@ export function getCurrentAccount() {
 export function clearCsrf() {
     csrf = undefined;
 }
-export async function api(path, method = 'GET', body) {
+export async function api(path, method = 'GET', body, signal) {
     const headers = { Accept: 'application/json' };
     if (method !== 'GET') {
         csrf ??= (await api('/api/auth/csrf-token')).csrfToken;
@@ -17,7 +17,7 @@ export async function api(path, method = 'GET', body) {
     }
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     const response = await fetch(path, {
-        method, headers, credentials: 'same-origin',
+        method, headers, credentials: 'same-origin', signal,
         body: body === undefined ? undefined : JSON.stringify(body)
     });
     const raw = await response.text();

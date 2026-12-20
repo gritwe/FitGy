@@ -1,5 +1,4 @@
 using FitGy.Data;
-using FitGy.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -30,48 +29,4 @@ public class MealPlansController : ControllerBase
 
         return Ok(mealPlans);
     }
-
-    [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetMealPlanById(int id)
-    {
-        var mealPlan = await _context.MealPlans
-            .VisibleTo(User)
-            .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.Id == id);
-
-        if (mealPlan == null)
-        {
-            return NotFound("План питания не найден");
-        }
-
-        return Ok(mealPlan);
-    }
-
-    [HttpDelete("{id:int}")]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> DeleteMealPlan(int id)
-    {
-        var mealPlan = await _context.MealPlans
-            .VisibleTo(User)
-            .FirstOrDefaultAsync(p => p.Id == id);
-
-        if (mealPlan == null)
-        {
-            return NotFound("План питания не найден");
-        }
-
-        var hasMeals = await _context.Meals
-            .AnyAsync(m => m.MealPlanId == id);
-
-        if (hasMeals)
-        {
-            return Conflict("Нельзя удалить план питания, содержащий приёмы пищи");
-        }
-
-        _context.MealPlans.Remove(mealPlan);
-        await _context.SaveChangesAsync();
-
-        return NoContent();
-    }
-
 }

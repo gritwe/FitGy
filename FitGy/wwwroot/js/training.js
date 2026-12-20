@@ -1,3 +1,4 @@
+import { notifyAction } from './action-notice.js';
 import { api, el, link, option, localDate, displayDate } from './fitgy-api.js';
 
 const $ = id => document.getElementById(id);
@@ -12,6 +13,7 @@ let confirmedPreview;
 let previewVersion = 0;
 let settingsVersion = 0;
 let settingsReady = false;
+let settingsLoadFailed = false;
 let savingSettings = false;
 let savedSettings = false;
 let generating = false;
@@ -20,6 +22,8 @@ let calendarVersion = 0;
 let changedSettings = false;
 let statusVersion = 0;
 let calendarDays = [];
+const exerciseOptions = new Map();
+let excludedExerciseIds = new Set();
 const weekdays = [
     ['Пн', 'Понедельник'], ['Вт', 'Вторник'], ['Ср', 'Среда'], ['Чт', 'Четверг'],
     ['Пт', 'Пятница'], ['Сб', 'Суббота'], ['Вс', 'Воскресенье']
@@ -49,10 +53,14 @@ async function run(action, button, statusId = 'notice') {
     setNotice(notice, 'Загрузка…', 'loading');
     try {
         const result = await action();
-        if (notice.dataset.version === version) setNotice(notice, result, 'success');
+        if (notice.dataset.version === version) {
+            setNotice(notice, result, 'success');
+            if (result) notifyAction(result);
+        }
     } catch (error) {
         if (notice.dataset.version === version) {
             setNotice(notice, error.message, 'error');
+            notifyAction(error.message, true);
             if (error.status === 401) notice.replaceChildren(link('Войти, чтобы открыть тренировки', '/html/login.html'));
         }
     } finally {
@@ -88,11 +96,38 @@ function selected(id) {
     return checkboxes(id).filter(input => input.checked).map(input => Number(input.value));
 }
 
+function renderExerciseExclusions() {
+    const picker = $('excluded-exercise');
+    const choices = [...exerciseOptions.values()]
+        .filter(exercise => exercise.active && !excludedExerciseIds.has(exercise.id));
+    picker.replaceChildren(option('', choices.length ? 'Выберите упражнение' : 'Нет упражнений для выбора'),
+        ...choices.map(exercise => option(exercise.id, exercise.name)));
+    picker.disabled = choices.length === 0 || excludedExerciseIds.size >= 30;
+
+    const removeButton = (name, remove) => {
+        const button = el('button', name + ' ×', 'outline-button');
+        button.type = 'button';
+        button.setAttribute('aria-label', 'Убрать: ' + name);
+        button.addEventListener('click', () => {
+            remove();
+            renderExerciseExclusions();
+            markSettingsChanged();
+            $('excluded-exercise').focus();
+        });
+        return button;
+    };
+    const excluded = [...excludedExerciseIds].map(id =>
+        removeButton(exerciseOptions.get(id)?.name ?? ('Удалённое упражнение № ' + id), () => excludedExerciseIds.delete(id)));
+    $('excluded-exercises').replaceChildren(...excluded);
+    if (!excluded.length) $('excluded-exercises').textContent = 'Упражнения не исключены.';
+}
+
 function populateSettings(settings) {
     for (const name of ['goal', 'fitnessLevel', 'sessionDurationMinutes'])
         form.elements[name].value = settings[name];
     form.elements.trainingLocation.value = settings.trainingLocation ?? 'home';
-    form.elements.restrictions.value = settings.restrictions.join('\n');
+    excludedExerciseIds = new Set(settings.excludedExerciseIds ?? []);
+    renderExerciseExclusions();
     for (const [id, values] of [['training-days', settings.trainingDays], ['equipment', settings.equipmentIds]])
         checkboxes(id).forEach(input => { input.checked = values.includes(Number(input.value)); });
 }
@@ -102,7 +137,9 @@ function updateSettingsState() {
     $('weekday-count').textContent = count
         ? `${countLabel(count, 'тренировка', 'тренировки', 'тренировок')} в неделю`
         : 'Выберите хотя бы один день.';
-    $('builder-readiness').textContent = !settingsReady ? 'Для подбора нужна сохранённая анкета.' :
+    $('retry-settings').hidden = !settingsLoadFailed;
+    $('builder-readiness').textContent = settingsLoadFailed ? 'Не удалось загрузить анкету тренировок.' :
+        !settingsReady ? 'Загружаем анкету…' :
         changedSettings || !savedSettings ? 'Сначала сохраните анкету тренировок.' :
             'План будет составлен по сохранённой анкете.';
     $('jump-to-builder').hidden = !settingsReady || !savedSettings || changedSettings || savingSettings;
@@ -207,35 +244,22 @@ async function loadPrograms(selectedId) {
     await loadCalendar();
 }
 
-async function loadMissed() {
-    const missed = await api(`/api/workout-guidance/missed?asOf=${today}`);
-    const target = $('missed');
-    target.replaceChildren();
-    for (const item of missed) {
-        const row = el('div', undefined, 'workout-item');
-        const detail = el('div');
-        detail.append(link(displayDate(item.originalDate), `/html/workout-edit.html?workoutId=${item.workoutId}`), el('p', item.reason));
-        row.append(detail);
-        if (item.suggestedDate) {
-            const move = el('button', `Перенести на ${displayDate(item.suggestedDate)}`, 'outline-button');
-            move.addEventListener('click', () => run(async () => {
-                await api(`/api/workout-guidance/workouts/${item.workoutId}/recover`, 'POST', { date: item.suggestedDate });
-                await Promise.all([loadMissed(), loadCalendar()]);
-                return 'Тренировка перенесена.';
-            }, move));
-            row.append(move);
-        }
-        target.append(row);
-    }
-    if (!missed.length) target.append(el('p', 'Пропущенных тренировок нет.', 'muted'));
-}
-
-form.addEventListener('input', () => {
+function markSettingsChanged() {
     settingsVersion++;
     changedSettings = true;
     setNotice($('settings-status'), '', '');
     invalidatePreview();
     updateSettingsState();
+}
+form.addEventListener('input', event => {
+    if (event.target.id !== 'excluded-exercise') markSettingsChanged();
+});
+$('excluded-exercise').addEventListener('change', event => {
+    const id = Number(event.target.value);
+    if (!exerciseOptions.get(id)?.active || excludedExerciseIds.size >= 30) return;
+    excludedExerciseIds.add(id);
+    renderExerciseExclusions();
+    markSettingsChanged();
 });
 for (const field of [start, weeks]) field.addEventListener('input', invalidatePreview);
 
@@ -252,7 +276,7 @@ form.addEventListener('submit', async event => {
             goal: fields.get('goal'), fitnessLevel: fields.get('fitnessLevel'), trainingLocation: fields.get('trainingLocation'),
             daysPerWeek: trainingDays.length, sessionDurationMinutes: Number(fields.get('sessionDurationMinutes')),
             trainingDays, equipmentIds: selected('equipment'),
-            restrictions: form.elements.restrictions.value.split('\n').map(value => value.trim()).filter(Boolean)
+            excludedExerciseIds: [...excludedExerciseIds]
         };
         if (!trainingDays.length) throw new Error('Выберите хотя бы один день недели.');
         const saved = await api('/api/training-settings', 'PUT', settings);
@@ -280,6 +304,7 @@ async function generatePreview(button) {
         if (version !== previewVersion) return;
         confirmedPreview = { startDate: date, weeks: duration, previewToken: preview.previewToken };
         renderPreview(preview);
+        return 'Предпросмотр программы готов.';
     }, button, 'builder-status');
     generating = false;
     $('save-program').disabled = !confirmedPreview;
@@ -330,22 +355,40 @@ start.value = today;
 updateSettingsState();
 window.fitgyRenderTraining?.(null);
 
-await run(async () => {
-    const [equipment, settings] = await Promise.all([
-        api('/api/equipments'),
-        api('/api/training-settings').catch(error => {
-            if (error.status !== 404) throw error;
-            return null;
-        })
-    ]);
-    equipment.forEach(item => checkbox($('equipment'), item.id, item.name));
-    if (!equipment.length) $('equipment').append(el('p', 'В справочнике пока нет оборудования.', 'field-hint'));
-    if (settings) populateSettings(settings);
-    savedSettings = Boolean(settings);
-    settingsReady = true;
-    $('settings-fields').disabled = false;
+async function loadSettings() {
+    settingsLoadFailed = false;
     updateSettingsState();
-    await Promise.all([loadPrograms(params.get('programId')), loadMissed()]);
-});
-updateSettingsState();
+    await run(async () => {
+        try {
+            const [equipment, exerciseCatalog, settings] = await Promise.all([
+                api('/api/equipments'),
+                api('/api/training-settings/exercise-options').catch(error => {
+                    if (error.status !== 404) throw error;
+                    throw new Error('Сервер не отдаёт список упражнений для анкеты. Перезапустите FitGy из обновлённого проекта.');
+                }),
+                api('/api/training-settings').catch(error => {
+                    if (error.status !== 404) throw error;
+                    return null;
+                })
+            ]);
+            $('equipment').replaceChildren();
+            equipment.forEach(item => checkbox($('equipment'), item.id, item.name));
+            if (!equipment.length) $('equipment').append(el('p', 'В справочнике пока нет оборудования.', 'field-hint'));
+            exerciseOptions.clear();
+            for (const exercise of exerciseCatalog) exerciseOptions.set(exercise.id, exercise);
+            if (settings) populateSettings(settings);
+            else renderExerciseExclusions();
+            savedSettings = Boolean(settings);
+            settingsReady = true;
+            $('settings-fields').disabled = false;
+        } catch (error) {
+            settingsLoadFailed = true;
+            throw error;
+        }
+    }, $('retry-settings'), 'settings-status');
+    updateSettingsState();
+}
 
+$('retry-settings').addEventListener('click', loadSettings);
+await loadSettings();
+await run(() => loadPrograms(params.get('programId')));

@@ -1,3 +1,4 @@
+import { notifyAction } from './action-notice.js';
 import { api, el, localDate, workoutStates } from './fitgy-api.js';
 
 const $ = id => document.getElementById(id);
@@ -69,7 +70,6 @@ async function choose(date, retainFocus = false) {
     const edit = $('new-edit-workout');
     const complete = $('new-complete-workout');
     const status = $('training-action-status');
-    $('recovery-label').hidden = true;
     status.textContent = '';
     $('new-exercises').replaceChildren();
     $('new-workout-summary').hidden = subtitle.hidden = !day.workoutId;
@@ -85,9 +85,9 @@ async function choose(date, retainFocus = false) {
     const done = day.workoutStatus === 'Completed';
     const active = day.workoutStatus === 'InProgress';
     if (done) {
-        edit.href = editPath;
-        edit.textContent = 'Открыть результаты';
-        edit.hidden = false;
+        start.href = workoutPath;
+        start.lastElementChild.textContent = 'Открыть результаты';
+        start.hidden = false;
     } else {
         start.href = workoutPath;
         start.lastElementChild.textContent = active ? 'Продолжить тренировку' : 'Начать тренировку';
@@ -95,23 +95,33 @@ async function choose(date, retainFocus = false) {
         edit.href = editPath;
         edit.textContent = 'Редактировать';
         edit.hidden = active;
-        complete.hidden = active;
     }
-    complete.textContent = 'Отметить выполненной';
-    complete.disabled = false;
-    complete.onclick = async () => {
-        if (!confirm('Отметить тренировку выполненной без записи подходов?')) return;
-        complete.disabled = true;
-        try {
-            await api('/api/workout-sessions/workout/' + id + '/quick-complete', 'POST');
-            $('programs').dispatchEvent(new Event('change'));
-        } catch (error) {
-            if (version === request) {
-                status.textContent = error.message;
-                complete.disabled = false;
+
+    function showCompletionAction(undo) {
+        complete.textContent = undo ? 'Отменить быструю отметку' : 'Отметить выполненной';
+        complete.disabled = false;
+        complete.hidden = false;
+        complete.onclick = async () => {
+            const message = undo ? 'Отменить быструю отметку о выполнении?' :
+                'Отметить тренировку выполненной без записи подходов?';
+            if (!confirm(message)) return;
+            complete.disabled = true;
+            const action = undo ? 'undo-quick-complete' : 'quick-complete';
+            try {
+                await api(`/api/workout-sessions/workout/${id}/${action}`, 'POST');
+                notifyAction(undo ? 'Быстрая отметка отменена.' : 'Тренировка отмечена выполненной.');
+                $('programs').dispatchEvent(new Event('change'));
+            } catch (error) {
+                if (version === request) {
+                    status.textContent = error.message;
+                    notifyAction(error.message, true);
+                    complete.disabled = false;
+                }
             }
-        }
-    };
+        };
+    }
+
+    if (!done && !active) showCompletionAction(false);
     $('new-workout-name').textContent = 'Тренировка №' + day.sequenceNumber;
     $('new-duration').textContent = day.durationMinutes + ' мин';
     $('new-exercises-count').textContent = 'Загрузка…';
@@ -120,7 +130,7 @@ async function choose(date, retainFocus = false) {
         if (version !== request) return;
         $('new-workout-name').textContent = data.name || 'Тренировка №' + day.sequenceNumber;
         $('new-exercises-count').textContent = 'Упражнений: ' + data.exercises.length;
-        $('recovery-label').hidden = !data.isRecovery;
+        if (done && data.completionMode === 'Quick') showCompletionAction(true);
         const list = $('new-exercises');
         if (!data.exercises.length) list.textContent = 'В тренировке пока нет упражнений.';
         for (const exercise of data.exercises) {
@@ -130,8 +140,6 @@ async function choose(date, retainFocus = false) {
             const title = el('span', exercise.name);
             if (exercise.notes) title.append(el('small', exercise.notes, 'exercise-guidance'));
             const prescription = el('span', `${exercise.sets} × ${reps}`, 'exercise-count');
-            if (Number.isInteger(exercise.repsInReserve))
-                prescription.append(el('small', `В запасе: ${exercise.repsInReserve}`, 'exercise-guidance'));
             row.append(title, prescription);
             list.append(row);
         }

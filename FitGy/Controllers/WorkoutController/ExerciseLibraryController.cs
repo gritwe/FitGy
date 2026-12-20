@@ -1,5 +1,4 @@
 using FitGy.Data;
-using FitGy.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,43 +6,41 @@ namespace FitGy.Controllers;
 
 [ApiController]
 [Route("api/exercise-library")]
-public sealed class ExerciseLibraryController : ControllerBase
+public sealed class ExerciseLibraryController(FitGyDbContext db) : ControllerBase
 {
-    private readonly FitGyDbContext _db;
-    public ExerciseLibraryController(FitGyDbContext db) => _db = db;
-
     [HttpGet]
     public async Task<IActionResult> Search([FromQuery] string? search,
         [FromQuery] int? muscleId, [FromQuery] int? equipmentId,
         [FromQuery] bool primaryOnly = false, CancellationToken ct = default,
         [FromQuery] int? muscleGroupId = null, [FromQuery] string? difficultyLevel = null)
     {
-        var query = _db.Exercises.AsNoTracking().AsSplitQuery();
+        var query = db.Exercises.AsNoTracking().AsSplitQuery();
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var term = ExerciseSelectionService.Normalize(search);
+            var term = search.Trim().ToLowerInvariant().Replace('ё', 'е');
             query = query.Where(x => x.Name.ToLower().Replace("ё", "е").Contains(term));
         }
-        if (muscleId.HasValue)
-        {
-            if (muscleId.Value <= 0) return BadRequest("muscleId должен быть положительным.");
-        }
+        if (muscleId <= 0 || equipmentId <= 0 || muscleGroupId <= 0)
+            return BadRequest("Идентификаторы фильтров должны быть положительными.");
+
         if (equipmentId.HasValue)
+            query = query.Where(exercise => db.ExerciseEquipments.Any(link =>
+                link.ExerciseId == exercise.Id && link.EquipmentId == equipmentId));
+
+        if (muscleId.HasValue || muscleGroupId.HasValue || primaryOnly)
         {
-            if (equipmentId.Value <= 0) return BadRequest("equipmentId должен быть положительным.");
-            query = query.Where(x => _db.ExerciseEquipments.Any(e => e.ExerciseId == x.Id && e.EquipmentId == equipmentId.Value));
+            var muscles = db.ExerciseMuscles.AsQueryable();
+            if (muscleId.HasValue)
+                muscles = muscles.Where(link => link.MuscleId == muscleId);
+            if (muscleGroupId.HasValue)
+                muscles = muscles.Where(link => db.Muscles.Any(muscle =>
+                    muscle.Id == link.MuscleId && muscle.MuscleGroupId == muscleGroupId));
+            if (primaryOnly)
+                muscles = muscles.Where(link => link.IsPrimary);
+
+            query = query.Where(exercise => muscles.Any(link => link.ExerciseId == exercise.Id));
         }
-        if (muscleGroupId.HasValue)
-        {
-            if (muscleGroupId.Value <= 0) return BadRequest("muscleGroupId должен быть положительным.");
-        }
-        var muscle = muscleId.GetValueOrDefault();
-        var group = muscleGroupId.GetValueOrDefault();
-        if (muscle != 0 || group != 0 || primaryOnly)
-            query = query.Where(x => _db.ExerciseMuscles.Any(m => m.ExerciseId == x.Id &&
-                (muscle == 0 || m.MuscleId == muscle) &&
-                (group == 0 || _db.Muscles.Any(row => row.Id == m.MuscleId && row.MuscleGroupId == group)) &&
-                (!primaryOnly || m.IsPrimary)));
+
         if (!string.IsNullOrWhiteSpace(difficultyLevel))
         {
             var level = difficultyLevel.Trim().ToLowerInvariant();
@@ -53,22 +50,18 @@ public sealed class ExerciseLibraryController : ControllerBase
             .Select(x => new
             {
                 x.Id, x.Name, x.Description, x.ExecutionTechnique,
-                x.DifficultyLevel, x.Status, x.MovementType, x.LoadType,
+                x.DifficultyLevel, x.Status,
                 x.IsBodyweight,
-                CanonicalName = ExerciseSelectionService.CanonicalName(x.Name),
-                Muscles = (from link in _db.ExerciseMuscles
-                           join row in _db.Muscles on link.MuscleId equals row.Id
+                Muscles = (from link in db.ExerciseMuscles
+                           join row in db.Muscles on link.MuscleId equals row.Id
                            where link.ExerciseId == x.Id
                            select new { link.MuscleId, row.Name, link.IsPrimary, row.MuscleGroupId }).ToList(),
-                Equipment = (from link in _db.ExerciseEquipments
-                             join row in _db.Equipment on link.EquipmentId equals row.Id
+                Equipment = (from link in db.ExerciseEquipments
+                             join row in db.Equipment on link.EquipmentId equals row.Id
                              where link.ExerciseId == x.Id
                              select new { link.EquipmentId, row.Name }).ToList()
             }).ToListAsync(ct);
         return Ok(items);
     }
 
-    [HttpGet("muscles/{muscleId:int}/exercises")]
-    public Task<IActionResult> GetByMuscle(int muscleId, CancellationToken ct) =>
-        Search(null, muscleId, null, false, ct);
 }

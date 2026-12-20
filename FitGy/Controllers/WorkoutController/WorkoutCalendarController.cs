@@ -21,32 +21,6 @@ public sealed class WorkoutCalendarController : ControllerBase
         _calendar = calendar;
     }
 
-    [HttpGet("preview")]
-    public async Task<IActionResult> Preview([FromQuery] DateOnly? startDate, CancellationToken ct,
-        [FromQuery] int weeks = WorkoutSchedulingService.DefaultProgramWeeks)
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrWhiteSpace(userId)) return Unauthorized();
-        if (weeks is < 1 or > WorkoutSchedulingService.MaxProgramWeeks)
-            return BadRequest("Укажите продолжительность программы от 1 до 8 недель.");
-        if (!startDate.HasValue || !WorkoutSchedulingService.IsValidStartDate(startDate.Value, weeks))
-            return BadRequest("Укажите корректную дату начала в формате yyyy-MM-dd.");
-
-        var settings = await _context.TrainingSettings.AsNoTracking()
-            .SingleOrDefaultAsync(x => x.UserId == userId, ct);
-        if (settings is null)
-            return Conflict("Сначала заполните анкету: PUT /api/training-settings.");
-
-        try
-        {
-            return Ok(_calendar.Preview(startDate.Value, settings, weeks));
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
-    }
-
     [HttpGet("program/{programId:int}")]
     public async Task<IActionResult> Program(int programId, CancellationToken ct, [FromQuery] DateOnly? asOf = null)
     {

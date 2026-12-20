@@ -30,11 +30,11 @@ public sealed class WorkoutLiveController(WorkoutLiveService live) : ControllerB
 
     [HttpPost("{sessionId:int}/pause")]
     public Task<IActionResult> Pause(int sessionId, CancellationToken ct) =>
-        Execute(u => live.Pause(u, sessionId, ct));
+        Execute(u => live.SetPaused(u, sessionId, true, ct));
 
     [HttpPost("{sessionId:int}/resume")]
     public Task<IActionResult> Resume(int sessionId, CancellationToken ct) =>
-        Execute(u => live.Resume(u, sessionId, ct));
+        Execute(u => live.SetPaused(u, sessionId, false, ct));
 
     [HttpPost("{sessionId:int}/rest/start")]
     public Task<IActionResult> StartRest(int sessionId, [FromBody] WorkoutLiveService.RestInput request,
@@ -48,11 +48,6 @@ public sealed class WorkoutLiveController(WorkoutLiveService live) : ControllerB
     public Task<IActionResult> SaveSet(int sessionId, int exerciseId, int setNumber,
         [FromBody] WorkoutLiveService.SetInput request, CancellationToken ct) =>
         Execute(u => live.UpsertSet(u, sessionId, exerciseId, setNumber, request, ct));
-
-    [HttpPost("{sessionId:int}/replace-exercise")]
-    public Task<IActionResult> Replace(int sessionId,
-        [FromBody] WorkoutLiveService.ReplacementInput request, CancellationToken ct) =>
-        Execute(u => live.ReplaceExercise(u, sessionId, request, ct));
 
     [HttpPost("{sessionId:int}/finish")]
     public Task<IActionResult> Finish(int sessionId,

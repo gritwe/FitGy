@@ -5,6 +5,7 @@ using FitGy.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FitGy.Controllers;
 
@@ -29,11 +30,29 @@ public sealed class TrainingSettingsController(FitGyDbContext context) : Control
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId)) return Unauthorized();
 
-        var settings = await context.TrainingSettings.AsNoTracking()
-            .SingleOrDefaultAsync(s => s.UserId == userId, cancellationToken);
-
-        return settings is null ? NotFound("Анкета тренировок ещё не заполнена.") : Ok(ToResponse(settings));
+        try
+        {
+            var settings = await context.TrainingSettings.AsNoTracking()
+                .SingleOrDefaultAsync(s => s.UserId == userId, cancellationToken);
+            return settings is null ? NotFound("Анкета тренировок ещё не заполнена.") : Ok(ToResponse(settings));
+        }
+        catch (PostgresException error) when (error.SqlState == PostgresErrorCodes.UndefinedColumn &&
+            error.MessageText.Contains(nameof(TrainingSettings.ExcludedExerciseIds), StringComparison.Ordinal))
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+            {
+                code = "training_settings_migration_required",
+                message = "База данных ещё не обновлена. Примените миграцию AddExcludedExerciseIds и повторите загрузку анкеты."
+            });
+        }
     }
+
+    [HttpGet("exercise-options")]
+    public async Task<IActionResult> ExerciseOptions(CancellationToken cancellationToken) =>
+        Ok(await context.Exercises.AsNoTracking().OrderBy(exercise => exercise.Name)
+            .ThenBy(exercise => exercise.Id)
+            .Select(exercise => new { exercise.Id, exercise.Name, Active = exercise.Status.ToLower() == "active" })
+            .ToListAsync(cancellationToken));
 
     [HttpPut]
     public async Task<IActionResult> Save(
@@ -72,28 +91,27 @@ public sealed class TrainingSettingsController(FitGyDbContext context) : Control
                 .CountAsync(x => equipmentIds.Contains(x.Id), cancellationToken) != equipmentIds.Length)
             return BadRequest("Некоторые ID оборудования отсутствуют в справочнике.");
 
-        var rawRestrictions = request.Restrictions ?? [];
-        if (rawRestrictions.Length > 30 || rawRestrictions.Any(x => x is null))
-            return BadRequest("Ограничений должно быть не более 30, значения не могут быть null.");
-        var restrictions = rawRestrictions
-            .Select(x => x.Trim())
-            .Where(x => x.Length > 0)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Order(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-        if (restrictions.Any(x => x.Length > 200))
-            return BadRequest("Каждое ограничение должно содержать не более 200 символов.");
+        var excludedExerciseIds = request.ExcludedExerciseIds ?? [];
+        if (excludedExerciseIds.Length > 30 || excludedExerciseIds.Any(id => id <= 0) ||
+            excludedExerciseIds.Distinct().Count() != excludedExerciseIds.Length)
+            return BadRequest("Выберите до 30 уникальных упражнений для исключения.");
+
+        if (excludedExerciseIds.Length > 0 &&
+            await context.Exercises.AsNoTracking()
+                .CountAsync(exercise => excludedExerciseIds.Contains(exercise.Id), cancellationToken) != excludedExerciseIds.Length)
+            return BadRequest("Одно из выбранных упражнений удалено из справочника. Уберите его из списка исключений.");
 
         days = days.Order().ToArray();
         equipmentIds = equipmentIds.Order().ToArray();
+        excludedExerciseIds = excludedExerciseIds.Order().ToArray();
         var updatedAtUtc = DateTime.UtcNow;
 
         await context.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO "TrainingSettings"
                 ("UserId", "Goal", "FitnessLevel", "DaysPerWeek", "SessionDurationMinutes",
-                 "TrainingDays", "EquipmentIds", "Restrictions", "TrainingLocation", "UpdatedAtUtc")
+                 "TrainingDays", "EquipmentIds", "ExcludedExerciseIds", "TrainingLocation", "UpdatedAtUtc")
             VALUES ({userId}, {goal}, {level}, {request.DaysPerWeek},
-                    {request.SessionDurationMinutes}, {days}, {equipmentIds}, {restrictions}, {location}, {updatedAtUtc})
+                    {request.SessionDurationMinutes}, {days}, {equipmentIds}, {excludedExerciseIds}, {location}, {updatedAtUtc})
             ON CONFLICT ("UserId") DO UPDATE SET
                 "Goal" = EXCLUDED."Goal",
                 "FitnessLevel" = EXCLUDED."FitnessLevel",
@@ -101,7 +119,8 @@ public sealed class TrainingSettingsController(FitGyDbContext context) : Control
                 "SessionDurationMinutes" = EXCLUDED."SessionDurationMinutes",
                 "TrainingDays" = EXCLUDED."TrainingDays",
                 "EquipmentIds" = EXCLUDED."EquipmentIds",
-                "Restrictions" = EXCLUDED."Restrictions",
+                "ExcludedExerciseIds" = CASE WHEN {request.ExcludedExerciseIds is not null}
+                    THEN EXCLUDED."ExcludedExerciseIds" ELSE "TrainingSettings"."ExcludedExerciseIds" END,
                 "TrainingLocation" = COALESCE(EXCLUDED."TrainingLocation", "TrainingSettings"."TrainingLocation"),
                 "UpdatedAtUtc" = EXCLUDED."UpdatedAtUtc"
             """, cancellationToken);
@@ -120,7 +139,7 @@ public sealed class TrainingSettingsController(FitGyDbContext context) : Control
         s.SessionDurationMinutes,
         s.TrainingDays,
         s.EquipmentIds,
-        s.Restrictions,
+        s.ExcludedExerciseIds,
         s.UpdatedAtUtc
     };
 }

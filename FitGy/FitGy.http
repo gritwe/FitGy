@@ -80,7 +80,6 @@ Content-Type: application/json
   "fitnessLevel": "Начинающий",
   "trainingFrequency": 3,
   "availableEquipment": "Гантели",
-  "restrictions": "Нет",
   "preferences": "Силовые тренировки"
 }
 
@@ -96,7 +95,6 @@ Content-Type: application/json
   "fitnessLevel": "Средний",
   "trainingFrequency": 4,
   "availableEquipment": "Гантели, штанга",
-  "restrictions": "Нет",
   "preferences": "Силовые тренировки"
 }
 
@@ -112,7 +110,6 @@ Content-Type: application/json
   "fitnessLevel": "Начинающий",
   "trainingFrequency": 10,
   "availableEquipment": "Гантели",
-  "restrictions": "Нет",
   "preferences": "Силовые тренировки"
 }
 
@@ -1036,7 +1033,6 @@ Content-Type: application/json
   "fitnessLevel": "Начинающий",
   "trainingFrequency": 3,
   "availableEquipment": "Гантели",
-  "restrictions": "Нет",
   "preferences": "Силовые тренировки"
 }
 
@@ -1052,7 +1048,6 @@ Content-Type: application/json
   "fitnessLevel": "Средний",
   "trainingFrequency": 4,
   "availableEquipment": "Гантели, штанга",
-  "restrictions": "Нет",
   "preferences": "Силовые тренировки"
 }
 
@@ -1068,7 +1063,6 @@ Content-Type: application/json
   "fitnessLevel": "Начинающий",
   "trainingFrequency": 10,
   "availableEquipment": "Гантели",
-  "restrictions": "Нет",
   "preferences": "Силовые тренировки"
 }
 

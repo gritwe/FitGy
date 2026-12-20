@@ -8,9 +8,9 @@
     <link rel="stylesheet" href="/css/dashboard.css">
     <link rel="stylesheet" href="/css/fitgy.css">
     <link rel="stylesheet" href="/css/training.css">
-    <link rel="stylesheet" href="/css/navigation.css">
-    <script type="module" src="/js/training-design.js"></script>
-    <script type="module" src="/js/training.js"></script>
+    <link rel="stylesheet" href="/css/navigation.css?v=action-notice">
+    <script type="module" src="/js/training-design.js?v=action-notice"></script>
+    <script type="module" src="/js/training.js?v=action-notice"></script>
     <script type="module" src="/js/navigation.js"></script>
 </head>
 <body class="fitgy-shell dashboard-page training-redesign">
@@ -81,17 +81,12 @@
                             <button class="training-primary" id="calendar-create-program" type="button">Создать план</button>
                         </div>
                     </section>
-                    <details class="training-secondary-section surface" id="missed-training">
-                        <summary>Пропущенные тренировки</summary>
-                        <div id="missed"></div>
-                    </details>
                 </div>
                 <div class="detail-column">
                     <section class="training-detail surface" id="training-day" hidden aria-labelledby="new-selected-title">
                         <header class="detail-head"><h2 id="new-selected-title" tabindex="-1"></h2><span class="detail-status" id="new-selected-status"></span></header>
                         <div id="new-workout-summary" class="training-info">
                             <h3 id="new-workout-name">Тренировка</h3>
-                            <small id="recovery-label" hidden>Разгрузочная тренировка</small>
                             <p>
                                 <span><svg aria-hidden="true"><use href="#i-clock"/></svg><span id="new-duration"></span></span>
                                 <span><svg aria-hidden="true"><use href="#i-layers"/></svg><span id="new-exercises-count"></span></span>
@@ -160,14 +155,19 @@
                                     <p class="field-hint">Выберите всё, чем можете пользоваться. Для занятий без инвентаря оставьте список пустым.</p>
                                     <div id="equipment" class="equipment-options"></div>
                                 </fieldset>
-                                <label class="restriction-field">Физические ограничения
-                                    <textarea name="restrictions" rows="3" aria-describedby="restriction-hint"></textarea>
-                                </label>
-                                <p class="field-hint" id="restriction-hint">Чтобы убрать упражнение из подбора, введите «Исключить: название из справочника». Каждое упражнение укажите с новой строки. Другие ограничения потребуют ручного подбора.</p>
+                                <div class="restriction-field">
+                                    <label for="excluded-exercise">Физические ограничения</label>
+                                    <select id="excluded-exercise" aria-describedby="restriction-hint" disabled>
+                                        <option value="">Выберите упражнение</option>
+                                    </select>
+                                    <p class="field-hint" id="restriction-hint">Выбранные упражнения не попадут в новый план. Их можно убрать из списка ниже.</p>
+                                    <div id="excluded-exercises" class="restriction-list" aria-live="polite"></div>
+                                </div>
                             </fieldset>
                             <div class="builder-actions">
                                 <button class="training-primary" type="submit" id="save-settings" disabled>Сохранить анкету</button>
                                 <p class="local-status" id="settings-status" role="status" hidden></p>
+                                <button class="outline-button" type="button" id="retry-settings" hidden>Повторить загрузку</button>
                                 <a id="jump-to-builder" class="builder-jump" href="#program-builder" hidden>К формированию плана <svg aria-hidden="true"><use href="#i-chevron"/></svg></a>
                             </div>
                         </form>

@@ -117,7 +117,7 @@ namespace FitGy.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Equipment", (string)null);
+                    b.ToTable("Equipment");
                 });
 
             modelBuilder.Entity("FitGy.Models.Exercise", b =>
@@ -143,16 +143,6 @@ namespace FitGy.Migrations
 
                     b.Property<bool>("IsBodyweight")
                         .HasColumnType("boolean");
-
-                    b.Property<string>("LoadType")
-                        .IsRequired()
-                        .HasMaxLength(60)
-                        .HasColumnType("character varying(60)");
-
-                    b.Property<string>("MovementType")
-                        .IsRequired()
-                        .HasMaxLength(60)
-                        .HasColumnType("character varying(60)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -683,9 +673,6 @@ namespace FitGy.Migrations
                     b.Property<int?>("RepetitionsMax")
                         .HasColumnType("integer");
 
-                    b.Property<int?>("RepsInReserve")
-                        .HasColumnType("integer");
-
                     b.Property<int>("RestSeconds")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
@@ -713,7 +700,7 @@ namespace FitGy.Migrations
 
                     b.ToTable("PlanWorkouts", t =>
                         {
-                            t.HasCheckConstraint("CK_PlanWorkouts_Load", "\"Sets\" BETWEEN 1 AND 20 AND \"Repetitions\" BETWEEN 0 AND 1000\r\nAND \"RestSeconds\" BETWEEN 0 AND 3600 AND (\"Weight\" IS NULL OR \"Weight\" >= 0)\r\nAND (\"RepetitionsMax\" IS NULL OR \"RepetitionsMax\" BETWEEN \"Repetitions\" AND 1000)\r\nAND (\"RepsInReserve\" IS NULL OR \"RepsInReserve\" BETWEEN 0 AND 20)");
+                            t.HasCheckConstraint("CK_PlanWorkouts_Load", "\"Sets\" BETWEEN 1 AND 20 AND \"Repetitions\" BETWEEN 0 AND 1000\r\nAND \"RestSeconds\" BETWEEN 0 AND 3600 AND (\"Weight\" IS NULL OR \"Weight\" >= 0)\r\nAND (\"RepetitionsMax\" IS NULL OR \"RepetitionsMax\" BETWEEN \"Repetitions\" AND 1000)");
 
                             t.HasCheckConstraint("CK_PlanWorkouts_Order", "\"Order\" > 0");
                         });
@@ -773,6 +760,10 @@ namespace FitGy.Migrations
                         .IsRequired()
                         .HasColumnType("integer[]");
 
+                    b.PrimitiveCollection<int[]>("ExcludedExerciseIds")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
                     b.Property<string>("FitnessLevel")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -782,10 +773,6 @@ namespace FitGy.Migrations
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
-
-                    b.PrimitiveCollection<string[]>("Restrictions")
-                        .IsRequired()
-                        .HasColumnType("text[]");
 
                     b.Property<int>("SessionDurationMinutes")
                         .HasColumnType("integer");
@@ -902,9 +889,6 @@ namespace FitGy.Migrations
 
                     b.Property<int>("DurationMinutes")
                         .HasColumnType("integer");
-
-                    b.Property<bool>("IsRecovery")
-                        .HasColumnType("boolean");
 
                     b.Property<int>("SequenceNumber")
                         .HasColumnType("integer");
@@ -1103,9 +1087,6 @@ namespace FitGy.Migrations
                     b.Property<int>("Repetitions")
                         .HasColumnType("integer");
 
-                    b.Property<int?>("RepsInReserve")
-                        .HasColumnType("integer");
-
                     b.Property<int>("SetNumber")
                         .HasColumnType("integer");
 
@@ -1125,111 +1106,11 @@ namespace FitGy.Migrations
                         {
                             t.HasCheckConstraint("CK_WorkoutSets_Duration", "\"DurationSeconds\" IS NULL OR \"DurationSeconds\" >= 0");
 
-                            t.HasCheckConstraint("CK_WorkoutSets_RIR", "\"RepsInReserve\" BETWEEN 0 AND 20");
-
                             t.HasCheckConstraint("CK_WorkoutSets_Repetitions", "\"Repetitions\" >= 0");
 
                             t.HasCheckConstraint("CK_WorkoutSets_SetNumber", "\"SetNumber\" > 0");
 
                             t.HasCheckConstraint("CK_WorkoutSets_Weight", "\"Weight\" IS NULL OR \"Weight\" >= 0");
-                        });
-                });
-
-            modelBuilder.Entity("FitGy.Models.WorkoutTemplate", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Goal")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("character varying(120)");
-
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId", "CreatedAtUtc");
-
-                    b.ToTable("WorkoutTemplates");
-                });
-
-            modelBuilder.Entity("FitGy.Models.WorkoutTemplateExercise", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("ExerciseId")
-                        .HasColumnType("integer");
-
-                    b.Property<bool>("IsWarmup")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("Notes")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
-
-                    b.Property<int>("Order")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("Repetitions")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("RepetitionsMax")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("RepsInReserve")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("RestSeconds")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("Sets")
-                        .HasColumnType("integer");
-
-                    b.Property<decimal?>("Weight")
-                        .HasPrecision(8, 2)
-                        .HasColumnType("numeric(8,2)");
-
-                    b.Property<int>("WorkoutTemplateId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ExerciseId");
-
-                    b.HasIndex("WorkoutTemplateId", "ExerciseId")
-                        .IsUnique();
-
-                    b.HasIndex("WorkoutTemplateId", "Order")
-                        .IsUnique();
-
-                    b.ToTable("WorkoutTemplateExercises", t =>
-                        {
-                            t.HasCheckConstraint("CK_WorkoutTemplateExercises_Range", "(\"RepetitionsMax\" IS NULL OR \"RepetitionsMax\" BETWEEN \"Repetitions\" AND 1000) AND (\"RepsInReserve\" IS NULL OR \"RepsInReserve\" BETWEEN 0 AND 20)");
-
-                            t.HasCheckConstraint("CK_WorkoutTemplateExercises_Repetitions", "\"Repetitions\" BETWEEN 0 AND 1000");
-
-                            t.HasCheckConstraint("CK_WorkoutTemplateExercises_Rest", "\"RestSeconds\" BETWEEN 0 AND 3600");
-
-                            t.HasCheckConstraint("CK_WorkoutTemplateExercises_Sets", "\"Sets\" BETWEEN 1 AND 20");
-
-                            t.HasCheckConstraint("CK_WorkoutTemplateExercises_Weight", "\"Weight\" IS NULL OR \"Weight\" >= 0");
                         });
                 });
 
@@ -1586,30 +1467,6 @@ namespace FitGy.Migrations
                         .WithMany()
                         .HasForeignKey("WorkoutResultId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("FitGy.Models.WorkoutTemplate", b =>
-                {
-                    b.HasOne("FitGy.Models.User", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("FitGy.Models.WorkoutTemplateExercise", b =>
-                {
-                    b.HasOne("FitGy.Models.Exercise", null)
-                        .WithMany()
-                        .HasForeignKey("ExerciseId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("FitGy.Models.WorkoutTemplate", null)
-                        .WithMany()
-                        .HasForeignKey("WorkoutTemplateId")
-                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

@@ -12,10 +12,8 @@ public sealed class WorkoutLiveService(FitGyDbContext db)
         public int Status { get; } = status;
     }
 
-    public sealed record SetInput(int Repetitions, decimal? Weight, int? DurationSeconds, bool IsCompleted,
-        int? RepsInReserve = null);
+    public sealed record SetInput(int Repetitions, decimal? Weight, int? DurationSeconds, bool IsCompleted);
     public sealed record RestInput(int DurationSeconds);
-    public sealed record ReplacementInput(int PlanId, int NewExerciseId);
     public sealed record FinishInput(int? Rating, string? Feedback);
 
     private static LiveException Invalid(string message) => new(400, message);
@@ -67,7 +65,7 @@ public sealed class WorkoutLiveService(FitGyDbContext db)
             .Where(p => p.WorkoutId == workoutId)
             .OrderBy(p => p.Order).ThenBy(p => p.Id)
             .Select(p => new { p.Id, p.ExerciseId, ExerciseName = db.Exercises.Where(e => e.Id == p.ExerciseId).Select(e => e.Name).First(),
-                p.Sets, p.Repetitions, p.RepetitionsMax, p.RepsInReserve, p.Weight, p.RestSeconds,
+                p.Sets, p.Repetitions, p.RepetitionsMax, p.Weight, p.RestSeconds,
                 p.IsWarmup, p.Order, p.Notes })
             .ToListAsync(ct);
         var session = await db.WorkoutSessions.AsNoTracking()
@@ -84,7 +82,7 @@ public sealed class WorkoutLiveService(FitGyDbContext db)
             .Where(s => sessionId != null && ids.Contains(s.WorkoutResultId))
             .OrderBy(s => s.SetNumber)
             .Select(s => new { s.Id, s.WorkoutResultId, s.SetNumber,
-                s.Repetitions, s.RepsInReserve, s.Weight, s.DurationSeconds, s.IsCompleted })
+                s.Repetitions, s.Weight, s.DurationSeconds, s.IsCompleted })
             .ToListAsync(ct);
         return new
         {
@@ -129,28 +127,34 @@ public sealed class WorkoutLiveService(FitGyDbContext db)
         return Summary(session, Now);
     }
 
-    public async Task<object> Pause(string userId, int sessionId, CancellationToken ct)
+    public async Task<object> SetPaused(string userId, int sessionId, bool paused, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var s = await db.LockSessionAsync(sessionId, userId, ct) ?? throw NotFound();
-        EnsureRunning(s);
-        s.PausedAtUtc = Now;
-        s.RestStartedAtUtc = null;
-        s.RestDurationSeconds = null;
-        await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
-        return Summary(s, Now);
-    }
+        var session = await db.LockSessionAsync(sessionId, userId, ct) ?? throw NotFound();
+        EnsureActive(session);
 
-    public async Task<object> Resume(string userId, int sessionId, CancellationToken ct)
-    {
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var s = await db.LockSessionAsync(sessionId, userId, ct) ?? throw NotFound();
-        EnsureActive(s);
-        if (s.PausedAtUtc is null) throw Conflict("Тренировка не на паузе.");
-        s.TotalPausedSeconds += ElapsedSeconds(s.PausedAtUtc.Value, Now);
-        s.PausedAtUtc = null;
-        await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
-        return Summary(s, Now);
+        var now = Now;
+        if (paused)
+        {
+            if (session.PausedAtUtc != null)
+                throw Conflict("Сначала возобновите тренировку.");
+
+            session.PausedAtUtc = now;
+            session.RestStartedAtUtc = null;
+            session.RestDurationSeconds = null;
+        }
+        else
+        {
+            if (session.PausedAtUtc is null)
+                throw Conflict("Тренировка не на паузе.");
+
+            session.TotalPausedSeconds += ElapsedSeconds(session.PausedAtUtc.Value, now);
+            session.PausedAtUtc = null;
+        }
+
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return Summary(session, now);
     }
 
     public async Task<object> StartRest(string userId, int sessionId, RestInput input, CancellationToken ct)
@@ -187,7 +191,7 @@ public sealed class WorkoutLiveService(FitGyDbContext db)
     {
         if (exerciseId <= 0 || setNumber is < 1 or > 100 || input is null ||
             input.Repetitions is < 0 or > 1000 || input.Weight is < 0 or > 999999.99m ||
-            input.DurationSeconds is < 0 or > 86400 || input.RepsInReserve is < 0 or > 20)
+            input.DurationSeconds is < 0 or > 86400)
             throw Invalid("Некорректные параметры подхода.");
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var s = await db.LockSessionAsync(sessionId, userId, ct) ?? throw NotFound();
@@ -211,7 +215,6 @@ public sealed class WorkoutLiveService(FitGyDbContext db)
             db.WorkoutSets.Add(set);
         }
         set.Repetitions = input.Repetitions;
-        set.RepsInReserve = input.RepsInReserve;
         set.Weight = input.Weight;
         set.DurationSeconds = input.DurationSeconds;
         set.IsCompleted = input.IsCompleted;
@@ -222,56 +225,7 @@ public sealed class WorkoutLiveService(FitGyDbContext db)
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return new { result.Id, result.ExerciseId, result.Sets, result.Repetitions,
-            result.Weight, result.DurationSeconds, set.RepsInReserve, UpdatedSetNumber = setNumber };
-    }
-
-    public async Task<object> ReplaceExercise(string userId, int sessionId, ReplacementInput input, CancellationToken ct)
-    {
-        if (input is null || input.PlanId <= 0 || input.NewExerciseId <= 0)
-            throw Invalid("Укажите planId и newExerciseId.");
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var s = await db.LockSessionAsync(sessionId, userId, ct) ?? throw NotFound();
-        EnsureRunning(s);
-        var plan = await db.PlanWorkouts.SingleOrDefaultAsync(p =>
-            p.Id == input.PlanId && p.WorkoutId == s.WorkoutId, ct) ?? throw NotFound();
-        if (plan.ExerciseId == input.NewExerciseId) throw Conflict("Это упражнение уже выбрано.");
-        if (await db.WorkoutResults.AnyAsync(r =>
-            r.WorkoutId == s.WorkoutId && r.ExerciseId == plan.ExerciseId, ct))
-            throw Conflict("Нельзя заменить упражнение, по которому уже есть подходы.");
-        if (await db.PlanWorkouts.AnyAsync(p =>
-            p.WorkoutId == s.WorkoutId && p.ExerciseId == input.NewExerciseId, ct))
-            throw Conflict("Новое упражнение уже есть в плане.");
-        var settings = await db.TrainingSettings.AsNoTracking()
-            .SingleOrDefaultAsync(x => x.UserId == userId, ct) ??
-            throw Conflict("Заполните анкету тренировок.");
-        HashSet<string> exclusions;
-        try { exclusions = await WorkoutEditingService.ReadMatchingExclusionsAsync(db, settings, ct); }
-        catch (GenerationException error) { throw Conflict(error.Message); }
-        var oldPrimary = await db.ExerciseMuscles.AsNoTracking()
-            .Where(x => x.ExerciseId == plan.ExerciseId && x.IsPrimary)
-            .Select(x => x.MuscleId).ToListAsync(ct);
-        if (oldPrimary.Count == 0) throw Conflict("Исходное упражнение не размечено по мышцам.");
-        var replacement = await db.Exercises.AsNoTracking()
-            .Where(x => x.Id == input.NewExerciseId && x.Status.ToLower() == "active")
-            .Select(x => new { x.Id, x.Name, x.IsBodyweight,
-                Primary = db.ExerciseMuscles.Where(link => link.ExerciseId == x.Id).Where(m => m.IsPrimary).Select(m => m.MuscleId).ToArray(),
-                Equipment = db.ExerciseEquipments.Where(link => link.ExerciseId == x.Id).Select(e => e.EquipmentId).ToArray() })
-            .SingleOrDefaultAsync(ct);
-        if (replacement is null || !replacement.Primary.Intersect(oldPrimary).Any())
-            throw Conflict("Альтернатива должна задействовать ту же основную мышцу.");
-        if (exclusions.Contains(ExerciseSelectionService.Normalize(replacement.Name)))
-            throw Conflict("Упражнение исключено в анкете.");
-        var allowed = (settings.EquipmentIds ?? []).ToHashSet();
-        if (!replacement.Equipment.All(allowed.Contains) ||
-            (replacement.Equipment.Length == 0 && !replacement.IsBodyweight))
-            throw Conflict("Для выбранного упражнения недоступно оборудование.");
-        plan.ExerciseId = replacement.Id;
-        plan.Weight = null;
-        plan.RepetitionsMax = null;
-        plan.RepsInReserve = null;
-        await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
-        return new { s.WorkoutId, input.PlanId, ExerciseId = replacement.Id };
+            result.Weight, result.DurationSeconds, UpdatedSetNumber = setNumber };
     }
 
     public async Task<object> Finish(string userId, int sessionId, FinishInput input, CancellationToken ct)

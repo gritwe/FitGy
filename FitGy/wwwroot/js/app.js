@@ -1,3 +1,4 @@
+import { notifyAction } from './action-notice.js';
 import { api, getCurrentAccount } from './fitgy-api.js';
 
 const $ = selector => document.querySelector(selector);
@@ -11,6 +12,7 @@ const fmt = value => Number(value).toLocaleString('ru-RU', { maximumFractionDigi
 const esc = text => String(text ?? '').replace(/[&<>"']/g, char =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 function message(text, error = false) {
+    notifyAction(text, error);
     const box = $('dialog[open] .dialog-message') ?? $('#message');
     box.textContent = text;
     box.classList.toggle('error', error);
@@ -508,6 +510,7 @@ async function choosePlan(id) {
 async function editPlan(planId, path, method, body) {
     await api('/api/nutrition/' + path, method, body);
     $('#dialog').close();
+    notifyAction('Изменения в приёме пищи сохранены.');
     const version = (nutrition.editRequests.get(planId) ?? 0) + 1;
     nutrition.editRequests.set(planId, version);
     const plan = await api('/api/meal-plans/' + planId + '/days');
@@ -631,10 +634,12 @@ function ingredientDialog(item, update) {
             Object.assign(grams, {
                 type: 'number',
                 required: true,
-                min: '10',
+                min: '0',
                 max: '5000',
-                step: '10',
-                value: ingredient.gramsPerPortion
+                step: 'any',
+                value: ingredient.gramsPerPortion > 0 && ingredient.gramsPerPortion < 0.01
+                    ? ingredient.gramsPerPortion.toPrecision(2)
+                    : ingredient.gramsPerPortion.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 2 })
             });
             grams.oninput = () => { ingredient.gramsPerPortion = grams.valueAsNumber; };
             label.append(grams);
@@ -652,6 +657,9 @@ function ingredientDialog(item, update) {
     });
     form('#ingredient-form', () => {
         if (!ingredients.size) throw new Error('Добавьте хотя бы один ингредиент.');
+        if ([...ingredients.values()].some(({ gramsPerPortion }) =>
+            !Number.isFinite(gramsPerPortion) || gramsPerPortion <= 0))
+            throw new Error('Укажите для каждого ингредиента массу больше нуля.');
         return update('items/' + item.id + '/ingredients', 'PUT', {
             ingredients: [...ingredients.values()].map(({ productId, gramsPerPortion }) => ({ productId, gramsPerPortion }))
         });
@@ -883,9 +891,9 @@ async function initNutrition() {
             throw error;
         });
         generateDialog.close();
+        message('План питания готов.');
         await loadPlans(plan.id);
-        location.hash = 'plan';
-        message('План питания создан.');
+        if (location.hash !== '#plan') location.hash = 'plan';
     });
     $('#plans').onchange = event => run(() => choosePlan(+event.target.value));
     $('#prev-day').onclick = () => selectDay(nutrition.day - 1);

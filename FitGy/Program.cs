@@ -25,7 +25,6 @@ services.AddScoped<WorkoutGenerationService>();
 services.AddScoped<WorkoutEditingService>();
 services.AddScoped<WorkoutCompletionService>();
 services.AddScoped<WorkoutLiveService>();
-services.AddScoped<WorkoutRecoveryService>();
 services.AddScoped<WorkoutStatisticsService>();
 
 services.AddScoped<CalorieCalculationService>();
@@ -45,6 +44,9 @@ services.AddIdentity<User, IdentityRole>(options =>
 })
 .AddEntityFrameworkStores<FitGyDbContext>()
 .AddDefaultTokenProviders();
+
+services.Configure<SecurityStampValidatorOptions>(options =>
+    options.ValidationInterval = TimeSpan.Zero);
 
 services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));

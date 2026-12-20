@@ -1,4 +1,5 @@
-import { api, el, link, option, localDate, displayDate, workoutStates } from './fitgy-api.js';
+import { notifyAction } from './action-notice.js';
+import { api, el, link, option, localDate, displayDate, workoutStates } from './fitgy-api.js?v=workout-results';
 
 const $ = id => document.getElementById(id);
 const workoutId = Number(new URLSearchParams(location.search).get('workoutId'));
@@ -10,8 +11,17 @@ let exerciseCatalog;
 async function run(work, button) {
     if (button) button.disabled = true;
     $('notice').textContent = 'Загрузка…';
-    try { $('notice').textContent = (await work()) || ''; }
-    catch (error) { $('notice').textContent = error.message; }
+    try {
+        const result = await work();
+        $('notice').textContent = result || '';
+        if (result) notifyAction(result);
+    }
+    catch (error) {
+        $('notice').textContent = error.name === 'TimeoutError'
+            ? 'Карточка тренировки загружается слишком долго. Обновите страницу.'
+            : error.message;
+        notifyAction($('notice').textContent, true);
+    }
     finally { if (button) button.disabled = false; }
 }
 
@@ -33,9 +43,8 @@ function input(form, labelText, name, value, attributes) {
 function renderExercise(ex, editable, index) {
     const row = el('li');
     const repetitions = ex.repetitionsMax > ex.repetitions ? ex.repetitions + '–' + ex.repetitionsMax : ex.repetitions;
-    const effort = ex.repsInReserve == null ? '' : ` · запас ${ex.repsInReserve} повт.`;
     row.append(link(ex.name, `/html/exercises.html?id=${ex.exerciseId}`),
-        el('p', `${ex.sets} × ${repetitions}${effort} · отдых ${ex.restSeconds} сек.` +
+        el('p', `${ex.sets} × ${repetitions} · отдых ${ex.restSeconds} сек.` +
             (ex.weight == null ? '' : ` · ${ex.weight} кг`), 'muted'));
     if (ex.notes) row.append(el('p', ex.notes, 'muted'));
     if (ex.muscles.length) row.append(el('p', ex.muscles.join(', '), 'muted'));
@@ -53,8 +62,6 @@ function renderExercise(ex, editable, index) {
     input(form, 'Повторения от', 'repetitions', ex.repetitions, { type: 'number', min: 0, max: 1000, required: true });
     input(form, 'Повторения до', 'repetitionsMax', ex.repetitionsMax,
         { type: 'number', min: ex.repetitions, max: 1000, placeholder: 'Не задано' });
-    input(form, 'Запас повторений (RIR)', 'repsInReserve', ex.repsInReserve,
-        { type: 'number', min: 0, max: 20, placeholder: 'Не задан' });
     input(form, 'Рабочий вес, кг', 'weight', ex.weight, { type: 'number', min: 0, max: 999999.99, step: '0.01' });
     input(form, 'Отдых, сек.', 'restSeconds', ex.restSeconds, { type: 'number', min: 0, max: 3600, required: true });
     input(form, 'Примечание', 'notes', ex.notes, { maxLength: 1000 });
@@ -71,8 +78,7 @@ function renderExercise(ex, editable, index) {
                 weight: fields.weight.value === '' ? null : +fields.weight.value,
                 restSeconds: +fields.restSeconds.value, notes: fields.notes.value,
                 progression: {
-                    repetitionsMax: fields.repetitionsMax.value === '' ? null : +fields.repetitionsMax.value,
-                    repsInReserve: fields.repsInReserve.value === '' ? null : +fields.repsInReserve.value
+                    repetitionsMax: fields.repetitionsMax.value === '' ? null : +fields.repetitionsMax.value
                 }
             });
             return 'Нагрузка сохранена.';
@@ -123,11 +129,20 @@ function renderPreparation(data) {
     region.append(el('p', data.note, 'muted'));
 }
 
+async function loadPreparation() {
+    const region = $('preparation');
+    region.textContent = 'Загрузка рекомендаций…';
+    try {
+        const data = await api(`/api/workout-guidance/workouts/${workoutId}/preparation`,
+            'GET', undefined, AbortSignal.timeout(10000));
+        renderPreparation(data);
+    } catch {
+        region.textContent = 'Рекомендации по разминке и заминке сейчас недоступны.';
+    }
+}
+
 async function load() {
-    const [workout, preparation] = await Promise.all([
-        api(editPath), api(`/api/workout-guidance/workouts/${workoutId}/preparation`)
-    ]);
-    card = workout;
+    card = await api(editPath, 'GET', undefined, AbortSignal.timeout(10000));
     const editable = !card.sessionStatus && !card.hasResults;
     const state = card.sessionStatus ?? (card.hasResults ? 'Completed' :
         card.status === 'Planned' && card.date < localDate() ? 'Skipped' : card.status);
@@ -161,8 +176,8 @@ async function load() {
     $('exercises').replaceChildren(...card.exercises.map((ex, index) => renderExercise(ex, editable, index)));
     $('add-exercise-panel').hidden = !editable;
     if (editable && $('add-exercise-panel').open) await fillExerciseOptions();
-    renderPreparation(preparation);
     $('workout-card').hidden = false;
+    void loadPreparation();
 }
 
 async function fillExerciseOptions() {

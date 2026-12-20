@@ -26,7 +26,7 @@ public class IngredientRequest
 {
     public int ProductId { get; set; }
 
-    [Range(10, 5000)]
+    [Range(typeof(decimal), "0", "5000", MinimumIsExclusive = true, ParseLimitsInInvariantCulture = true)]
     public decimal GramsPerPortion { get; set; }
 }
 

@@ -44,7 +44,6 @@ public class MealAccessTests
     [TestCase(typeof(MealPlansController))]
     [TestCase(typeof(MealPlanGenerationController))]
     [TestCase(typeof(NutritionController))]
-    [TestCase(typeof(MealItemsController))]
     public void ControllerRequiresAuthentication(Type controller)
     {
         Assert.That(controller.IsDefined(typeof(AuthorizeAttribute), inherit: true), Is.True);

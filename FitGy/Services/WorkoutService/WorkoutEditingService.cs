@@ -8,7 +8,7 @@ public sealed class WorkoutEditingService(FitGyDbContext db)
 {
     public sealed record ExerciseCard(int PlanId, int ExerciseId, string Name, int Order,
         int Sets, int Repetitions, decimal? Weight, int RestSeconds, bool IsWarmup, string? Notes,
-        string ExecutionTechnique, string[] Muscles, int? RepetitionsMax = null, int? RepsInReserve = null);
+        string ExecutionTechnique, string[] Muscles, int? RepetitionsMax = null);
     public sealed record WorkoutCard(int Id, int WorkoutProgramId, DateOnly Date, int DurationMinutes,
         int SequenceNumber, string Status, string? SessionStatus, IReadOnlyList<ExerciseCard> Exercises,
         string? CompletionMode, bool HasResults, string? Name = null);
@@ -16,7 +16,7 @@ public sealed class WorkoutEditingService(FitGyDbContext db)
         bool IsBodyweight, int SharedPrimaryMuscles, int SharedSecondaryMuscles);
     public sealed record ChangeExerciseRequest(int ExerciseId);
     public sealed record ExerciseOrderRequest(int[] PlanIds);
-    public sealed record ProgressionTargets(int? RepetitionsMax, int? RepsInReserve);
+    public sealed record ProgressionTargets(int? RepetitionsMax);
     public sealed record ChangeLoadRequest(int Sets, int Repetitions, decimal? Weight,
         int RestSeconds, bool IsWarmup, string? Notes, ProgressionTargets? Progression = null);
     public sealed record RescheduleRequest(DateOnly Date);
@@ -30,18 +30,6 @@ public sealed class WorkoutEditingService(FitGyDbContext db)
     private static EditError NotFound() => new(404, "Тренировка или упражнение не найдены.");
     private static EditError Conflict(string message) => new(409, message);
     private static EditError Invalid(string message) => new(400, message);
-
-    internal static async Task<HashSet<string>> ReadMatchingExclusionsAsync(FitGyDbContext db,
-        TrainingSettings settings, CancellationToken ct)
-    {
-        var exclusions = ExerciseSelectionService.ReadExclusions(settings.Restrictions ?? []);
-        if (exclusions.Count == 0) return exclusions;
-        var names = await db.Exercises.AsNoTracking().Where(e => e.Status.ToLower() == "active")
-            .Select(e => e.Name).ToListAsync(ct);
-        if (exclusions.Except(names.Select(ExerciseSelectionService.Normalize)).Any())
-            throw new GenerationException("Упражнение из списка исключений не найдено среди активных. Проверьте название в справочнике.");
-        return exclusions;
-    }
 
     public async Task<WorkoutCard> GetCardAsync(string userId, int workoutId, CancellationToken ct)
     {
@@ -64,7 +52,7 @@ public sealed class WorkoutEditingService(FitGyDbContext db)
                                     join muscle in db.Muscles on link.MuscleId equals muscle.Id
                                     where link.ExerciseId == exercise.Id
                                     orderby link.IsPrimary descending, muscle.Name
-                                    select muscle.Name).ToArray(), plan.RepetitionsMax, plan.RepsInReserve)).ToListAsync(ct);
+                                    select muscle.Name).ToArray(), plan.RepetitionsMax)).ToListAsync(ct);
         return new WorkoutCard(workout.Id, workout.WorkoutProgramId, workout.Date,
             workout.DurationMinutes, workout.SequenceNumber, workout.Status, session?.Status, exercises,
             session?.CompletionMode, hasResults, workout.Title);
@@ -94,9 +82,7 @@ public sealed class WorkoutEditingService(FitGyDbContext db)
             .Where(p => p.WorkoutId == workoutId).Select(p => p.ExerciseId).ToListAsync(ct)).ToHashSet();
         var settings = await db.TrainingSettings.AsNoTracking().SingleOrDefaultAsync(s => s.UserId == userId, ct);
         if (settings is null) throw Conflict("Для подбора альтернатив заполните анкету тренировок.");
-        HashSet<string> exclusions;
-        try { exclusions = await ReadMatchingExclusionsAsync(db, settings, ct); }
-        catch (GenerationException error) { throw Conflict(error.Message); }
+        var exclusions = settings.ExcludedExerciseIds.ToHashSet();
         var allowed = (settings.EquipmentIds ?? []).ToHashSet();
         var exercises = await db.Exercises.AsNoTracking()
             .Where(e => e.Status.ToLower() == "active" && !occupied.Contains(e.Id))
@@ -108,7 +94,7 @@ public sealed class WorkoutEditingService(FitGyDbContext db)
             }).ToListAsync(ct);
         return exercises
             .Where(e => ExerciseSelectionService.HasEquipment(e.IsBodyweight, e.EquipmentIds, allowed) &&
-                !exclusions.Contains(ExerciseSelectionService.Normalize(e.Name)))
+                !exclusions.Contains(e.Id))
             .Select(e => new Alternative(e.Id, e.Name, e.DifficultyLevel, e.IsBodyweight,
                 e.MuscleIds.Count(m => m.IsPrimary && primary.Contains(m.MuscleId)),
                 e.MuscleIds.Count(m => !m.IsPrimary && secondary.Contains(m.MuscleId))))
@@ -153,23 +139,16 @@ public sealed class WorkoutEditingService(FitGyDbContext db)
             request.Notes?.Length > 1000)
             throw Invalid("Некорректные подходы, повторения, вес, отдых или примечание.");
         if (request.Progression is { } targets &&
-            (targets.RepetitionsMax < request.Repetitions || targets.RepetitionsMax > 1000 ||
-             targets.RepsInReserve is < 0 or > 20))
-            throw Invalid("Укажите верхнюю границу повторений от начального значения до 1000 и запас повторений от 0 до 20.");
+            (targets.RepetitionsMax < request.Repetitions || targets.RepetitionsMax > 1000))
+            throw Invalid("Укажите верхнюю границу повторений от начального значения до 1000.");
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await LockEditableWorkoutAsync(userId, workoutId, ct);
         var plan = await db.PlanWorkouts.SingleOrDefaultAsync(p => p.Id == planId && p.WorkoutId == workoutId, ct)
             ?? throw NotFound();
         if (request.Progression is { } progression)
-        {
             plan.RepetitionsMax = progression.RepetitionsMax;
-            plan.RepsInReserve = progression.RepsInReserve;
-        }
         else if (plan.Repetitions != request.Repetitions)
-        {
             plan.RepetitionsMax = null;
-            plan.RepsInReserve = null;
-        }
         plan.Sets = request.Sets;
         plan.Repetitions = request.Repetitions;
         plan.Weight = request.Weight;
@@ -200,7 +179,6 @@ public sealed class WorkoutEditingService(FitGyDbContext db)
         plan.ExerciseId = request.ExerciseId;
         plan.Weight = null;
         plan.RepetitionsMax = null;
-        plan.RepsInReserve = null;
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return await GetCardAsync(userId, workoutId, ct);
@@ -212,13 +190,12 @@ public sealed class WorkoutEditingService(FitGyDbContext db)
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await LockEditableWorkoutAsync(userId, workoutId, ct);
         var exercise = await db.Exercises.AsNoTracking().Where(e => e.Id == exerciseId && e.Status.ToLower() == "active")
-            .Select(e => new { e.Name, e.IsBodyweight, EquipmentIds = db.ExerciseEquipments.Where(link => link.ExerciseId == e.Id).Select(link => link.EquipmentId).ToArray() })
+            .Select(e => new { e.IsBodyweight, EquipmentIds = db.ExerciseEquipments.Where(link => link.ExerciseId == e.Id).Select(link => link.EquipmentId).ToArray() })
             .SingleOrDefaultAsync(ct) ?? throw NotFound();
         var settings = await db.TrainingSettings.AsNoTracking().SingleOrDefaultAsync(s => s.UserId == userId, ct);
         if (settings != null)
         {
-            var exclusions = ExerciseSelectionService.ReadExclusions(settings.Restrictions ?? [], requireAll: false);
-            if (exclusions.Contains(ExerciseSelectionService.Normalize(exercise.Name)) ||
+            if (settings.ExcludedExerciseIds.Contains(exerciseId) ||
                 !ExerciseSelectionService.HasEquipment(exercise.IsBodyweight, exercise.EquipmentIds, settings.EquipmentIds.ToHashSet()))
                 throw Conflict("Упражнение исключено в анкете или требует недоступного инвентаря.");
         }
@@ -305,9 +282,8 @@ public sealed class WorkoutEditingService(FitGyDbContext db)
             .Select(w => new { w.Id, w.DurationMinutes })
             .SingleOrDefaultAsync(ct);
         if (workout is null) return null;
-        var restrictions = await db.TrainingSettings.AsNoTracking()
-            .Where(s => s.UserId == userId).Select(s => s.Restrictions).SingleOrDefaultAsync(ct);
-        var hasRestrictions = restrictions is { Length: > 0 };
+        var hasExcludedExercises = await db.TrainingSettings.AsNoTracking()
+            .AnyAsync(s => s.UserId == userId && s.ExcludedExerciseIds.Length > 0, ct);
         return new
         {
             workout.Id,
@@ -318,7 +294,7 @@ public sealed class WorkoutEditingService(FitGyDbContext db)
                 "Один-два облегчённых пробных подхода перед рабочим упражнением" },
             Cooldown = new[] { "Постепенно снизить темп движения",
                 "Спокойное дыхание и лёгкая подвижность по самочувствию" },
-            Note = hasRestrictions
+            Note = hasExcludedExercises
                 ? "В анкете есть ограничения. Общие рекомендации не заменяют индивидуально разрешённую разминку."
                 : "Рекомендации не добавляют фиктивные выполненные подходы и не изменяют план автоматически."
         };

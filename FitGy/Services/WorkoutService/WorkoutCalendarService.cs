@@ -4,13 +4,6 @@ namespace FitGy.Services;
 
 public sealed class WorkoutCalendarService
 {
-    private readonly WorkoutSchedulingService _scheduling;
-
-    public WorkoutCalendarService(WorkoutSchedulingService scheduling)
-    {
-        _scheduling = scheduling;
-    }
-
     public sealed record CalendarDay(
         DateOnly Date,
         int DayNumber,
@@ -29,42 +22,6 @@ public sealed class WorkoutCalendarService
         int RestDaysCount,
         IReadOnlyList<CalendarDay> Days,
         IReadOnlyList<string> Warnings);
-
-    public CalendarResponse Preview(DateOnly startDate, TrainingSettings settings) =>
-        Preview(startDate, settings, WorkoutSchedulingService.DefaultProgramWeeks);
-
-    public CalendarResponse Preview(DateOnly startDate, TrainingSettings settings, int weeks)
-    {
-        ArgumentNullException.ThrowIfNull(settings);
-        if (settings.DaysPerWeek is < 1 or > 7 || settings.SessionDurationMinutes is < 15 or > 180
-            || settings.TrainingDays is null || settings.TrainingDays.Length != settings.DaysPerWeek)
-            throw new ArgumentException("Анкета тренировок содержит некорректное расписание.", nameof(settings));
-
-        var workoutDates = _scheduling.Schedule(startDate, settings.TrainingDays, weeks);
-        var trainingSet = workoutDates.ToHashSet();
-        var totalDays = weeks * WorkoutSchedulingService.DaysPerWeek;
-        var days = new List<CalendarDay>(totalDays);
-        var sequence = 0;
-        for (var offset = 0; offset < totalDays; offset++)
-        {
-            var date = startDate.AddDays(offset);
-            var training = trainingSet.Contains(date);
-            days.Add(new CalendarDay(
-                date, offset + 1, WorkoutSchedulingService.IsoDayOfWeek(date),
-                training ? "Training" : "Rest",
-                null, training ? ++sequence : null,
-                training ? settings.SessionDurationMinutes : null, null));
-        }
-        return Build(days);
-    }
-
-    public CalendarResponse FromSavedProgram(DateOnly startDate, IReadOnlyList<Workout> workouts)
-    {
-        ArgumentNullException.ThrowIfNull(workouts);
-        if (!WorkoutSchedulingService.IsValidStartDate(startDate, WorkoutSchedulingService.DefaultProgramWeeks))
-            throw new ArgumentOutOfRangeException(nameof(startDate));
-        return FromSavedProgram(startDate, startDate.AddDays(WorkoutSchedulingService.ProgramDays - 1), workouts);
-    }
 
     public CalendarResponse FromSavedProgram(DateOnly startDate, DateOnly endDate, IReadOnlyList<Workout> workouts)
     {

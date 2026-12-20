@@ -7,7 +7,6 @@ public class WorkoutSet
 
     public int SetNumber { get; set; }
     public int Repetitions { get; set; }
-    public int? RepsInReserve { get; set; }
     public decimal? Weight { get; set; }
     public int? DurationSeconds { get; set; }
     public bool IsCompleted { get; set; }

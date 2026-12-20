@@ -6,8 +6,6 @@ public record CreateExerciseRequest(
     string ExecutionTechnique,
     string DifficultyLevel,
     string Status,
-    string? MovementType = null,
-    string? LoadType = null,
     bool IsBodyweight = false,
     List<int>? PrimaryMuscleIds = null,
     List<int>? SecondaryMuscleIds = null,

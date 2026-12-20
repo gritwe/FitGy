@@ -1,4 +1,3 @@
-using FitGy.DTOs;
 using System.Security.Claims;
 using FitGy.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -9,9 +8,7 @@ namespace FitGy.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/workout-guidance")]
-public sealed class WorkoutGuidanceController(
-    WorkoutEditingService editing,
-    WorkoutRecoveryService recovery) : ControllerBase
+public sealed class WorkoutGuidanceController(WorkoutEditingService editing) : ControllerBase
 {
     private string? UserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -23,29 +20,4 @@ public sealed class WorkoutGuidanceController(
         return result is null ? NotFound() : Ok(result);
     }
 
-    [HttpGet("missed")]
-    public async Task<IActionResult> Missed([FromQuery] DateOnly? asOf, CancellationToken ct)
-    {
-        if (UserId is null) return Unauthorized();
-        var date = asOf ?? DateOnly.FromDateTime(DateTime.UtcNow);
-        if (date == default) return BadRequest("Некорректная дата.");
-        return Ok(await recovery.GetMissedAsync(UserId, date, ct));
-    }
-
-    [HttpPost("workouts/{workoutId:int}/recover")]
-    public async Task<IActionResult> Recover(int workoutId,
-        [FromBody] RecoverRequest request, CancellationToken ct)
-    {
-        if (UserId is null) return Unauthorized();
-        if (request is null || request.Date == default) return BadRequest("Укажите date.");
-        try
-        {
-            return Ok(await recovery.RescheduleMissedAsync(UserId, workoutId, request.Date,
-                DateOnly.FromDateTime(DateTime.UtcNow), ct));
-        }
-        catch (WorkoutEditingService.EditError e)
-        {
-            return StatusCode(e.StatusCode, new { error = e.Message });
-        }
-    }
 }

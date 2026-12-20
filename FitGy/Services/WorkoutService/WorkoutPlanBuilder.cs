@@ -12,18 +12,15 @@ internal static class WorkoutPlanBuilder
         if (pool.Count == 0)
             throw new GenerationException("В справочнике нет подходящих упражнений для вашего уровня, оборудования и исключений.");
 
-        var ordered = pool.OrderBy(exercise => exercise.Difficulty).ThenBy(exercise => exercise.Id).ToArray();
-        var legs = ordered.FirstOrDefault(exercise => exercise.Movement is Pattern.Squat or Pattern.Hinge or Pattern.Hamstrings);
-        var push = ordered.FirstOrDefault(exercise => exercise.Movement is Pattern.HorizontalPush or Pattern.VerticalPush);
-        var pull = ordered.FirstOrDefault(exercise => exercise.Movement is Pattern.HorizontalPull or Pattern.VerticalPull);
-        var selected = new[] { legs, push, pull }.OfType<Candidate>().ToArray();
-        if (selected.Length == 0)
-            selected = ordered.Take(3).ToArray();
+        var selected = pool.OrderBy(exercise => exercise.Difficulty)
+            .ThenBy(exercise => exercise.Id)
+            .DistinctBy(exercise => exercise.MuscleGroupId)
+            .Take(3)
+            .ToArray();
 
         var warnings = new List<string>();
-        if (legs is null) warnings.Add("Для ног нет подходящего упражнения.");
-        if (push is null) warnings.Add("Нет подходящего жимового упражнения.");
-        if (pull is null) warnings.Add("Нет подходящего тягового упражнения.");
+        if (selected.Length < 3)
+            warnings.Add("В каталоге меньше трёх подходящих групп мышц.");
 
         var sets = Level(settings.FitnessLevel) == 0 || settings.SessionDurationMinutes < 30 ? 2 : 3;
         var (repetitions, restSeconds) = settings.Goal switch

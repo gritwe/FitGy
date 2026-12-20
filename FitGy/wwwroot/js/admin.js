@@ -1,3 +1,4 @@
+import { notifyAction } from './action-notice.js';
 import { api, el, link, option } from './fitgy-api.js';
 
 const $ = id => document.getElementById(id);
@@ -17,7 +18,6 @@ const catalogs = {
     exercises: { label: 'Упражнения', path: '/api/exercises', fields: [
         ...core, ['executionTechnique', 'Техника выполнения', 'textarea'],
         ['difficultyLevel', 'Сложность'], ['status', 'Статус (active или inactive)'],
-        ['movementType', 'Тип движения', 'text', true], ['loadType', 'Тип нагрузки', 'text', true],
         ['isBodyweight', 'С собственным весом', 'checkbox'], ['primaryMuscleIds', 'Основные мышцы', 'multi', true, 'muscles'],
         ['secondaryMuscleIds', 'Дополнительные мышцы', 'multi', true, 'muscles'], ['equipmentIds', 'Оборудование', 'multi', true, 'equipment']
     ] },
@@ -66,8 +66,14 @@ const notice = message => { $('notice').textContent = message; };
 async function run(work, button) {
     if (button) button.disabled = true;
     notice('Загрузка…');
-    try { notice((await work()) || ''); }
-    catch (error) { notice(error.message); }
+    try {
+        const result = await work();
+        notice(result || '');
+        if (result) notifyAction(result);
+    } catch (error) {
+        notice(error.message);
+        notifyAction(error.message, true);
+    }
     finally { if (button) button.disabled = false; }
 }
 

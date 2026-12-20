@@ -5,7 +5,6 @@ public sealed class WorkoutSchedulingService
     public const int DaysPerWeek = 7;
     public const int DefaultProgramWeeks = 4;
     public const int MaxProgramWeeks = 8;
-    public const int ProgramDays = DefaultProgramWeeks * DaysPerWeek;
 
     public static bool IsValidStartDate(DateOnly startDate, int weeks) =>
         weeks is >= 1 and <= MaxProgramWeeks && startDate != default &&
@@ -22,9 +21,6 @@ public sealed class WorkoutSchedulingService
         var day = (int)date.DayOfWeek;
         return day == 0 ? DaysPerWeek : day;
     }
-
-    public IReadOnlyList<DateOnly> Schedule(DateOnly startDate, IReadOnlyCollection<int> trainingDays) =>
-        Schedule(startDate, trainingDays, DefaultProgramWeeks);
 
     public IReadOnlyList<DateOnly> Schedule(DateOnly startDate, IReadOnlyCollection<int> trainingDays, int weeks)
     {

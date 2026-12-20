@@ -12,14 +12,13 @@ const fields = {
     'muscle-group': 'muscleGroupId', level: 'difficultyLevel'
 };
 const levels = { beginner: 'Начальный', intermediate: 'Средний', advanced: 'Продвинутый' };
-const normalize = text => text.trim().toLocaleLowerCase('ru').replaceAll('ё', 'е');
 const storageKey = 'fitgy-exercise-favorites';
 let favorites = new Set();
 try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
     if (Array.isArray(saved)) favorites = new Set(saved);
 } catch { /* The list still works without storage. */ }
-let catalog = [], results = [], media = new Map(), allowed = null, timer, version = 0;
+let catalog = [], results = [], media = {}, allowed = null, timer, version = 0;
 const section = $('exercise-detail');
 const detail = $('detail');
 const filters = $('filter-set');
@@ -36,20 +35,11 @@ function imageFor(src, alt = '', lazy = true) {
 }
 
 function assetFor(exercise) {
-    return media.get(normalize(exercise.name)) ?? media.get(exercise.canonicalName);
-}
-function uniqueDisplay(items) {
-    const byName = new Map();
-    for (const item of items) {
-        const name = normalize(item.name);
-        const key = item.canonicalName ?? name;
-        if (!byName.has(key) || key === name) byName.set(key, item);
-    }
-    return [...byName.values()];
+    return media[exercise.id];
 }
 
 function render() {
-    const list = uniqueDisplay(results.filter(exercise => !$('favorites-only').checked || favorites.has(exercise.id)));
+    const list = results.filter(exercise => !$('favorites-only').checked || favorites.has(exercise.id));
     if ($('sort').value === 'difficulty') {
         const rank = level => ['beginner', 'intermediate', 'advanced'].indexOf(level);
         list.sort((a, b) => (rank(a.difficultyLevel) + 4) % 4 - (rank(b.difficultyLevel) + 4) % 4 ||
@@ -290,10 +280,10 @@ try {
     }
     const [muscles, equipment, groups, exercises, assets] = await Promise.all([
         api('/api/muscles'), api('/api/equipments'), api('/api/muscle-groups'), api('/api/exercise-library'),
-        api('/catalog/exercises.json').catch(() => [])
+        api('/catalog/exercises.json').catch(() => ({}))
     ]);
     catalog = exercises;
-    media = new Map(assets.map(record => [normalize(record.name), record]));
+    media = assets;
     for (const [id, items] of [['muscle', muscles], ['equipment', equipment], ['muscle-group', groups]]) {
         $(id).append(...items.sort((a, b) => a.name.localeCompare(b.name, 'ru')).map(item => option(item.id, item.name)));
     }

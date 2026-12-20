@@ -58,7 +58,7 @@ public sealed class WorkoutGenerationService(
         var preview = await PreviewAsync(userId, startDate, ct, weeks);
         if (previewToken is not null && !string.Equals(previewToken, preview.PreviewToken, StringComparison.Ordinal))
             throw new GenerationException("Предпросмотр устарел. Сформируйте план заново и проверьте его перед сохранением.");
-        if (await WorkoutProgramPeriod.IsOccupiedAsync(context, userId, preview.StartDate, preview.EndDate, ct: ct))
+        if (await WorkoutProgramPeriod.IsOccupiedAsync(context, userId, preview.StartDate, preview.EndDate, ct))
             throw new GenerationException(WorkoutProgramPeriod.ConflictMessage);
 
         var program = new WorkoutProgram

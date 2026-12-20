@@ -10,7 +10,6 @@ public class PlanWorkout
 
     public int? RepetitionsMax { get; set; }
 
-    public int? RepsInReserve { get; set; }
 
     public decimal? Weight { get; set; }
 

@@ -29,8 +29,6 @@ public class FitGyDbContext : IdentityDbContext<User>
     public DbSet<WorkoutResult> WorkoutResults => Set<WorkoutResult>();
     public DbSet<WorkoutSession> WorkoutSessions => Set<WorkoutSession>();
     public DbSet<WorkoutSet> WorkoutSets => Set<WorkoutSet>();
-    public DbSet<WorkoutTemplate> WorkoutTemplates => Set<WorkoutTemplate>();
-    public DbSet<WorkoutTemplateExercise> WorkoutTemplateExercises => Set<WorkoutTemplateExercise>();
 
     public DbSet<MealPlan> MealPlans => Set<MealPlan>();
     public DbSet<Meal> Meals => Set<Meal>();
@@ -81,36 +79,6 @@ public class FitGyDbContext : IdentityDbContext<User>
             });
         });
 
-        modelBuilder.Entity<WorkoutTemplate>(entity =>
-        {
-            entity.Property(t => t.Name).HasMaxLength(120);
-            entity.Property(t => t.Goal).HasMaxLength(100);
-            entity.HasOne<User>().WithMany()
-                .HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(t => new { t.UserId, t.CreatedAtUtc });
-        });
-
-        modelBuilder.Entity<WorkoutTemplateExercise>(entity =>
-        {
-            entity.Property(x => x.Weight).HasPrecision(8, 2);
-            entity.HasOne<WorkoutTemplate>().WithMany()
-                .HasForeignKey(e => e.WorkoutTemplateId).OnDelete(DeleteBehavior.Cascade);
-            entity.HasOne<Exercise>().WithMany()
-                .HasForeignKey(e => e.ExerciseId).OnDelete(DeleteBehavior.Restrict);
-            entity.Property(e => e.Notes).HasMaxLength(1000);
-            entity.HasIndex(e => new { e.WorkoutTemplateId, e.Order }).IsUnique();
-            entity.HasIndex(e => new { e.WorkoutTemplateId, e.ExerciseId }).IsUnique();
-            entity.ToTable(t =>
-            {
-                t.HasCheckConstraint("CK_WorkoutTemplateExercises_Sets", "\"Sets\" BETWEEN 1 AND 20");
-                t.HasCheckConstraint("CK_WorkoutTemplateExercises_Repetitions", "\"Repetitions\" BETWEEN 0 AND 1000");
-                t.HasCheckConstraint("CK_WorkoutTemplateExercises_Rest", "\"RestSeconds\" BETWEEN 0 AND 3600");
-                t.HasCheckConstraint("CK_WorkoutTemplateExercises_Weight", "\"Weight\" IS NULL OR \"Weight\" >= 0");
-                t.HasCheckConstraint("CK_WorkoutTemplateExercises_Range",
-                    """("RepetitionsMax" IS NULL OR "RepetitionsMax" BETWEEN "Repetitions" AND 1000) AND ("RepsInReserve" IS NULL OR "RepsInReserve" BETWEEN 0 AND 20)""");
-            });
-        });
-
         modelBuilder.Entity<WorkoutResult>(entity =>
         {
             entity.Property(x => x.Weight).HasPrecision(8, 2);
@@ -149,7 +117,6 @@ public class FitGyDbContext : IdentityDbContext<User>
 
             entity.ToTable(t =>
             {
-                t.HasCheckConstraint("CK_WorkoutSets_RIR", "\"RepsInReserve\" BETWEEN 0 AND 20");
                 t.HasCheckConstraint(
                     "CK_WorkoutSets_SetNumber",
                     "\"SetNumber\" > 0");
@@ -230,7 +197,7 @@ public class FitGyDbContext : IdentityDbContext<User>
             entity.Property(s => s.Goal).HasMaxLength(32);
             entity.Property(s => s.FitnessLevel).HasMaxLength(32);
             entity.Property(s => s.TrainingLocation).HasMaxLength(4);
-            entity.Property(s => s.Restrictions).HasColumnType("text[]");
+            entity.Property(s => s.ExcludedExerciseIds).HasColumnType("integer[]");
             entity.Property(s => s.EquipmentIds).HasColumnType("integer[]");
             entity.Property(s => s.TrainingDays).HasColumnType("integer[]");
             entity.ToTable(t =>
@@ -386,7 +353,6 @@ public class FitGyDbContext : IdentityDbContext<User>
                     "Sets" BETWEEN 1 AND 20 AND "Repetitions" BETWEEN 0 AND 1000
                     AND "RestSeconds" BETWEEN 0 AND 3600 AND ("Weight" IS NULL OR "Weight" >= 0)
                     AND ("RepetitionsMax" IS NULL OR "RepetitionsMax" BETWEEN "Repetitions" AND 1000)
-                    AND ("RepsInReserve" IS NULL OR "RepsInReserve" BETWEEN 0 AND 20)
                     """);
             });
             entity.HasIndex(p => new { p.WorkoutId, p.ExerciseId }).IsUnique();
@@ -430,8 +396,6 @@ public class FitGyDbContext : IdentityDbContext<User>
             entity.Property(x => x.Name).HasMaxLength(200).IsRequired();
             entity.Property(x => x.DifficultyLevel).HasMaxLength(60);
             entity.Property(x => x.Status).HasMaxLength(60);
-            entity.Property(x => x.MovementType).HasMaxLength(60);
-            entity.Property(x => x.LoadType).HasMaxLength(60);
             entity.HasIndex(x => x.Name);
         });
 

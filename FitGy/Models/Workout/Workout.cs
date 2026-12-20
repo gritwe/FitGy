@@ -4,7 +4,6 @@ public class Workout
 {
     public int Id { get; set; }
     public string? Title { get; set; }
-    public bool IsRecovery { get; set; }
     public DateOnly Date { get; set; }
     public int DurationMinutes { get; set; }
     public int SequenceNumber { get; set; }

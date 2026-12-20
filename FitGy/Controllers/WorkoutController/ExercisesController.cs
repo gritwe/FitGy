@@ -17,7 +17,7 @@ public class ExercisesController : ControllerBase
     private IQueryable<object> Responses(IQueryable<Exercise> query) => query.AsSplitQuery().Select(e => new
     {
         e.Id, e.Name, e.Description, e.ExecutionTechnique,
-        e.DifficultyLevel, e.Status, e.MovementType, e.LoadType, e.IsBodyweight,
+        e.DifficultyLevel, e.Status, e.IsBodyweight,
         PrimaryMuscleIds = _context.ExerciseMuscles.Where(m => m.ExerciseId == e.Id && m.IsPrimary).Select(m => m.MuscleId).OrderBy(x => x).ToArray(),
         SecondaryMuscleIds = _context.ExerciseMuscles.Where(m => m.ExerciseId == e.Id && !m.IsPrimary).Select(m => m.MuscleId).OrderBy(x => x).ToArray(),
         EquipmentIds = _context.ExerciseEquipments.Where(link => link.ExerciseId == e.Id).Select(x => x.EquipmentId).OrderBy(x => x).ToArray()
@@ -70,8 +70,7 @@ public class ExercisesController : ControllerBase
             string.IsNullOrWhiteSpace(request.Description) ||
             string.IsNullOrWhiteSpace(request.ExecutionTechnique) ||
             string.IsNullOrWhiteSpace(request.DifficultyLevel) || request.DifficultyLevel.Trim().Length > 60 ||
-            string.IsNullOrWhiteSpace(request.Status) || request.Status.Trim().Length > 60 ||
-            (request.MovementType?.Length ?? 0) > 60 || (request.LoadType?.Length ?? 0) > 60)
+            string.IsNullOrWhiteSpace(request.Status) || request.Status.Trim().Length > 60)
             return "Проверьте обязательные поля и длину значений упражнения.";
 
         var primary = request.PrimaryMuscleIds ?? new();
@@ -113,8 +112,6 @@ public class ExercisesController : ControllerBase
         e.ExecutionTechnique = r.ExecutionTechnique.Trim();
         e.DifficultyLevel = r.DifficultyLevel.Trim();
         e.Status = NormalizeStatus(r.Status);
-        e.MovementType = r.MovementType?.Trim() ?? string.Empty;
-        e.LoadType = r.LoadType?.Trim() ?? string.Empty;
         e.IsBodyweight = r.IsBodyweight;
     }
 
@@ -174,9 +171,6 @@ public class ExercisesController : ControllerBase
         if (await _context.PlanWorkouts.AnyAsync(p => p.ExerciseId == id) ||
             await _context.WorkoutResults.AnyAsync(r => r.ExerciseId == id))
             return Conflict("Нельзя удалить упражнение, которое используется в тренировках");
-        if (await _context.WorkoutTemplateExercises.AnyAsync(item => item.ExerciseId == id))
-            return Conflict("Нельзя удалить упражнение, на которое ссылается ранее сохранённый шаблон.");
-
         _context.Exercises.Remove(exercise);
         await _context.SaveChangesAsync();
         return NoContent();

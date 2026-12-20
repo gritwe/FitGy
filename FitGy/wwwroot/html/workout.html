@@ -4,10 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Тренировка — FitGy</title>
-    <link rel="stylesheet" href="/css/workout-session.css">
+    <link rel="stylesheet" href="/css/workout-session.css?v=workout-load">
     <link rel="stylesheet" href="/css/navigation.css">
     <script type="module" src="/js/navigation.js"></script>
-    <script type="module" src="/js/workout.js"></script>
+    <script type="module" src="/js/workout.js?v=workout-load"></script>
 </head>
 <body class="fitgy-shell workout-session">
     <aside id="fitgy-navigation"></aside>
@@ -34,6 +34,7 @@
         </section>
         <div id="notice" class="live-notice" role="status" hidden></div>
 
+        <section id="workout-results" class="workout-results" aria-label="Результаты тренировки" hidden></section>
         <div id="workspace" class="live-grid" hidden>
             <div class="live-main">
                 <section id="current-card" class="live-card current-card" aria-labelledby="exercise-name" hidden>

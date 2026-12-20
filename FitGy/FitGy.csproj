@@ -24,4 +24,7 @@
     <Content Include="Pages/admin.html" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="FitGy.Tests" />
+  </ItemGroup>
 </Project>

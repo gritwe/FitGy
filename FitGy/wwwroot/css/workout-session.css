@@ -56,7 +56,7 @@
 .set-tabs button[aria-pressed="true"], .live-queue button[aria-current="step"] { border-color: #69adff; background: #1c3a60; }
 .set-tabs button[data-done="true"] { color: #abf1d4; }
 .live-set { display: grid; gap: .85rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--live-line); }
-.set-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; }
+.set-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
 .live-layout form label, .rest-controls label { display: grid; gap: .3rem; color: var(--live-muted); font-size: .88rem; }
 .live-layout :is(form, .rest-controls) :where(input, textarea, select):not([type="checkbox"]) { width: 100%; min-width: 0; }
 .live-set .set-check { display: flex; align-items: center; gap: .5rem; width: fit-content; }
@@ -70,6 +70,8 @@
 .finish-panel form { margin-top: .8rem; display: grid; gap: .65rem; }
 .logged-sets { margin: .8rem 0 0 !important; padding-inline-start: 1.2rem; }
 .logged-sets li { margin-bottom: .35rem; }
+.workout-results:not([hidden]) { display: grid; gap: .75rem; }
+.workout-results .live-card > p { margin-top: .5rem; }
 @media (max-width: 1050px) { .live-grid { grid-template-columns: minmax(0, 1fr) minmax(13rem, 16rem); } }
 @media (max-width: 800px) { .live-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 420px) {
