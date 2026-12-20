@@ -15,6 +15,7 @@ public class MealAccessTests
     [TestCase("alice", "Admin", true, new[] { 1, 3 })]
     [TestCase("alice", "Admin", false, new int[0])]
     [TestCase(null, "Admin", true, new int[0])]
+    [Category("Defense")]
     public void VisibilityFollowsThePlanOwner(string? userId, string role, bool authenticated, int[] expected)
     {
         var claims = new List<Claim> { new(ClaimTypes.Role, role) };

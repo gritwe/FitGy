@@ -32,6 +32,7 @@ public class MealPlanGenerationTests
     }
 
     [Test]
+    [Category("Defense")]
     public void MissingMealTypeReturnsNoPartialPlan()
     {
         var onlyBreakfast = Candidates().Where(recipe => recipe.MealTypes.Contains("breakfast")).ToArray();
@@ -42,6 +43,7 @@ public class MealPlanGenerationTests
     }
 
     [Test]
+    [Category("Defense")]
     public void PreferencesBreakTiesAndVarietyUsesAlternatives()
     {
         var settings = Settings();
@@ -55,6 +57,7 @@ public class MealPlanGenerationTests
     }
 
     [Test]
+    [Category("Defense")]
     public void MatchingPortionTargetsProduceMatchingDailyNutrition()
     {
         var settings = Settings();
@@ -68,6 +71,7 @@ public class MealPlanGenerationTests
     }
 
     [Test]
+    [Category("Defense")]
     public void ViewScalesSavedRecipeAndAddsMealAndDayTotals()
     {
         var plan = new MealPlan { StartDate = Start, DailyCalories = 2000, Proteins = 100 };

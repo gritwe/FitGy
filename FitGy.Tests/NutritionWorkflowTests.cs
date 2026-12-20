@@ -18,6 +18,7 @@ public class NutritionWorkflowTests
     }
 
     [Test]
+    [Category("Defense")]
     public void ShoppingAggregatesQuantitiesAndIgnoresStatuses()
     {
         var meals = new[]
@@ -40,6 +41,7 @@ public class NutritionWorkflowTests
     }
 
     [Test]
+    [Category("Defense")]
     public void ReplacementChangesShoppingAndNutritionTogether()
     {
         var item = Item(1, 1, new PlanningIngredient(7, "Яблоко", 150)).Item;

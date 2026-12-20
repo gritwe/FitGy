@@ -7,6 +7,7 @@ namespace FitGy.Tests;
 public class RecipePlanningTests
 {
     [Test]
+    [Category("Defense")]
     public void ExclusionsAndUnknownProductsAreChecked()
     {
         Assert.That(RecipePlanningService.Allows(Recipe(), new NutritionSettings { ExcludedProductIds = [7] }), Is.False);

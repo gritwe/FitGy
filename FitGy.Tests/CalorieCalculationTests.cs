@@ -22,6 +22,7 @@ public class CalorieCalculationTests
     }
 
     [Test]
+    [Category("Defense")]
     public void UsesTrainingFrequencyForExistingProfiles()
     {
         var (result, error) = _calculator.TryCalculate(Profile(), Account(), "maintenance", date: Date);

@@ -17,6 +17,7 @@ public class CatalogPreparationTests
         { IngredientWeightsInOrder = [700] };
 
     [Test]
+    [Category("Defense")]
     public void ImportedRecipeUsesExplicitlyEstimatedMassAndScaledNutrition()
     {
         var candidate = RecipePlanningService.Prepare(Recipe(), Result(), new NutritionSettings())!;
@@ -27,6 +28,7 @@ public class CatalogPreparationTests
     }
 
     [Test]
+    [Category("Defense")]
     public void ExcludedProductsAndPartialNutritionBlockImportedRecipes()
     {
         Assert.That(RecipePlanningService.Prepare(Recipe(), Result(), new() { ExcludedProductIds = [7] }), Is.Null);
